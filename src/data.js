@@ -44,8 +44,15 @@ async function fetchCity(id, onProgress) {
   const pSat = SATMETA[id] ? loadRaster('data/' + id + '_sat.png').catch(() => null) : Promise.resolve(null);
   const pDem = DEMMETA[id] ? loadRaster('data/' + id + '_dem.png').catch(() => null) : Promise.resolve(null);
   const [bytes, sat, dem] = await Promise.all([pMap, pSat, pDem]);
-  const C = decodeCity(JSON.parse(new TextDecoder().decode(bytes)));
+  // one step per task so the page keeps painting and answering input while a big city decodes
+  await yieldTask();
+  const txt = new TextDecoder().decode(bytes);
+  await yieldTask();
+  const recs = JSON.parse(txt);
+  await yieldTask();
+  const C = decodeCity(recs);
   C.bytes = bytes.length;
+  await yieldTask();
   if (dem) C.dem = makeDEM(dem, DEMMETA[id], C.meta.base || 0);
   if (sat) C.sat = makeSat(sat, SATMETA[id]);
   return C;

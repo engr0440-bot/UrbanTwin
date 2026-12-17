@@ -2,7 +2,7 @@
 // Performance: no post-processing; a frame is drawn only while something moves; static shadow map refitted
 // when the camera rests; compact vertex formats; small buildings drawn as GPU instances.
 const E = { ok: false, dirty: true, raf: 0, idle: 0, anims: [], labels: [], hoverD: -1, frameT: [], dprMax: 2, dpr: 1, manual: !!window.__UT_MANUAL, vt: 0,
-  chunks: null, blocks: [], tier: 'high', K: 1.2, lastMove: 0, stat: { shadow: 0 }, lodStat: { near: 0, far: 0, maxLv: 0 } };
+  chunks: null, blocks: [], buildId: 0, built: false, tier: 'high', K: 1.2, lastMove: 0, stat: { shadow: 0 }, lodStat: { near: 0, far: 0, maxLv: 0 } };
 const clock = () => (E.manual ? E.vt : performance.now());
 const COL = {
   bg: '#EEF0EC', base: '#E4E6E1', plate: '#EDEEE9', road: '#FFFFFF', rail: '#A9AFB3', water: '#B6CFDE', river: '#AFC9DA',
@@ -412,7 +412,7 @@ function disposeCity() {
   E.scene.remove(E.city);
   ['distTex', 'satTex'].forEach(k => { if (E[k]) { E[k].dispose(); E[k] = null; } });
   if (E.ground) { E.ground.tex.dispose(); E.ground = null; }
-  E.city = null; E.selMesh = null; E.hovMesh = null; E.chunks = null; E.blocks = []; E.treePts = null; E.T = null;
+  E.city = null; E.selMesh = null; E.hovMesh = null; E.chunks = null; E.blocks = []; E.treePts = null; E.T = null; E.built = false;
 }
 const unionBB = list => { const b = new Float32Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]); for (const x of list) for (let q = 0; q < 3; q++) { if (x[q] < b[q]) b[q] = x[q]; if (x[q + 3] > b[q + 3]) b[q + 3] = x[q + 3]; } return b; };
 const box3 = bb => new THREE.Box3(new THREE.Vector3(bb[0], bb[1], bb[2]), new THREE.Vector3(bb[3], bb[4], bb[5]));
@@ -440,8 +440,12 @@ function flatMesh(r, mat, far) {
   E.city.add(m);
   return m;
 }
+// Builds the terrain and ground texture, then far blocks; resolves once the whole city is visible from afar and
+// keeps adding chunks (nearest to the built-up core first) in the background. A newer build cancels an older one.
 async function buildScene(C, zones, onStep) {
   disposeCity();
+  const token = ++E.buildId, alive = () => token === E.buildId;
+  E.built = false;
   const grp = new THREE.Group();
   grp.userData.city = C.meta.id;
   E.city = grp; E.C = C; E.chunks = new Map(); E.blocks = [];
@@ -467,54 +471,68 @@ async function buildScene(C, zones, onStep) {
     const w = C.sat.w * C.sat.cell;
     E.U.sb.value.set(-C.sat.half, -C.sat.half, 1 / w, 1 / w);
   }
+  await yieldTask();
+  if (!alive()) return;
   buildTerrain(C);
-  const Gd = (E.ground = buildGround(C));
+  await yieldTask();
+  if (!alive()) return;
+  const gr = await runSliced(groundSteps(C), alive);
+  if (!gr.done) return;
+  const Gd = (E.ground = gr.value);
   E.U.ground.value = Gd.tex;
   E.U.gb.value.set(Gd.bounds[0], Gd.bounds[1], 1 / (Gd.bounds[2] - Gd.bounds[0]), 1 / (Gd.bounds[3] - Gd.bounds[1]));
-  await nextFrame();
-  onStep && onStep(0.08);
+  onStep && onStep(0.15);
   const bl = [];
   zones.forEach(d => d.rings.forEach(r => bl.push({ p: r, c: 0, closed: true })));
   addMesh(ribbonGeo(bl, 80, 1.0), ribbonMat([7], [1.3], [COL.border], 16), 10, false);
   const ol = [];
   C.region.forEach(p => ol.push({ p: p[0], c: 0, closed: true }));
   if (ol.length) addMesh(ribbonGeo(ol, 80, 1.0), ribbonMat([10], [1.7], [COL.edge], 16), 10, false);
-  const flats = flatChunks(C);
-  await nextFrame();
-  onStep && onStep(0.2);
   const T = C.meta.tile, u = C.meta.u, NB = LOD.BLOCK;
-  const byKey = list => { const m = new Map(); for (const t of list) m.set(t.tx + ',' + t.tz, t); return m; };
-  const tiles = byKey(C.tiles), boxes = byKey(C.boxes), keys = [...new Set([...tiles.keys(), ...boxes.keys(), ...flats.keys()])];
-  const bm = bldMat(), dm = bldDepthMat(), xm = boxMat(), xdm = boxDepthMat(), fm = flatMat(), blocks = new Map();
-  let t0 = performance.now(), done = 0;
-  for (const key of keys) {
-    const [tx, tz] = key.split(',').map(Number), ch = { tx, tz, poly: null, box: null, flat: null };
-    const tl = tiles.get(key), bx = boxes.get(key), fl = flats.get(key);
-    if (tl) { const r = polyChunk([tl], tx, tz, C, G); if (r) ch.poly = bldMesh(r, bm, dm, tx * T, tz * T, u, false); }
-    if (bx) { const r = boxChunk([bx], C, G); if (r) ch.box = boxMesh(r, xm, xdm); }
-    if (fl) ch.flat = flatMesh(fl, fm, false);
-    const parts = [ch.poly, ch.box, ch.flat].filter(Boolean);
-    if (!parts.length) continue;
-    ch.bb = unionBB(parts.map(m => m.userData.bb)); ch.box3 = box3(ch.bb);
-    E.chunks.set(key, ch);
-    const bx0 = Math.floor(tx / NB), bz0 = Math.floor(tz / NB), bk = bx0 + ',' + bz0;
-    let B = blocks.get(bk);
-    if (!B) { B = { bx: bx0, bz: bz0, chunks: [], far: { poly: null, flat: null } }; blocks.set(bk, B); }
-    B.chunks.push(ch); ch.block = B;
-    done++;
-    if (performance.now() - t0 > 30) { onStep && onStep(0.2 + (0.7 * done) / keys.length); await nextFrame(); t0 = performance.now(); }
-  }
-  for (const B of blocks.values()) {
-    const ox = B.bx * NB * T, oz = B.bz * NB * T, tl = [], bxs = [];
-    for (const ch of B.chunks) { const k = ch.tx + ',' + ch.tz; if (tiles.has(k)) tl.push(tiles.get(k)); if (boxes.has(k)) bxs.push(boxes.get(k)); }
-    const fp = farPolys(tl, bxs, ox, oz, C, G);
-    if (fp) B.far.poly = bldMesh(fp, bm, dm, ox, oz, u, true);
-    const ff = farFlat(B.chunks.filter(c => c.flat).map(c => c.flat.userData.src));
-    if (ff) B.far.flat = flatMesh(ff, fm, true);
-    B.bb = unionBB(B.chunks.map(c => c.bb)); B.box3 = box3(B.bb);
-    E.blocks.push(B);
-    if (performance.now() - t0 > 30) { await nextFrame(); t0 = performance.now(); }
-  }
+  const bm = bldMat(), dm = bldDepthMat(), xm = boxMat(), xdm = boxDepthMat(), fm = flatMat();
+  let sx = 0, sz = 0, sw = 0;
+  zones.forEach(d => { const w = (d.m && d.m.nb) || 1; sx += d.cen[0] * w; sz += d.cen[1] * w; sw += w; });
+  const focus = sw ? [sx / sw, sz / sw] : [(x0 + x1) / 2, (z0 + z1) / 2];
+  let farDone;
+  const farIn = new Promise(r => { farDone = r; });
+  let nChunks = 0;
+  const add = {
+    block(B) {
+      if (!alive()) return;
+      const ox = B.bx * NB * T, oz = B.bz * NB * T;
+      if (B.farPoly) B.far.poly = bldMesh(B.farPoly, bm, dm, ox, oz, u, true);
+      if (B.farFlat) B.far.flat = flatMesh(B.farFlat, fm, true);
+      B.box3 = box3(B.bb);
+      E.blocks.push(B);
+      onStep && onStep(0.15 + (0.5 * E.blocks.length) / Math.max(1, E.blocks.length + 4));
+    },
+    far() { farDone(); },
+    chunk(ch, B) {
+      if (!alive()) return;
+      if (ch.polyR) ch.poly = bldMesh(ch.polyR, bm, dm, ch.tx * T, ch.tz * T, u, false);
+      if (ch.boxR) ch.box = boxMesh(ch.boxR, xm, xdm);
+      if (ch.flatR) ch.flat = flatMesh(ch.flatR, fm, false);
+      ch.polyR = ch.boxR = ch.flatR = null;
+      const parts = [ch.poly, ch.box, ch.flat].filter(Boolean);
+      if (parts.length) {
+        ch.bb = unionBB(parts.map(m => m.userData.bb)); ch.box3 = box3(ch.bb);
+        ch.block = B; B.chunks.push(ch); E.chunks.set(ch.key, ch);
+      }
+      if (B.left === 0) {
+        if (B.chunks.length) { B.bb = unionBB(B.chunks.map(c => c.bb)); B.box3 = box3(B.bb); }
+        B.ready = true;
+      }
+      if (++nChunks % 8 === 0) requestRender();
+    }
+  };
+  const all = buildChunks(C, G, focus, alive, add).then(res => {
+    if (!res || !alive()) return;
+    E.built = true;
+    fitShadow(true);
+    requestRender();
+  });
+  await Promise.race([farIn, all]);
+  if (!alive()) return;
   const tp = treePoints(C);
   if (tp.sz.length) {
     const g = new THREE.BufferGeometry();
@@ -552,7 +570,7 @@ function applyLOD() {
   const hide = m => { if (m) m.visible = false; };
   for (const B of E.blocks) {
     const inB = _fr.intersectsBox(B.box3);
-    const farMode = inB && K * mppAt(boxDist(cp.x, cp.y, cp.z, B.bb), fov, hPx) >= LOD.FAR_THR;
+    const farMode = inB && (!B.ready || K * mppAt(boxDist(cp.x, cp.y, cp.z, B.bb), fov, hPx) >= LOD.FAR_THR);
     if (B.far.poly) {
       const m = B.far.poly, n = farMode ? prefixCount(m.userData.sz, K * mppAt(boxDist(cp.x, cp.y, cp.z, m.userData.bb), fov, hPx)) : 0;
       m.visible = n > 0;

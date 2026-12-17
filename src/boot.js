@@ -69,6 +69,8 @@ async function rebuildCity(zonesOnly, seq, first) {
   refreshIndex();
   renderAll();
   const msg = L(`Строю 3D-модель: ${cn(cityById(S.city))}`, `Building the 3D model: ${cn(cityById(S.city))}`);
+  await yieldTask();
+  if (seq != null && seq !== LOADSEQ) return;
   if (E.ok) {
     await buildScene(C, ds, f => { if (seq == null || seq === LOADSEQ) progress(msg, 0.5 + 0.5 * f); });
     if (seq != null && seq !== LOADSEQ) return;
@@ -284,7 +286,7 @@ async function boot(hot) {
 // ---------------- test hooks (used by test/e2e) ----------------
 function testHooks() {
   return {
-    ready: () => E.ready === S.city,
+    ready: () => E.ready === S.city && (!E.ok || E.built),
     camState: () => camState(),
     maxFlatLevel: () => E.lodStat.maxLv,
     // move the view by screen pixels, as a drag would

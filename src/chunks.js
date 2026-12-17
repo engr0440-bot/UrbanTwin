@@ -242,16 +242,16 @@ function flatTable() {
   return FLAT;
 }
 // cut lines into pieces of at most maxSeg metres and polygons into triangles of at most 70 m, and file each piece
-// or triangle under the chunk that holds its centre; then build one geometry per chunk ordered by level
-function flatChunks(C, maxSeg = 60) {
-  const T = C.meta.tile, bins = new Map();
+// or triangle under the chunk that holds its centre (a generator: yields after every few lines and every polygon)
+function* flatBinSteps(C, bins, maxSeg = 60) {
+  const T = C.meta.tile;
   const bin = (x, z) => { const k = Math.floor(x / T) + ',' + Math.floor(z / T); let b = bins.get(k); if (!b) { b = { pc: [[], []], tri: [[], []], v: [], map: null, set: -1 }; bins.set(k, b); } return b; };
   const lines = [];
   C.rivers.forEach(r => lines.push([r.p, 4 + riverCls(r.w)]));
   C.roads.forEach(r => lines.push([r.p, 9 + r.c]));
   C.rails.forEach(r => lines.push([r.p, 16 + (r.c ? 1 : 0)]));
-  for (const [p, cls] of lines) {
-    const n = p.length / 2, lv = flatLv(cls);
+  for (let li = 0; li < lines.length; li++) {
+    const [p, cls] = lines[li], n = p.length / 2, lv = flatLv(cls);
     for (let i = 0; i + 1 < n; i++) {
       const ax0 = p[2 * i], az0 = p[2 * i + 1], bx0 = p[2 * i + 2], bz0 = p[2 * i + 3], len = Math.hypot(bx0 - ax0, bz0 - az0) || 1, k = Math.max(1, Math.ceil(len / maxSeg));
       for (let q = 0; q < k; q++) {
@@ -259,18 +259,27 @@ function flatChunks(C, maxSeg = 60) {
         bin((ax + bx) / 2, (az + bz) / 2).pc[lv].push(ax, az, bx, bz, (q === 0 ? 1 : 0) | (q === k - 1 ? 2 : 0), cls);
       }
     }
+    if (li % 200 === 199) yield;
   }
   const sets = [[C.water, 3, 90, 0.5], [C.green.grass || [], 0, 70, 0.4], [C.green.park || [], 1, 70, 0.4], [C.green.wood || [], 2, 70, 0.4]];
-  sets.forEach(([polys, cls, maxEdge, lift], si) => {
-    if (!polys.length) return;
-    const { P, I } = drapeTris(polys, maxEdge), lv = cls === 3 ? 0 : 1;
-    for (let t = 0; t < I.length; t += 3) {
-      const a = I[t], b = I[t + 1], c = I[t + 2], b0 = bin((P[2 * a] + P[2 * b] + P[2 * c]) / 3, (P[2 * a + 1] + P[2 * b + 1] + P[2 * c + 1]) / 3);
-      if (b0.set !== si) { b0.set = si; b0.map = new Map(); }
-      const loc = g => { let l = b0.map.get(g); if (l == null) { l = b0.v.length / 4; b0.map.set(g, l); b0.v.push(P[2 * g], P[2 * g + 1], lift, cls); } return l; };
-      b0.tri[lv].push(loc(a), loc(b), loc(c));
+  let sid = 0;
+  for (const [polys, cls, maxEdge, lift] of sets) {
+    const lv = cls === 3 ? 0 : 1;
+    for (const poly of polys) {
+      const { P, I } = drapeTris([poly], maxEdge), id = sid++;
+      for (let t = 0; t < I.length; t += 3) {
+        const a = I[t], b = I[t + 1], c = I[t + 2], b0 = bin((P[2 * a] + P[2 * b] + P[2 * c]) / 3, (P[2 * a + 1] + P[2 * b + 1] + P[2 * c + 1]) / 3);
+        if (b0.set !== id) { b0.set = id; b0.map = new Map(); }
+        const loc = g => { let l = b0.map.get(g); if (l == null) { l = b0.v.length / 4; b0.map.set(g, l); b0.v.push(P[2 * g], P[2 * g + 1], lift, cls); } return l; };
+        b0.tri[lv].push(loc(a), loc(b), loc(c));
+      }
+      yield;
     }
-  });
+  }
+}
+function flatChunks(C, maxSeg = 60) {
+  const bins = new Map();
+  for (const _ of flatBinSteps(C, bins, maxSeg));
   const out = new Map();
   for (const [key, b] of bins) out.set(key, flatGeo(b));
   return out;
@@ -337,4 +346,65 @@ function farFlat(list) {
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3((bb[0] + bb[3]) / 2, (bb[1] + bb[4]) / 2, (bb[2] + bb[5]) / 2), Math.hypot(bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2]) / 2);
   return { geo: g, n, bb };
+}
+
+// ---------------- time-sliced build: far blocks first, then chunks nearest to the focus ----------------
+const yieldTask = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
+// run a generator in slices of at most `ms` milliseconds, letting the browser paint and handle input in between
+async function runSliced(gen, alive, ms = 8) {
+  let t0 = performance.now();
+  for (;;) {
+    const r = gen.next();
+    if (r.done) return { done: true, value: r.value };
+    if (performance.now() - t0 > ms) { await yieldTask(); if (!alive()) return { done: false }; t0 = performance.now(); }
+  }
+}
+// add.block(B) once a block's far meshes exist, add.chunk(ch, B) per chunk; add.far() when every block is in.
+// Resolves to { chunks, blocks }, or null if `alive()` turned false (another city or rebuild started).
+async function buildChunks(C, G, focus, alive, add) {
+  const T = C.meta.tile, NB = LOD.BLOCK, bins = new Map();
+  if (!(await runSliced(flatBinSteps(C, bins), alive)).done) return null;
+  const byKey = list => { const m = new Map(); for (const t of list) m.set(t.tx + ',' + t.tz, t); return m; };
+  const tiles = byKey(C.tiles), boxes = byKey(C.boxes), keys = [...new Set([...tiles.keys(), ...boxes.keys(), ...bins.keys()])];
+  const blocks = new Map(), chunks = new Map();
+  for (const key of keys) {
+    const [tx, tz] = key.split(',').map(Number), bx = Math.floor(tx / NB), bz = Math.floor(tz / NB), bk = bx + ',' + bz;
+    let B = blocks.get(bk);
+    if (!B) { B = { bx, bz, keys: [], chunks: [], left: 0, ready: false, far: { poly: null, flat: null } }; blocks.set(bk, B); }
+    B.keys.push(key); B.left++;
+  }
+  const farSteps = function* () {
+    for (const B of blocks.values()) {
+      const ox = B.bx * NB * T, oz = B.bz * NB * T;
+      B.farPoly = farPolys(B.keys.map(k => tiles.get(k)).filter(Boolean), B.keys.map(k => boxes.get(k)).filter(Boolean), ox, oz, C, G);
+      yield;
+      const merged = { pc: [[], []], tri: [[], []], v: [], map: null, set: -1 };
+      for (const k of B.keys) { const b = bins.get(k); if (b) { const src = b.pc[0], dst = merged.pc[0]; for (let i = 0; i < src.length; i++) dst.push(src[i]); } }
+      B.farFlat = merged.pc[0].length ? flatGeo(merged) : null;
+      B.bb = new Float32Array([ox, -100, oz, ox + NB * T, 100, oz + NB * T]);
+      for (const r of [B.farPoly, B.farFlat]) if (r) { B.bb[1] = Math.min(B.bb[1], r.bb[1]); B.bb[4] = Math.max(B.bb[4], r.bb[4]); }
+      add.block(B);
+      yield;
+    }
+  };
+  if (!(await runSliced(farSteps(), alive)).done) return null;
+  add.far();
+  const cx = focus[0], cz = focus[1], dist = k => { const [tx, tz] = k.split(',').map(Number); return Math.hypot((tx + 0.5) * T - cx, (tz + 0.5) * T - cz); };
+  const order = keys.slice().sort((a, b) => dist(a) - dist(b));
+  const chunkSteps = function* () {
+    for (const key of order) {
+      const [tx, tz] = key.split(',').map(Number), B = blocks.get(Math.floor(tx / NB) + ',' + Math.floor(tz / NB));
+      const ch = { tx, tz, key, poly: null, box: null, flat: null };
+      const tl = tiles.get(key), bx = boxes.get(key), fb = bins.get(key);
+      if (tl) { ch.polyR = polyChunk([tl], tx, tz, C, G); yield; }
+      if (bx) { ch.boxR = boxChunk([bx], C, G); yield; }
+      if (fb) ch.flatR = flatGeo(fb);
+      chunks.set(key, ch);
+      B.left--;
+      add.chunk(ch, B);
+      yield;
+    }
+  };
+  if (!(await runSliced(chunkSteps(), alive)).done) return null;
+  return { chunks, blocks: [...blocks.values()] };
 }

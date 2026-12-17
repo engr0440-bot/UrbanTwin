@@ -12,18 +12,32 @@ function* groundSteps(C, maxPx = 2048) {
   const data = new Uint8Array(W * H * 4);
   g.setTransform(1 / texel, 0, 0, 1 / texel, -x0 / texel, -z0 / texel);
   const clear = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.restore(); };
-  const fill = (polys, shade) => {
+  // canvases draw lazily: reading one pixel makes the batch actually render inside this slice
+  const flush = () => g.getImageData(0, 0, 1, 1);
+  const fill = function* (polys, shade) {
     g.fillStyle = `rgb(${shade},${shade},${shade})`;
-    for (const p of polys) { g.beginPath(); for (const r of p) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i], r[i + 1]) : g.moveTo(r[i], r[i + 1]); g.closePath(); } g.fill('evenodd'); }
+    let k = 0;
+    for (const p of polys) {
+      g.beginPath();
+      for (const r of p) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i], r[i + 1]) : g.moveTo(r[i], r[i + 1]); g.closePath(); }
+      g.fill('evenodd');
+      if (++k % 120 === 0) { flush(); yield; }
+    }
+    flush();
+    yield;
   };
-  const take = ch => { const im = g.getImageData(0, 0, W, H).data; for (let i = 0, j = ch; i < im.length; i += 4, j += 4) data[j] = im[i]; };
-  const green = C.green || {};
-  clear(); fill(green.grass || [], 85); fill(green.park || [], 170); fill(green.wood || [], 255); take(0);
-  yield;
-  clear(); fill([...(green.grass || []), ...(green.park || []), ...(green.wood || [])], 255); take(1);
-  yield;
-  clear(); fill(C.water, 255); take(2);
-  yield;
+  // copy one channel out of the canvas, 48 rows at a time
+  const take = function* (ch) {
+    for (let y = 0; y < H; y += 48) {
+      const h = Math.min(48, H - y), im = g.getImageData(0, y, W, h).data;
+      for (let i = 0, j = y * W * 4 + ch; i < im.length; i += 4, j += 4) data[j] = im[i];
+      yield;
+    }
+  };
+  const green = C.green || {}, all = [...(green.grass || []), ...(green.park || []), ...(green.wood || [])];
+  clear(); yield* fill(green.grass || [], 85); yield* fill(green.park || [], 170); yield* fill(green.wood || [], 255); yield* take(0);
+  clear(); yield* fill(all, 255); yield* take(1);
+  clear(); yield* fill(C.water, 255); yield* take(2);
   clear();
   g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
   const roads = C.roads.slice().sort((a, b) => b.c - a.c);
@@ -33,9 +47,11 @@ function* groundSteps(C, maxPx = 2048) {
     g.beginPath();
     for (let i = 0; i < p.length; i += 2) i ? g.lineTo(p[i], p[i + 1]) : g.moveTo(p[i], p[i + 1]);
     g.stroke();
-    if (k % 4000 === 3999) yield;
+    if (k % 600 === 599) { flush(); yield; }
   }
-  take(3);
+  flush();
+  yield;
+  yield* take(3);
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.colorSpace = THREE.NoColorSpace; tex.flipY = false;
   tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;

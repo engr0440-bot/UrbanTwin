@@ -84,6 +84,18 @@ const RAMP = {
 };
 const hex2 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const rgb2hex = a => '#' + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+// WCAG contrast ratio of two #RRGGBB colours
+function contrast(a, b) {
+  const lum = h => { const [r, g, bl] = hex2(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+  const x = lum(a), y = lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+// the same hue, darkened until it reads on `bg` with at least `min` contrast (for numbers printed in a lens colour)
+function inkFor(hex, bg = '#FFFFFF', min = 4.5) {
+  let c = hex2(hex);
+  for (let k = 0; k < 60 && contrast(rgb2hex(c), bg) < min; k++) c = c.map(v => v * 0.93);
+  return rgb2hex(c);
+}
 function ramp(stops, t) {
   t = clamp(t, 0, 1);
   for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i], u = (t - a) / (b - a || 1), A = hex2(ca), B = hex2(cb); return rgb2hex(A.map((x, j) => x + (B[j] - x) * u)); }
@@ -151,6 +163,7 @@ function lensT(k, d) {
 }
 const lensHex = (k, d) => ramp(RAMP[k], lensT(k, d));
 const lensFmt = (k, v) => (k === 'idx' ? nf(v, 0) : fmv(k, v));
+const lensInk = (k, d) => inkFor(lensHex(k, d));
 const lensGood = k => (k === 'idx' ? 1 : BAD[k] ? -1 : 1);
 
 // diagnosis rules (paper, Table 2)

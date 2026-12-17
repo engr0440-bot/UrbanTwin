@@ -168,6 +168,10 @@ function act(a, el, ev) {
     case 'zin': if (E.ok) zoomBy(0.6); break;
     case 'zout': if (E.ok) zoomBy(1.6); break;
     case 'tilt': if (E.ok) tiltToggle(); break;
+    case 'north': if (E.ok) flyTo({ ...camState(), a: 0 }, 600); break;
+    case 'panel': document.body.classList.toggle('panel-min'); renderTop(); updOff(); if (E.ok) requestRender(); else if (CURC) draw2D(); break;
+    case 'search': if (typeof openSearch === 'function') openSearch(); break;
+    case 'show': if (typeof startShow === 'function') startShow(); break;
     case 'home': if (E.ok) { S.sel >= 0 ? flyDistrict(S.sel) : homeView(); } break;
     case 'orbit': if (E.ok) { const on = orbit(!E.ctl.autoRotate); el.setAttribute('aria-pressed', String(on)); if (on) toast(L('Облёт города. Коснитесь карты, чтобы остановить.', 'Flying around the city. Touch the map to stop.'), 2600); } break;
     case 'lensd': { const [, k2, i2] = a.split(':'); setLens(k2); selectD(+i2); break; }
@@ -240,7 +244,7 @@ function bindEvents() {
     const dy = e.clientY - drag.y;
     if (Math.abs(dy) > 6) drag.moved = true;
     if (!drag.moved) return;
-    const h = clamp(drag.h - dy, 120, innerHeight * 0.92);
+    const h = clamp(drag.h - dy, PEEK, innerHeight * 0.92);
     p.style.transition = 'none';
     p.style.transform = `translateY(${Math.round(innerHeight * 0.92 - h)}px)`;
   });
@@ -250,12 +254,19 @@ function bindEvents() {
     drag = null;
     p.style.transition = '';
     if (!moved) return;
-    const opts = [['peek', Math.min(178, innerHeight * 0.3)], ['half', innerHeight * 0.5], ['full', innerHeight * 0.9]];
+    const opts = [['peek', PEEK], ['half', innerHeight * 0.5], ['full', innerHeight * 0.9]];
     opts.sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h));
     setSheet(opts[0][0]);
   });
   let wasPhone = isPhone();
-  window.addEventListener('resize', () => { const ph = isPhone(); if (ph !== wasPhone) { wasPhone = ph; setSheet(S.sheet); renderAll(); } updOff(); if (!E.ok && CURC) draw2D(); });
+  let wasShort = !isPhone() && innerHeight < 500;
+  window.addEventListener('resize', () => {
+    const ph = isPhone(), short = !ph && innerHeight < 500;
+    if (short !== wasShort) { wasShort = short; document.body.classList.toggle('panel-min', short); }
+    if (ph !== wasPhone) { wasPhone = ph; setSheet(S.sheet); renderAll(); }
+    updOff();
+    if (!E.ok && CURC) draw2D();
+  });
 }
 
 async function initCaps() {
@@ -274,6 +285,8 @@ async function boot(hot) {
     if (hot.cor) S.cor = hot.cor;
   }
   if (isPhone() && !hot) S.sheet = 'peek';
+  // short landscape screens keep the side panel folded so the map has room
+  if (!isPhone() && innerHeight < 500) document.body.classList.add('panel-min');
   renderTop(); renderLens(); renderPanel();
   initEngine($('#stage'));
   setSheet(S.sheet);

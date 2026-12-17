@@ -30,20 +30,24 @@ function moveTip(x, y) { const t = $('#tip'); if (t.hidden) return; t.style.tran
 function tipHide() { $('#tip').hidden = true; }
 let OFF = { l: 0, r: 0, t: 0, b: 0 };
 function panelOffset() { return OFF; }
+// screen margins the map keeps clear of: header on top; on phones the layer dock and the sheet below
 function updOff() {
+  const root = document.documentElement.style, dock = $('#lens').offsetHeight || 60;
+  root.setProperty('--dock', dock + 'px');
   if (isPhone()) {
-    const top = ($('#top').offsetHeight || 56) + ($('#lens').offsetHeight || 64) + 6;
-    document.documentElement.style.setProperty('--top', top + 'px');
+    const top = ($('#top').offsetHeight || 56) + 6;
+    root.setProperty('--top', top + 'px');
     document.body.classList.toggle('sheet-up', S.sheet !== 'peek');
-    OFF = { l: 0, r: 0, t: top, b: sheetPx() + 6 };
+    document.body.classList.toggle('sheet-full', S.sheet === 'full');
+    OFF = { l: 0, r: 0, t: top, b: sheetPx() + dock + 16 };
   } else {
     const p = $('#panel').getBoundingClientRect();
-    OFF = { l: p.right + 8, r: S.chatOpen ? $('#chat').offsetWidth + 28 : 64, t: 70, b: ($('#lens').offsetHeight || 60) + 26 };
+    OFF = { l: p.right + 8, r: S.chatOpen ? $('#chat').offsetWidth + 28 : 64, t: ($('#top').offsetHeight || 64) + 6, b: dock + 26 };
   }
-  document.documentElement.style.setProperty('--sheet', (isPhone() ? sheetPx() : 0) + 'px');
+  root.setProperty('--sheet', (isPhone() ? sheetPx() : 0) + 'px');
 }
-const SHEET = { peek: 0, half: 0.5, full: 0.9 };
-function sheetPx() { const s = S.sheet, top = OFF.t || 128; return s === 'peek' ? Math.min(178, innerHeight * 0.3) : s === 'half' ? Math.round(innerHeight * 0.5) : innerHeight - top; }
+const PEEK = 88;
+function sheetPx() { const s = S.sheet, top = OFF.t || 70; return s === 'peek' ? PEEK : s === 'half' ? Math.round(innerHeight * 0.5) : innerHeight - top; }
 function setSheet(s) {
   S.sheet = s;
   const p = $('#panel');
@@ -59,6 +63,15 @@ function renderTop() {
   $('#bLang').textContent = S.lang === 'ru' ? 'EN' : 'RU';
   $('#bLang').setAttribute('aria-label', L('Switch to English', 'Переключить на русский'));
   $('#askTxt').textContent = L('Спросить ИИ', 'Ask AI');
+  $('#bAsk').setAttribute('aria-label', L('Спросить ИИ', 'Ask AI'));
+  $('#searchTxt').textContent = L('Поиск', 'Search');
+  $('#bSearch').setAttribute('aria-label', L('Найти район или улицу', 'Find a district or street'));
+  $('#bSearch').hidden = typeof openSearch !== 'function';
+  $('#showTxt').textContent = L('Показ', 'Present');
+  $('#bShow').setAttribute('aria-label', L('Режим показа', 'Presentation mode'));
+  $('#bShow').hidden = typeof startShow !== 'function';
+  $('.pmin').setAttribute('aria-label', document.body.classList.contains('panel-min') ? L('Развернуть панель', 'Expand the panel') : L('Свернуть панель', 'Collapse the panel'));
+  $('#bNorth').setAttribute('aria-label', L('Повернуть карту на север', 'Turn the map to north'));
   $('#cityBtn').setAttribute('aria-label', L('Выбрать город', 'Choose a city') + ': ' + cn(cityById(S.city)));
   document.documentElement.lang = S.lang;
 }
@@ -73,10 +86,28 @@ function toggleCityMenu(on) {
 }
 
 // ---------------- lens bar with legend ----------------
+const LENS_IC = {
+  idx: 'M4 16a8 8 0 0 1 16 0M12 16l4.5-5',
+  pm: 'M3 9h10a3 3 0 1 0-3-3M3 13h14a3 3 0 1 1-3 3M3 17h6',
+  lst: 'M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0zM12 11v6',
+  green: 'M5 19C5 10 11 5 19 5c0 8-5 14-14 14zM5 19l7-7',
+  transit: 'M7 4h10a2 2 0 0 1 2 2v10H5V6a2 2 0 0 1 2-2zM5 11h14M8 19v-3M16 19v-3'
+};
 function renderLens() {
   const k = S.lens;
-  const btns = LENS.map(l => `<button type="button" role="tab" aria-selected="${l.k === k}" data-act="lens:${l.k}">${l.n()}</button>`).join('');
+  const btns = LENS.map(l => `<button type="button" role="tab" aria-selected="${l.k === k}" data-act="lens:${l.k}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${LENS_IC[l.k]}"/></svg><span>${l.n()}</span></button>`).join('');
   $('#lens').innerHTML = `<div class="lbox"><div class="seg" role="tablist" aria-label="${L('Что показать на карте', 'What to show on the map')}">${btns}</div>${CITY ? legendHTML(k) : ''}</div>`;
+  renderPeek();
+}
+// phone sheet, folded: the legend and one line about the city or the chosen district
+function renderPeek() {
+  const el = $('#peek');
+  if (!el || !CITY) { if (el) el.innerHTML = ''; return; }
+  const k = S.lens, d = S.sel >= 0 ? CITY.ds[S.sel] : null, n = CITY.ds.length;
+  const sum = d
+    ? `<b class="pn">${esc(dl(d))}</b><span class="pv" style="color:${lensInk(k, d)}">${esc(lensFmt(k, lensVal(k, d)))}</span><span class="pr">${k === 'idx' ? L(`${rankOf(S.sel)}-е место из ${n}`, `#${rankOf(S.sel)} of ${n}`) : esc(MET[k] ? MET[k].n() : '')}</span>`
+    : `<b class="pn">${esc(cn(cityById(S.city)))}</b><span class="pr">${CITY.zones ? L(`${n} ${plural(n, 'зона', 'зоны', 'зон')}`, `${n} zones`) : L(`${n} ${plural(n, 'район', 'района', 'районов')}`, `${n} districts`)}</span>`;
+  el.innerHTML = `${legendHTML(k)}<button type="button" class="sum" data-act="sheet" aria-label="${L('Открыть карточку', 'Open the card')}">${sum}<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>`;
 }
 function legendHTML(k) {
   let st = RAMP[k].map(s => `${s[1]} ${s[0] * 100}%`).join(',');
@@ -108,6 +139,7 @@ function renderPanel() {
   const v = S.tab === 'rank' ? rankView() : S.tab === 'ana' ? anaView() : S.tab === 'data' ? dataView() : S.sel >= 0 ? districtView(S.sel) : cityView();
   b.innerHTML = v;
   if (S.tab === 'ana') drawScatter();
+  renderPeek();
 }
 function renderAll() { renderTop(); renderLens(); renderPanel(); if (S.chatOpen) renderChatPanel(); fillLabels(); updOff(); }
 
@@ -179,7 +211,7 @@ function districtView(i) {
   const cmpI = S.cmp >= 0 && S.cmp !== i ? S.cmp : -1;
   return `<button type="button" class="back" data-act="unsel">${ico('back')}${esc(cn(cityById(S.city)))}</button>
   <header class="ph"><h1>${esc(cap(dn(d)))}</h1></header>
-  <div class="score"><b style="color:${lensHex('idx', d)}">${nf(c, 0)}</b><div><strong>${L('Комфорт', 'Comfort')} ${verdict(c)}</strong><span>${L(`${r}-е место из ${n}`, `#${r} of ${n}`)}</span></div></div>
+  <div class="score"><b style="color:${lensInk('idx', d)}">${nf(c, 0)}</b><div><strong>${L('Комфорт', 'Comfort')} ${verdict(c)}</strong><span>${L(`${r}-е место из ${n}`, `#${r} of ${n}`)}</span></div></div>
   <ul class="mets">${MK.map(row).join('')}</ul>
   <section><h2>${L('Главные проблемы', 'Main problems')}</h2>${dg.length ? `<ul class="probs">${dg.map(x => `<li><b>${PROB[x.k].n(x.s)}</b><span>${PROB[x.k].m()}</span></li>`).join('')}</ul>` : `<p class="mu">${L('По правилам диагностики явных проблем нет.', 'No problems flagged by the diagnostic rules.')}</p>`}</section>
   ${ms.length ? `<section><h2>${L('Что даст больше всего', 'What helps most')}</h2><ol class="meas">${ms.map(x => `<li><span>${x.m.n()}</span><b>+${nf(x.g, 1)}</b></li>`).join('')}</ol><p class="src">${L('Прирост индекса комфорта по коэффициентам модели из статьи. Это ориентир, а не прогноз.', 'Comfort index gain from the paper’s model coefficients. A guide, not a forecast.')}</p></section>` : ''}

@@ -72,7 +72,9 @@ function initEngine(host) {
   E.ctl = ctl;
 
   E.host = host;
-  setTier(isPhone() ? 'mid' : 'high');
+  // phones (also when turned sideways) start at the middle tier
+  const touchSmall = (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } })();
+  setTier(isPhone() || touchSmall ? 'mid' : 'high');
   new ResizeObserver(resize).observe(host);
   resize();
   bindPointer(R.domElement);
@@ -870,7 +872,7 @@ function fillLabels() {
   E.labels.forEach(l => {
     const d = CITY.ds[l.i];
     if (!d) return;
-    l.el.innerHTML = `<b>${esc(dl(d))}</b><span>${esc(lensFmt(S.lens, lensVal(S.lens, d)))}</span>`;
+    l.el.innerHTML = `<b>${esc(dl(d))}</b><span style="color:${lensInk(S.lens, d)}">${esc(lensFmt(S.lens, lensVal(S.lens, d)))}</span>`;
     l.el.classList.toggle('on', S.sel === l.i);
     l.el.setAttribute('aria-label', dn(d));
     l.w = 0;
@@ -879,6 +881,9 @@ function fillLabels() {
 }
 const _v = new THREE.Vector3();
 function placeLabels() {
+  // compass needle follows the map's rotation (north is −z)
+  const a = Math.round((camState().a * 180) / Math.PI);
+  if (a !== E.northA) { E.northA = a; const n = $('#bNorth .nn'); if (n) n.style.transform = `rotate(${a}deg)`; }
   if (!E.labels.length || !CITY) return;
   const placed = [], W = E.W, H = E.H, off = panelOffset();
   const order = E.labels.slice().sort((a, b) => (b.i === S.sel) - (a.i === S.sel) || (CITY.ds[b.i] ? CITY.ds[b.i].area : 0) - (CITY.ds[a.i] ? CITY.ds[a.i].area : 0));

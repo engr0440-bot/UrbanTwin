@@ -59,6 +59,13 @@ async function fetchCity(id, onProgress) {
   return C;
 }
 
+// street names for search, loaded the first time search opens (cached per city)
+const NAMES = new Map();
+function fetchNames(id) {
+  if (!NAMES.has(id)) NAMES.set(id, fetch('data/' + id + '_names.json', { cache: 'force-cache' }).then(r => (r.ok ? r.json() : { streets: [] })).catch(() => ({ streets: [] })));
+  return NAMES.get(id);
+}
+
 // terrain: heights relative to the city base level (metres), bilinear from the 60 m grid
 function makeDEM(r, m, base) {
   const n = r.w, h = new Float32Array(n * n);

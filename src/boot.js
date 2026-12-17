@@ -171,6 +171,8 @@ function act(a, el, ev) {
     case 'north': if (E.ok) flyTo({ ...camState(), a: 0 }, 600); break;
     case 'panel': document.body.classList.toggle('panel-min'); renderTop(); updOff(); if (E.ok) requestRender(); else if (CURC) draw2D(); break;
     case 'search': if (typeof openSearch === 'function') openSearch(); break;
+    case 'searchclose': closeSearch(); break;
+    case 'spick': pickResult(SR.res[+v]); break;
     case 'show': if (typeof startShow === 'function') startShow(); break;
     case 'home': if (E.ok) { S.sel >= 0 ? flyDistrict(S.sel) : homeView(); } break;
     case 'orbit': if (E.ok) { const on = orbit(!E.ctl.autoRotate); el.setAttribute('aria-pressed', String(on)); if (on) toast(L('Облёт города. Коснитесь карты, чтобы остановить.', 'Flying around the city. Touch the map to stop.'), 2600); } break;
@@ -299,12 +301,15 @@ async function boot(hot) {
   await switchCity(S.city, true);
   if (hot && hot.sel >= 0 && CITY && CITY.ds[hot.sel]) selectD(hot.sel, true);
   window.setCam = setCam; window.fitShadow = fitShadow; window.UT = { S, E, step: (ms, n) => stepFrames(ms, n), get CITY() { return CITY; }, selectD, setLens, switchCity, askAI, aiLocal, toggleChat, chooseRole, homeView, flyDistrict, renderAll, setSheet, handleFile, zoneMetrics, get C() { return CURC; }, ...testHooks() };
+  Object.defineProperty(window.UT, 'lastPick', { get: () => SR.last });
 }
 
 // ---------------- test hooks (used by test/e2e) ----------------
 function testHooks() {
   return {
     ready: () => E.ready === S.city && (!E.ok || E.built),
+    search: q => query(searchIndex(), q),
+    camInBox(bb, m) { const t = E.ctl.target; return t.x >= bb[0] - m && t.x <= bb[2] + m && t.z >= bb[1] - m && t.z <= bb[3] + m; },
     camState: () => camState(),
     hT: (x, z) => hT(x, z),
     maxFlatLevel: () => E.lodStat.maxLv,

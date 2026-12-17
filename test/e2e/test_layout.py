@@ -18,7 +18,9 @@ JS = r"""
     legend: (() => { const l = [...document.querySelectorAll('.lg')].find(e => e.offsetParent); return l ? parseFloat(getComputedStyle(l).fontSize) : 0; })(),
     north: !!document.querySelector('#mapbtns [data-act=north]'),
     mapbtns: getComputedStyle(document.querySelector('#mapbtns')).visibility,
-    panelMin: document.body.classList.contains('panel-min')
+    panelMin: document.body.classList.contains('panel-min'), panelRect: panel,
+    lgRight: (() => { const l = document.querySelector('#lens .lg'); return l && l.offsetParent ? l.getBoundingClientRect().right : 0; })(),
+    pbody: (() => { const e = document.querySelector('#pbody'); return e && getComputedStyle(e).display !== 'none' ? e.getBoundingClientRect().height : 0; })()
   };
 })()
 """
@@ -52,6 +54,21 @@ async def main():
               f"landscape: all five lenses visible (overflow {L['lensScroll']} px, right edge {max(r['right'] for r in L['lens']):.0f} of {L['vw']})")
         m = await draw_now(page)
         check(m['tris'] <= 900_000 and m['calls'] <= 250, f'landscape: budget {m}')
+        await page.evaluate('UT.selectD(0)')
+        await page.evaluate('UT.step(16, 90)')
+        await page.wait_for_timeout(400)
+        L = await page.evaluate(JS)
+        await shot(page, 'layout_landscape_district')
+        check(not L['panelMin'] and L['pbody'] > 100, f"landscape: a picked district opens its card (folded {L['panelMin']}, card {L['pbody']:.0f} px)")
+        # every lens has its own legend width: all five must fit beside the card
+        for k in ['idx', 'pm', 'lst', 'green', 'transit']:
+            await page.evaluate(f'UT.setLens({k!r})')
+            await page.wait_for_timeout(150)
+            L = await page.evaluate(JS)
+            P = L['panelRect']
+            check(len(L['lens']) == 5 and L['lensScroll'] <= 1 and all(r['left'] >= P['right'] and r['right'] <= L['vw'] - 56 and r['bottom'] <= L['vh'] for r in L['lens']) and L['lgRight'] <= L['vw'] - 56,
+                  f"landscape, card open, lens {k}: lenses and legend fit beside it (overflow {L['lensScroll']} px, lens x {min(r['left'] for r in L['lens']):.0f}–{max(r['right'] for r in L['lens']):.0f}, legend to {L['lgRight']:.0f}, panel right {P['right']:.0f}, width {L['vw']})")
+        await page.evaluate("UT.setLens('idx')")
         await b.close()
 
         b, ctx, page = await open_app(p, 'desktop', 'almaty')

@@ -15,10 +15,17 @@ async def main():
         s1 = await cam(page)
         check(s1['d'] <= s0['d'] * 0.7 and abs(s1['p'] - s0['p']) < 1 and abs(adiff(s1['a'], s0['a'])) < 1,
               f"pinch only zooms: d {s0['d']:.0f}→{s1['d']:.0f}, tilt {s0['p']:.1f}→{s1['p']:.1f}, turn {adiff(s1['a'], s0['a']):.1f}")
+        # real fingers turn a little while they pinch: that must not turn the map
+        await pinch(page, cdp, c=(195, 420), r0=150, r1=60, wobble=8)
+        s1w = await cam(page)
+        check(s1w['d'] >= s1['d'] * 1.4 and abs(adiff(s1w['a'], s1['a'])) < 1,
+              f"a pinch with an 8° finger wobble only zooms: d ×{s1w['d'] / s1['d']:.2f}, turn {adiff(s1w['a'], s1['a']):.1f}°")
+        s1 = s1w
+        # a deliberate twist turns the map once the fingers have turned 12°: 30° of twist → about 18°
         await twist(page, cdp, c=(195, 420), r=90, deg=30)
         s2 = await cam(page)
-        check(abs(abs(adiff(s2['a'], s1['a'])) - 30) < 3 and abs(s2['d'] / s1['d'] - 1) < 0.05,
-              f"twist rotates: turn {adiff(s2['a'], s1['a']):.1f}°, d ×{s2['d'] / s1['d']:.3f}")
+        check(abs(abs(adiff(s2['a'], s1['a'])) - 18) < 3 and abs(s2['d'] / s1['d'] - 1) < 0.05,
+              f"twist rotates past the 12° dead zone: turn {adiff(s2['a'], s1['a']):.1f}° for 30°, d ×{s2['d'] / s1['d']:.3f}")
         await two_drag(page, cdp, c=(195, 500), dy=-100)
         s3 = await cam(page)
         check(s3['p'] - s2['p'] > 5 and abs(s3['d'] / s2['d'] - 1) < 0.05, f"two-finger drag tilts: {s2['p']:.1f}→{s3['p']:.1f}°, d ×{s3['d'] / s2['d']:.3f}")

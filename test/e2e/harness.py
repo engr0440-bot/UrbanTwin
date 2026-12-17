@@ -10,10 +10,15 @@ KINDS = {
     'phone': dict(viewport={'width': 390, 'height': 844}, device_scale_factor=3, is_mobile=True, has_touch=True),
     'desktop': dict(viewport={'width': 1440, 'height': 900}, device_scale_factor=1),
 }
-INIT = r"""
-window.__UT_MANUAL = true;
+PERF = r"""
 window.__perf = { long: [] };
 try { new PerformanceObserver(l => { for (const e of l.getEntries()) __perf.long.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}
+"""
+INIT = 'window.__UT_MANUAL = true;\n' + PERF
+# a browser without 3D: every WebGL context request fails
+NO_GL = r"""
+(() => { const gc = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/i.test(String(t)) ? null : gc.call(this, t, ...a); }; })();
 """
 FAILS, LOGS = [], []
 os.makedirs(SHOTS, exist_ok=True)
@@ -39,7 +44,7 @@ async def wait_city(page, city, timeout=300):
     while time.time() - t0 < timeout:
         if await page.evaluate(js):
             return True
-        await page.evaluate('window.UT && UT.step(16, 2)')
+        await page.evaluate('window.UT && UT.E.ok && UT.E.manual && UT.step(16, 2)')
         await page.wait_for_timeout(50)
     raise TimeoutError(f'city {city} not ready after {timeout}s')
 
@@ -49,17 +54,21 @@ async def wait_rebuild(page, timeout=300):
     await wait_city(page, await page.evaluate('UT.S.city'), timeout)
 
 
-async def open_app(p, kind='phone', city='almaty'):
+async def open_app(p, kind='phone', city='almaty', webgl=True, manual=True):
+    """manual=False: the app boots itself and runs on its own clock; webgl=False: a browser without 3D."""
     b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=ARGS)
     ctx = await b.new_context(**KINDS[kind])
     page = await ctx.new_page()
     await page.emulate_media(reduced_motion='reduce')
     page.on('console', lambda m: LOGS.append(f'[{m.type}] {m.text}') if m.type == 'error' else None)
     page.on('pageerror', lambda e: LOGS.append(f'[pageerror] {e}'))
-    await page.add_init_script(INIT)
+    await page.add_init_script(INIT if manual else PERF)
+    if not webgl:
+        await page.add_init_script(NO_GL)
     await page.route('**/*', lambda r: r.continue_() if r.request.url.startswith('http://localhost') else r.abort())
     await page.goto(URL)
-    await page.evaluate('window.__UT_BOOT(null)')
+    if manual:
+        await page.evaluate('window.__UT_BOOT(null)')
     t0 = time.time()
     while not await page.evaluate('!!(window.UT && UT.CITY)'):
         if time.time() - t0 > 300:
@@ -70,7 +79,7 @@ async def open_app(p, kind='phone', city='almaty'):
     if city != await page.evaluate('UT.S.city'):
         await page.evaluate(f'UT.switchCity({json.dumps(city)})')
         await wait_city(page, city)
-    await page.evaluate('UT.step(16, 40)')
+    await page.evaluate('UT.E.ok && UT.E.manual && UT.step(16, 40)')
     return b, ctx, page
 
 
@@ -113,11 +122,13 @@ async def _gesture(page, cdp, frames, settle=40):
     await page.evaluate(f'UT.step(16, {settle})')
 
 
-async def pinch(page, cdp, c, r0, r1, drift=(0, 0), steps=12):
+async def pinch(page, cdp, c, r0, r1, drift=(0, 0), steps=12, wobble=0):
+    """fingers spread from r0 to r1 px around c; wobble: the finger pair turns this many degrees, as real fingers do"""
+    import math
     fr = []
     for k in range(steps + 1):
-        t = k / steps; r = r0 + (r1 - r0) * t; cx = c[0] + drift[0] * t; cy = c[1] + drift[1] * t
-        fr.append([(cx - r, cy), (cx + r, cy)])
+        t = k / steps; r = r0 + (r1 - r0) * t; cx = c[0] + drift[0] * t; cy = c[1] + drift[1] * t; th = math.radians(wobble) * t
+        fr.append([(cx - r * math.cos(th), cy - r * math.sin(th)), (cx + r * math.cos(th), cy + r * math.sin(th))])
     await _gesture(page, cdp, fr)
 
 

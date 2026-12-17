@@ -37,16 +37,16 @@ function query(idx, q, n = 8) {
 }
 
 // ---------------- UI ----------------
-const SR = { idx: null, city: null, loading: false, res: [], act: 0, enter: false, last: null };
+const SR = { idx: null, cobj: null, loading: false, res: [], act: 0, enter: false, last: null };
 function searchIndex() {
-  if (SR.city === S.city && SR.idx) return SR.idx;
-  SR.city = S.city;
-  SR.idx = buildIndex(CITY ? CITY.ds : [], null);
+  if (SR.idx && SR.cobj === CITY) return SR.idx;
+  const cobj = CITY, id = S.city;
+  SR.cobj = cobj;
+  SR.idx = buildIndex(cobj ? cobj.ds : [], null);
   SR.loading = true;
-  const id = S.city;
   fetchNames(id).then(names => {
-    if (SR.city !== id) return;
-    SR.idx = buildIndex(CITY ? CITY.ds : [], names);
+    if (SR.cobj !== cobj) return;
+    SR.idx = buildIndex(cobj ? cobj.ds : [], names);
     SR.loading = false;
     searchInput();
     if (SR.enter) { SR.enter = false; if (SR.res.length) pickResult(SR.res[SR.act] || SR.res[0]); }
@@ -96,6 +96,7 @@ function renderResults() {
   if (!SR.res.length) { box.innerHTML = `<p class="smsg">${SR.loading ? L('Загружаю улицы…', 'Loading streets…') : L('Ничего не нашлось. Проверьте название или введите часть слова.', 'Nothing found. Check the name or type part of a word.')}</p>`; return; }
   let html = '', last = '';
   SR.res.forEach((e, n) => {
+    if (e.t === 'd' && !(CITY && CITY.ds[e.i])) return;
     if (e.t !== last) { last = e.t; html += `<p class="sgrp">${e.t === 'd' ? (CITY && CITY.zones ? L('Зоны', 'Zones') : L('Районы', 'Districts')) : L('Улицы', 'Streets')}</p>`; }
     const nm = e.t === 'd' ? dl(CITY.ds[e.i]) : S.lang === 'en' && e.en ? e.en : e.name;
     const sub = e.t === 'd' ? lensFmt(S.lens, lensVal(S.lens, CITY.ds[e.i])) : streetPlace(e);

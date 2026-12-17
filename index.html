@@ -388,8 +388,13 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   .pill{height:38px}
   .wm,#askTxt,#searchTxt,#showTxt{display:none}
   #bAsk,#bSearch,#bShow{width:38px;padding:0;justify-content:center}
-  #panel{top:54px;bottom:8px}
-  #lens{bottom:8px}
+  #panel{top:54px;bottom:8px;left:12px;width:328px}
+  #lens{bottom:8px;left:352px;right:60px}
+  body.panel-min #lens{left:80px}
+  /* with the card open the lens bar has about 430 px: lenses show only their icons (names stay for screen readers) */
+  body:not(.panel-min) .seg button{position:relative;padding:0 8px}
+  body:not(.panel-min) .seg button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  body:not(.panel-min) .lg i{width:40px}
   .lbox{padding:4px 12px 4px 4px;gap:10px}
   .seg button{height:36px;padding:0 9px 0 8px;font-size:13px;gap:5px}
   .seg button .i{width:17px;height:17px}
@@ -5812,6 +5817,7 @@ function disposeCity() {
   ['distTex', 'satTex'].forEach(k => { if (E[k]) { E[k].dispose(); E[k] = null; } });
   if (E.ground) { E.ground.tex.dispose(); E.ground = null; }
   E.city = null; E.selMesh = null; E.hovMesh = null; E.hl = null; E.chunks = null; E.blocks = []; E.treePts = null; E.T = null; E.built = false;
+  E.frameT.length = 0;
 }
 const unionBB = list => { const b = new Float32Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]); for (const x of list) for (let q = 0; q < 3; q++) { if (x[q] < b[q]) b[q] = x[q]; if (x[q + 3] > b[q + 3]) b[q + 3] = x[q + 3]; } return b; };
 const box3 = bb => new THREE.Box3(new THREE.Vector3(bb[0], bb[1], bb[2]), new THREE.Vector3(bb[3], bb[4], bb[5]));
@@ -6051,19 +6057,26 @@ function stepFrames(ms, n) {
   if (E.R.shadowMap.needsUpdate) draw(E.vt);
 }
 function loop(now) {
-  E.raf = 0;
-  const moved = E.ctl.update();
-  const an = tickAnims(now);
-  if (moved || an) E.lastMove = now;
-  if (moved || an || E.dirty) {
-    E.dirty = false;
-    draw(now);
-    E.idle = 0;
-    E.raf = requestAnimationFrame(loop);
-  } else if (E.idle++ < 4) E.raf = requestAnimationFrame(loop);
-  else { E.frameT.length = 0; onIdle(); }
+  // While a frame runs, requestRender() only marks it dirty and this function books the next frame. (Clearing
+  // E.raf first let the controller's redraw requests from update() book a second loop, so loops doubled each frame.)
+  E.raf = -1;
+  let again = false;
+  try {
+    const moved = E.ctl.update();
+    const an = tickAnims(now);
+    if (moved || an) E.lastMove = now;
+    if (moved || an || E.dirty) {
+      E.dirty = false;
+      draw(now, moved || !!E.fly);
+      E.idle = 0;
+      again = true;
+    } else again = E.idle++ < 4;
+  } finally {
+    E.raf = again ? requestAnimationFrame(loop) : 0;
+  }
+  if (!again) { E.frameT.length = 0; E.lastDraw = 0; onIdle(); }
 }
-function draw(now) {
+function draw(now, moving) {
   const cam = E.cam;
   followTerrain();
   const t = E.ctl.target, d = cam.position.distanceTo(t);
@@ -6077,7 +6090,9 @@ function draw(now) {
   applyLOD();
   E.R.render(E.scene, cam);
   placeLabels();
-  if (E.lastDraw && !E.manual) {
+  // quality step-down: only frames of a moving map count, once the city is complete and has risen.
+  // While a city loads, draws come whenever a batch of chunks lands: those gaps are build speed, not drawing cost.
+  if (moving && E.built && !E.R.shadowMap.autoUpdate && E.lastDraw && !E.manual) {
     const dt = now - E.lastDraw;
     if (dt < 200) {
       E.frameT.push(dt);
@@ -6112,11 +6127,13 @@ function followTerrain() {
 // static shadow map, refitted to the view when the camera rests
 function fitShadow(force) {
   if (!E.sun || !E.C) return;
-  const t = E.ctl.target, d = E.cam.position.distanceTo(t), R = clamp(d * 0.9, 450, 30000);
+  const t = E.ctl.target, d = E.cam.position.distanceTo(t), R = clamp(d * 0.9, 450, 30000), cs = camState();
   if (!E.R.shadowMap.enabled) return;
-  if (!force && E.sf && Math.abs(R - E.sf.R) / R < 0.25 && Math.hypot(t.x - E.sf.x, t.z - E.sf.z) < R * 0.25) return;
+  // the map holds only the chunks that were in view when it was drawn, so a turn or tilt of 30° needs a new one
+  const turned = E.sf ? Math.abs(Math.atan2(Math.sin(cs.a - E.sf.a), Math.cos(cs.a - E.sf.a))) : 0, tilted = E.sf ? Math.abs(cs.p - E.sf.p) : 0;
+  if (!force && E.sf && Math.abs(R - E.sf.R) / R < 0.25 && Math.hypot(t.x - E.sf.x, t.z - E.sf.z) < R * 0.25 && turned < Math.PI / 6 && tilted < Math.PI / 6) return;
   E.stat.shadow++;
-  E.sf = { R, x: t.x, z: t.z };
+  E.sf = { R, x: t.x, z: t.z, a: cs.a, p: cs.p };
   const s = E.sun, c = s.shadow.camera, L0 = 12000;
   s.target.position.set(t.x, t.y, t.z);
   s.position.set(t.x + SUN.x * L0, t.y + SUN.y * L0, t.z + SUN.z * L0);
@@ -6191,6 +6208,7 @@ function flyDistrict(i, ms = 1200) {
   flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a: cs.a }, ms);
 }
 function orbit(on) {
+  if (!E.ctl) return false;
   E.ctl.autoRotate = on;
   E.ctl.autoRotateSpeed = isPhone() ? 0.9 : 0.6;
   requestRender();
@@ -6343,6 +6361,7 @@ function snapshotPNG() {
 const GEST = {
   DECIDE_PX: 12,                    // finger travel before a two-finger gesture is classified
   TILT_DIST: 0.05, TILT_ANG: (5 * Math.PI) / 180,   // a tilt keeps finger spacing within 5% and their angle within 5°
+  ROT_START: (12 * Math.PI) / 180,  // a pinch turns the map only after the fingers have turned 12° together
   NOTCH: 1.3,                       // camera distance factor per wheel notch (deltaY 100)
   DBL_MS: 300, DBL_PX: 25,          // double tap: second tap within 300 ms and 25 px
   D_MIN: 40, D_MAX: 75000,          // camera distance to the ground point in the middle of the screen, metres
@@ -6492,6 +6511,7 @@ class MapCtl {
       this.mode = 'two';
       this.g0 = [[P[0].x, P[0].y], [P[1].x, P[1].y]];
       this.prev = this.g0;
+      this.twist = 0; this.turning = false;
       this.twoTap = Math.max(...P.map(q => clock() - q.t0)) < 250;
     } else this.mode = null;
   }
@@ -6532,7 +6552,10 @@ class MapCtl {
         let s = camState();
         if (from && to) { s.x += from[0] - to[0]; s.z += from[1] - to[1]; }
         s = this.zoomAbout(from, g.scale, s);
-        s = this.turnAbout(from, g.rot, s);
+        // fingers wobble a few degrees in any pinch: the map turns only after a deliberate twist
+        this.twist += g.rot;
+        if (Math.abs(this.twist) >= GEST.ROT_START) this.turning = true;
+        if (this.turning) s = this.turnAbout(from, g.rot, s);
         this.apply(s);
       }
       this.prev = now;
@@ -6574,10 +6597,11 @@ class MapCtl {
   wheel(e) {
     if (!this.enabled) return;
     e.preventDefault();
+    const pend = this.zoom ? this.zoom.k : 1;   // zoom from earlier events that the smoothing has not applied yet
     this.stopAnims();
     this.emit('start');
     const k = wheelScale(e.deltaY, e.deltaMode, e.ctrlKey), P = this.groundPt(e.clientX, e.clientY);
-    this.zoom = { k: (this.zoom ? this.zoom.k : 1) * k, P };
+    this.zoom = { k: pend * k, P };
     this.emit('change');
   }
   key(e) {
@@ -7000,6 +7024,7 @@ function selectD(i, fly = true) {
   tipHide();
   setOutline('hov', -1);
   if (isPhone() && S.sheet === 'peek') setSheet('half');
+  if (document.body.classList.contains('panel-min')) { document.body.classList.remove('panel-min'); renderTop(); }
   renderPanel(); renderTabs();
   $('#pbody').scrollTop = 0;
   apply3D();
@@ -7114,16 +7139,16 @@ function query(idx, q, n = 8) {
 }
 
 // ---------------- UI ----------------
-const SR = { idx: null, city: null, loading: false, res: [], act: 0, enter: false, last: null };
+const SR = { idx: null, cobj: null, loading: false, res: [], act: 0, enter: false, last: null };
 function searchIndex() {
-  if (SR.city === S.city && SR.idx) return SR.idx;
-  SR.city = S.city;
-  SR.idx = buildIndex(CITY ? CITY.ds : [], null);
+  if (SR.idx && SR.cobj === CITY) return SR.idx;
+  const cobj = CITY, id = S.city;
+  SR.cobj = cobj;
+  SR.idx = buildIndex(cobj ? cobj.ds : [], null);
   SR.loading = true;
-  const id = S.city;
   fetchNames(id).then(names => {
-    if (SR.city !== id) return;
-    SR.idx = buildIndex(CITY ? CITY.ds : [], names);
+    if (SR.cobj !== cobj) return;
+    SR.idx = buildIndex(cobj ? cobj.ds : [], names);
     SR.loading = false;
     searchInput();
     if (SR.enter) { SR.enter = false; if (SR.res.length) pickResult(SR.res[SR.act] || SR.res[0]); }
@@ -7173,6 +7198,7 @@ function renderResults() {
   if (!SR.res.length) { box.innerHTML = `<p class="smsg">${SR.loading ? L('Загружаю улицы…', 'Loading streets…') : L('Ничего не нашлось. Проверьте название или введите часть слова.', 'Nothing found. Check the name or type part of a word.')}</p>`; return; }
   let html = '', last = '';
   SR.res.forEach((e, n) => {
+    if (e.t === 'd' && !(CITY && CITY.ds[e.i])) return;
     if (e.t !== last) { last = e.t; html += `<p class="sgrp">${e.t === 'd' ? (CITY && CITY.zones ? L('Зоны', 'Zones') : L('Районы', 'Districts')) : L('Улицы', 'Streets')}</p>`; }
     const nm = e.t === 'd' ? dl(CITY.ds[e.i]) : S.lang === 'en' && e.en ? e.en : e.name;
     const sub = e.t === 'd' ? lensFmt(S.lens, lensVal(S.lens, CITY.ds[e.i])) : streetPlace(e);
@@ -7208,14 +7234,22 @@ function showSteps(ds) {
 }
 
 const SH = { on: false, n: 0, paused: false, steps: [], adv: null, orb: null, left: 8000, t0: 0, prev: null };
+// timers run on the engine clock with 3D (the tests step it) and on plain timeouts on the 2D map,
+// where nothing ticks the engine's animations
+const showNow = () => (E.ok ? clock() : performance.now());
+function showTimer(ms, done) {
+  if (E.ok) return anim(ms, () => {}, done);
+  return { h: setTimeout(done, ms) };
+}
 function showCancel() {
+  [SH.adv, SH.orb].forEach(a => { if (a && a.h) clearTimeout(a.h); });
   E.anims = E.anims.filter(a => a !== SH.adv && a !== SH.orb);
   SH.adv = SH.orb = null;
 }
-// auto-advance after `ms` on the engine clock
+// auto-advance after `ms`
 function showArm(ms) {
-  SH.t0 = clock(); SH.left = ms;
-  SH.adv = anim(ms, () => {}, () => { SH.adv = null; if (SH.on && !SH.paused && SH.n < SH.steps.length - 1) showGo(SH.n + 1); });
+  SH.t0 = showNow(); SH.left = ms;
+  SH.adv = showTimer(ms, () => { SH.adv = null; if (SH.on && !SH.paused && SH.n < SH.steps.length - 1) showGo(SH.n + 1); });
 }
 function startShow() {
   if (!CITY || SH.on) return;
@@ -7253,7 +7287,7 @@ function showGo(n) {
   renderShow();
   updOff();
   // slow turn once the flight has landed
-  SH.orb = anim(2600, () => {}, () => { SH.orb = null; if (SH.on && !SH.paused && E.ok) { orbit(true); E.ctl.autoRotateSpeed = 0.25; } });
+  if (E.ok) SH.orb = anim(2600, () => {}, () => { SH.orb = null; if (SH.on && !SH.paused) { orbit(true); E.ctl.autoRotateSpeed = 0.25; } });
   if (!SH.paused) showArm(8000);
 }
 function showNext() { if (SH.n < SH.steps.length - 1) showGo(SH.n + 1); }
@@ -7261,7 +7295,7 @@ function showPrev() { if (SH.n > 0) showGo(SH.n - 1); }
 function showPause() {
   if (!SH.on) return;
   SH.paused = !SH.paused;
-  if (SH.paused) { const used = clock() - SH.t0; showCancel(); SH.left = Math.max(1000, SH.left - used); orbit(false); }
+  if (SH.paused) { const used = showNow() - SH.t0; showCancel(); SH.left = Math.max(1000, SH.left - used); orbit(false); }
   else { showArm(SH.left); if (E.ok) { orbit(true); E.ctl.autoRotateSpeed = 0.25; } }
   renderShow();
 }

@@ -2,6 +2,7 @@
 const GEST = {
   DECIDE_PX: 12,                    // finger travel before a two-finger gesture is classified
   TILT_DIST: 0.05, TILT_ANG: (5 * Math.PI) / 180,   // a tilt keeps finger spacing within 5% and their angle within 5°
+  ROT_START: (12 * Math.PI) / 180,  // a pinch turns the map only after the fingers have turned 12° together
   NOTCH: 1.3,                       // camera distance factor per wheel notch (deltaY 100)
   DBL_MS: 300, DBL_PX: 25,          // double tap: second tap within 300 ms and 25 px
   D_MIN: 40, D_MAX: 75000,          // camera distance to the ground point in the middle of the screen, metres

@@ -102,6 +102,7 @@ class MapCtl {
       this.mode = 'two';
       this.g0 = [[P[0].x, P[0].y], [P[1].x, P[1].y]];
       this.prev = this.g0;
+      this.twist = 0; this.turning = false;
       this.twoTap = Math.max(...P.map(q => clock() - q.t0)) < 250;
     } else this.mode = null;
   }
@@ -142,7 +143,10 @@ class MapCtl {
         let s = camState();
         if (from && to) { s.x += from[0] - to[0]; s.z += from[1] - to[1]; }
         s = this.zoomAbout(from, g.scale, s);
-        s = this.turnAbout(from, g.rot, s);
+        // fingers wobble a few degrees in any pinch: the map turns only after a deliberate twist
+        this.twist += g.rot;
+        if (Math.abs(this.twist) >= GEST.ROT_START) this.turning = true;
+        if (this.turning) s = this.turnAbout(from, g.rot, s);
         this.apply(s);
       }
       this.prev = now;
@@ -184,10 +188,11 @@ class MapCtl {
   wheel(e) {
     if (!this.enabled) return;
     e.preventDefault();
+    const pend = this.zoom ? this.zoom.k : 1;   // zoom from earlier events that the smoothing has not applied yet
     this.stopAnims();
     this.emit('start');
     const k = wheelScale(e.deltaY, e.deltaMode, e.ctrlKey), P = this.groundPt(e.clientX, e.clientY);
-    this.zoom = { k: (this.zoom ? this.zoom.k : 1) * k, P };
+    this.zoom = { k: pend * k, P };
     this.emit('change');
   }
   key(e) {

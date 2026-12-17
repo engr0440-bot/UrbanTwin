@@ -407,6 +407,7 @@ function disposeCity() {
   ['distTex', 'satTex'].forEach(k => { if (E[k]) { E[k].dispose(); E[k] = null; } });
   if (E.ground) { E.ground.tex.dispose(); E.ground = null; }
   E.city = null; E.selMesh = null; E.hovMesh = null; E.hl = null; E.chunks = null; E.blocks = []; E.treePts = null; E.T = null; E.built = false;
+  E.frameT.length = 0;
 }
 const unionBB = list => { const b = new Float32Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]); for (const x of list) for (let q = 0; q < 3; q++) { if (x[q] < b[q]) b[q] = x[q]; if (x[q + 3] > b[q + 3]) b[q + 3] = x[q + 3]; } return b; };
 const box3 = bb => new THREE.Box3(new THREE.Vector3(bb[0], bb[1], bb[2]), new THREE.Vector3(bb[3], bb[4], bb[5]));
@@ -646,19 +647,26 @@ function stepFrames(ms, n) {
   if (E.R.shadowMap.needsUpdate) draw(E.vt);
 }
 function loop(now) {
-  E.raf = 0;
-  const moved = E.ctl.update();
-  const an = tickAnims(now);
-  if (moved || an) E.lastMove = now;
-  if (moved || an || E.dirty) {
-    E.dirty = false;
-    draw(now);
-    E.idle = 0;
-    E.raf = requestAnimationFrame(loop);
-  } else if (E.idle++ < 4) E.raf = requestAnimationFrame(loop);
-  else { E.frameT.length = 0; onIdle(); }
+  // While a frame runs, requestRender() only marks it dirty and this function books the next frame. (Clearing
+  // E.raf first let the controller's redraw requests from update() book a second loop, so loops doubled each frame.)
+  E.raf = -1;
+  let again = false;
+  try {
+    const moved = E.ctl.update();
+    const an = tickAnims(now);
+    if (moved || an) E.lastMove = now;
+    if (moved || an || E.dirty) {
+      E.dirty = false;
+      draw(now, moved || !!E.fly);
+      E.idle = 0;
+      again = true;
+    } else again = E.idle++ < 4;
+  } finally {
+    E.raf = again ? requestAnimationFrame(loop) : 0;
+  }
+  if (!again) { E.frameT.length = 0; E.lastDraw = 0; onIdle(); }
 }
-function draw(now) {
+function draw(now, moving) {
   const cam = E.cam;
   followTerrain();
   const t = E.ctl.target, d = cam.position.distanceTo(t);
@@ -672,7 +680,9 @@ function draw(now) {
   applyLOD();
   E.R.render(E.scene, cam);
   placeLabels();
-  if (E.lastDraw && !E.manual) {
+  // quality step-down: only frames of a moving map count, once the city is complete and has risen.
+  // While a city loads, draws come whenever a batch of chunks lands: those gaps are build speed, not drawing cost.
+  if (moving && E.built && !E.R.shadowMap.autoUpdate && E.lastDraw && !E.manual) {
     const dt = now - E.lastDraw;
     if (dt < 200) {
       E.frameT.push(dt);
@@ -707,11 +717,13 @@ function followTerrain() {
 // static shadow map, refitted to the view when the camera rests
 function fitShadow(force) {
   if (!E.sun || !E.C) return;
-  const t = E.ctl.target, d = E.cam.position.distanceTo(t), R = clamp(d * 0.9, 450, 30000);
+  const t = E.ctl.target, d = E.cam.position.distanceTo(t), R = clamp(d * 0.9, 450, 30000), cs = camState();
   if (!E.R.shadowMap.enabled) return;
-  if (!force && E.sf && Math.abs(R - E.sf.R) / R < 0.25 && Math.hypot(t.x - E.sf.x, t.z - E.sf.z) < R * 0.25) return;
+  // the map holds only the chunks that were in view when it was drawn, so a turn or tilt of 30° needs a new one
+  const turned = E.sf ? Math.abs(Math.atan2(Math.sin(cs.a - E.sf.a), Math.cos(cs.a - E.sf.a))) : 0, tilted = E.sf ? Math.abs(cs.p - E.sf.p) : 0;
+  if (!force && E.sf && Math.abs(R - E.sf.R) / R < 0.25 && Math.hypot(t.x - E.sf.x, t.z - E.sf.z) < R * 0.25 && turned < Math.PI / 6 && tilted < Math.PI / 6) return;
   E.stat.shadow++;
-  E.sf = { R, x: t.x, z: t.z };
+  E.sf = { R, x: t.x, z: t.z, a: cs.a, p: cs.p };
   const s = E.sun, c = s.shadow.camera, L0 = 12000;
   s.target.position.set(t.x, t.y, t.z);
   s.position.set(t.x + SUN.x * L0, t.y + SUN.y * L0, t.z + SUN.z * L0);
@@ -786,6 +798,7 @@ function flyDistrict(i, ms = 1200) {
   flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a: cs.a }, ms);
 }
 function orbit(on) {
+  if (!E.ctl) return false;
   E.ctl.autoRotate = on;
   E.ctl.autoRotateSpeed = isPhone() ? 0.9 : 0.6;
   requestRender();

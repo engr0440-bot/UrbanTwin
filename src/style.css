@@ -375,8 +375,13 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   .pill{height:38px}
   .wm,#askTxt,#searchTxt,#showTxt{display:none}
   #bAsk,#bSearch,#bShow{width:38px;padding:0;justify-content:center}
-  #panel{top:54px;bottom:8px}
-  #lens{bottom:8px}
+  #panel{top:54px;bottom:8px;left:12px;width:328px}
+  #lens{bottom:8px;left:352px;right:60px}
+  body.panel-min #lens{left:80px}
+  /* with the card open the lens bar has about 430 px: lenses show only their icons (names stay for screen readers) */
+  body:not(.panel-min) .seg button{position:relative;padding:0 8px}
+  body:not(.panel-min) .seg button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  body:not(.panel-min) .lg i{width:40px}
   .lbox{padding:4px 12px 4px 4px;gap:10px}
   .seg button{height:36px;padding:0 9px 0 8px;font-size:13px;gap:5px}
   .seg button .i{width:17px;height:17px}

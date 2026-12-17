@@ -1,6 +1,6 @@
 """Search: type a street, press Enter, the camera flies over it and the street is highlighted for 6 s."""
 import asyncio
-from harness import async_playwright, open_app, check, done, shot
+from harness import async_playwright, open_app, wait_rebuild, check, done, shot
 
 
 async def main():
@@ -24,6 +24,10 @@ async def main():
         check(await page.evaluate('!UT.E.hl'), 'highlight gone after 6 s')
         res = await page.evaluate("UT.search('бостандык').map(e => e.t)")
         check(len(res) > 0 and res[0] == 'd', f'districts first {res[:3]}')
+        await page.evaluate('UT.handleFile(UT.testZonesFile())')
+        await wait_rebuild(page)
+        res = await page.evaluate("UT.search('запад').map(e => ({ t: e.t, name: e.name }))")
+        check(len(res) > 0 and res[0]['t'] == 'd' and res[0]['name'] == 'Запад', f'after uploading zones search finds them {res[:2]}')
         await b.close()
     done()
 

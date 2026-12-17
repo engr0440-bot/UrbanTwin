@@ -5,14 +5,22 @@ function showSteps(ds) {
 }
 
 const SH = { on: false, n: 0, paused: false, steps: [], adv: null, orb: null, left: 8000, t0: 0, prev: null };
+// timers run on the engine clock with 3D (the tests step it) and on plain timeouts on the 2D map,
+// where nothing ticks the engine's animations
+const showNow = () => (E.ok ? clock() : performance.now());
+function showTimer(ms, done) {
+  if (E.ok) return anim(ms, () => {}, done);
+  return { h: setTimeout(done, ms) };
+}
 function showCancel() {
+  [SH.adv, SH.orb].forEach(a => { if (a && a.h) clearTimeout(a.h); });
   E.anims = E.anims.filter(a => a !== SH.adv && a !== SH.orb);
   SH.adv = SH.orb = null;
 }
-// auto-advance after `ms` on the engine clock
+// auto-advance after `ms`
 function showArm(ms) {
-  SH.t0 = clock(); SH.left = ms;
-  SH.adv = anim(ms, () => {}, () => { SH.adv = null; if (SH.on && !SH.paused && SH.n < SH.steps.length - 1) showGo(SH.n + 1); });
+  SH.t0 = showNow(); SH.left = ms;
+  SH.adv = showTimer(ms, () => { SH.adv = null; if (SH.on && !SH.paused && SH.n < SH.steps.length - 1) showGo(SH.n + 1); });
 }
 function startShow() {
   if (!CITY || SH.on) return;
@@ -50,7 +58,7 @@ function showGo(n) {
   renderShow();
   updOff();
   // slow turn once the flight has landed
-  SH.orb = anim(2600, () => {}, () => { SH.orb = null; if (SH.on && !SH.paused && E.ok) { orbit(true); E.ctl.autoRotateSpeed = 0.25; } });
+  if (E.ok) SH.orb = anim(2600, () => {}, () => { SH.orb = null; if (SH.on && !SH.paused) { orbit(true); E.ctl.autoRotateSpeed = 0.25; } });
   if (!SH.paused) showArm(8000);
 }
 function showNext() { if (SH.n < SH.steps.length - 1) showGo(SH.n + 1); }
@@ -58,7 +66,7 @@ function showPrev() { if (SH.n > 0) showGo(SH.n - 1); }
 function showPause() {
   if (!SH.on) return;
   SH.paused = !SH.paused;
-  if (SH.paused) { const used = clock() - SH.t0; showCancel(); SH.left = Math.max(1000, SH.left - used); orbit(false); }
+  if (SH.paused) { const used = showNow() - SH.t0; showCancel(); SH.left = Math.max(1000, SH.left - used); orbit(false); }
   else { showArm(SH.left); if (E.ok) { orbit(true); E.ctl.autoRotateSpeed = 0.25; } }
   renderShow();
 }

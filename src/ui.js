@@ -368,6 +368,7 @@ function selectD(i, fly = true) {
   tipHide();
   setOutline('hov', -1);
   if (isPhone() && S.sheet === 'peek') setSheet('half');
+  if (document.body.classList.contains('panel-min')) { document.body.classList.remove('panel-min'); renderTop(); }
   renderPanel(); renderTabs();
   $('#pbody').scrollTop = 0;
   apply3D();

@@ -708,7 +708,8 @@ function stepFrames(ms, n) {
   for (let k = 0; k < n; k++) {
     E.vt += ms;
     const moved = E.ctl.update(), an = tickAnims(E.vt);
-    if (moved || an || E.dirty || k === n - 1) { E.dirty = false; if (k === n - 1 || k % 6 === 0) draw(E.vt); }
+    if (moved || an || E.dirty) E.dirty = false;
+    if (k === n - 1) draw(E.vt);
   }
   fitShadow(false);
   if (E.R.shadowMap.needsUpdate) draw(E.vt);

@@ -52,6 +52,7 @@ function zoneFromUpload(z, i) {
   return { id: i, ru: z.name, en: z.name, label: z.name, kk: '', cen: [cx / n, cz / n], polys, rings: polys.flat(), vals: z.vals };
 }
 async function rebuildCity(zonesOnly, seq, first) {
+  E.ready = null;
   const C = CURC, cu = CUSTOM[S.city];
   let raw = C.dists, zonesMode = C.meta.dmode === 'zones';
   if (cu && cu.zones) {
@@ -78,6 +79,7 @@ async function rebuildCity(zonesOnly, seq, first) {
   hideLoading();
   const w = $('#wload'); if (w) { w.textContent = L('Карта готова', 'The map is ready'); w.style.setProperty('--p', '100%'); }
   updOff();
+  E.ready = S.city;
 }
 
 // city-wide summer surface temperature statistics inside the city (for the heat colour scale)
@@ -276,7 +278,34 @@ async function boot(hot) {
   if (firstVisit) showWelcome();
   await switchCity(S.city, true);
   if (hot && hot.sel >= 0 && CITY && CITY.ds[hot.sel]) selectD(hot.sel, true);
-  window.setCam = setCam; window.fitShadow = fitShadow; window.UT = { S, E, step: (ms, n) => stepFrames(ms, n), get CITY() { return CITY; }, selectD, setLens, switchCity, askAI, aiLocal, toggleChat, chooseRole, homeView, flyDistrict, renderAll, setSheet, handleFile, zoneMetrics, get C() { return CURC; } };
+  window.setCam = setCam; window.fitShadow = fitShadow; window.UT = { S, E, step: (ms, n) => stepFrames(ms, n), get CITY() { return CITY; }, selectD, setLens, switchCity, askAI, aiLocal, toggleChat, chooseRole, homeView, flyDistrict, renderAll, setSheet, handleFile, zoneMetrics, get C() { return CURC; }, ...testHooks() };
+}
+
+// ---------------- test hooks (used by test/e2e) ----------------
+// centre of the built-up core: district centroids weighted by their number of buildings
+function coreCenter() {
+  let sx = 0, sz = 0, sw = 0;
+  (E.zones || []).forEach(d => { const w = (d.m && d.m.nb) || 1; sx += d.cen[0] * w; sz += d.cen[1] * w; sw += w; });
+  return sw ? [sx / sw, sz / sw] : [0, 0];
+}
+function testHooks() {
+  return {
+    ready: () => E.ready === S.city,
+    view(name) {
+      if (!E.ok) return;
+      if (name === 'home' || (name === 'start' && typeof startView !== 'function')) homeView(1);
+      else if (name === 'start') startView(1);
+      else { const c = coreCenter(); setCam({ x: c[0], z: c[1], d: name === 'mid' ? 3000 : 400, p: name === 'mid' ? 0.9 : 1.0, a: camState().a }); requestRender(); }
+    },
+    drawNow() { draw(clock()); const i = E.R.info.render; return { calls: i.calls, tris: i.triangles }; },
+    timeFrames(n) {
+      const gl = E.R.getContext(), px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      draw(clock()); sync();
+      const t = performance.now();
+      for (let k = 0; k < n; k++) { draw(clock()); sync(); }
+      return (performance.now() - t) / n;
+    }
+  };
 }
 if (window.__UT_MANUAL) window.__UT_BOOT = boot;
 else if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot);

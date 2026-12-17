@@ -4,3 +4,4 @@ pipeline/ovt/
 __pycache__/
 *.pyc
 .DS_Store
+test/shots/

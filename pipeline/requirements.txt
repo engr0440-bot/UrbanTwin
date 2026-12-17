@@ -1,0 +1,10 @@
+osmium
+shapely>=2.0
+pyproj
+numpy
+pyarrow
+pystac-client
+planetary-computer
+rasterio
+pillow
+requests

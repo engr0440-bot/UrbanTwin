@@ -1,0 +1,16 @@
+{
+  "name": "urbantwin",
+  "version": "2.0.0",
+  "description": "UrbanTwin — цифровой двойник городов Казахстана: реальные улицы, здания, рельеф, жара и зелень по Landsat",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "earcut": "^3.0.1",
+    "esbuild": "^0.24.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {}
+}

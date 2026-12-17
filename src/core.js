@@ -1,0 +1,299 @@
+// ============ UrbanTwin 2 · core: utilities, state, cities, model, live data ============
+const THREE = window.THREE;
+const LOGO = '__LOGO__';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeIO = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+function hstr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
+const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); if (!s.length) return 0; const i = (s.length - 1) * p, f = Math.floor(i); return s[f] + (s[Math.min(f + 1, s.length - 1)] - s[f]) * (i - f); };
+const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+const isPhone = () => innerWidth < 760;
+
+// ---------------- state ----------------
+const W0 = { pm: 0.3, green: 0.2, lst: 0.2, transit: 0.15, dens: 0.15 };
+const S = {
+  lang: 'ru', role: null, city: 'almaty', lens: 'idx', sel: -1, hover: -1, tab: 'city',
+  cmp: -1, w: { ...W0 }, cor: { x: 'green', y: 'lst' }, chat: [], aiMode: 'local', sheet: 'peek', chatOpen: false
+};
+const L = (ru, en) => (S.lang === 'en' ? en : ru);
+const NF = {};
+const nf = (x, d = 1) => {
+  if (x == null || !isFinite(x)) return '—';
+  const k = S.lang + d;
+  if (!NF[k]) NF[k] = new Intl.NumberFormat(S.lang === 'en' ? 'en-US' : 'ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return NF[k].format(x).replace('-', '−');
+};
+const sg = (x, d = 1) => (x > 1e-9 ? '+' : x < -1e-9 ? '−' : '±') + nf(Math.abs(x), d);
+const big = x => (x >= 1e6 ? nf(x / 1e6, 1) + L(' млн', 'M') : x >= 1e4 ? nf(x / 1e3, 0) + L(' тыс.', 'k') : nf(x, 0));
+
+// ---------------- cities ----------------
+const CITIES = [
+  { id: 'astana', n: ['Астана', 'Astana'], lat: 51.1605, lon: 71.4704 },
+  { id: 'almaty', n: ['Алматы', 'Almaty'], lat: 43.2380, lon: 76.8829 },
+  { id: 'shymkent', n: ['Шымкент', 'Shymkent'], lat: 42.3155, lon: 69.5869 },
+  { id: 'karaganda', n: ['Караганда', 'Karaganda'], lat: 49.8028, lon: 73.0876 },
+  { id: 'aktobe', n: ['Актобе', 'Aktobe'], lat: 50.2797, lon: 57.2072 },
+  { id: 'atyrau', n: ['Атырау', 'Atyrau'], lat: 47.1067, lon: 51.9036 },
+  { id: 'oskemen', n: ['Усть-Каменогорск', 'Oskemen'], lat: 49.9714, lon: 82.6059 }
+];
+const cityById = id => CITIES.find(c => c.id === id) || CITIES[0];
+const cn = c => c.n[S.lang === 'en' ? 1 : 0];
+const enShort = s => String(s || '').replace(/\s+(district|audany|ауданы)$/i, '').replace(/^(district of|район)\s+/i, '').trim();
+const dn = d => (S.lang === 'en' ? (d.en ? d.en : translit(d.ru)) : d.ru);
+const dl = d => (S.lang === 'en' ? (d.en ? enShort(d.en) : translit(d.label || d.ru)) : d.label || d.ru);
+const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', ә: 'a', ғ: 'g', қ: 'q', ң: 'n', ө: 'o', ұ: 'u', ү: 'u', һ: 'h', і: 'i' };
+function translit(s) { return String(s || '').split('').map(ch => { const l = ch.toLowerCase(), t = TR[l]; if (t == null) return ch; return ch === l ? t : t.charAt(0).toUpperCase() + t.slice(1); }).join('').replace(/\s+район$/i, ' District').replace(/^район\s+/i, ''); }
+
+// ---------------- metrics ----------------
+// pm, lst — model estimates; green, transit, dens — measured on the OpenStreetMap map
+const MK = ['pm', 'green', 'lst', 'transit', 'dens'];
+const BAD = { pm: 1, green: 0, lst: 1, transit: 0, dens: 1 };
+const MET = {
+  pm: { n: () => L('Воздух', 'Air'), full: () => L('PM2.5, среднегодовое', 'PM2.5, annual mean'), u: () => L('мкг/м³', 'µg/m³'), d: 1, src: 'model' },
+  green: { n: () => L('Зелень', 'Greenery'), full: () => L('Площадь с живой растительностью по снимку Landsat, лето 2025', 'Area with live vegetation, Landsat summer 2025'), u: () => '%', d: 0, src: 'sat' },
+  lst: { n: () => L('Жара', 'Heat'), full: () => L('Температура поверхности летом по Landsat, к среднему по городу', 'Summer surface temperature from Landsat vs city mean'), u: () => '°C', d: 1, src: 'sat', rel: true },
+  transit: { n: () => L('Транспорт', 'Transit'), full: () => L('Застройка в 400 м от остановки, %', 'Buildings within 400 m of a stop, %'), u: () => '%', d: 0, src: 'osm' },
+  dens: { n: () => L('Застройка', 'Built-up'), full: () => L('Площадь под зданиями, %', 'Land covered by buildings, %'), u: () => '%', d: 0, src: 'osm' }
+};
+const fmv = (k, v) => (MET[k].rel ? sg(v, MET[k].d) : nf(v, MET[k].d)) + (MET[k].u() ? (MET[k].u() === '%' ? '%' : ' ' + MET[k].u()) : '');
+const WHO = 5;
+const KZ_PM = 23.4; // IQAir 2025, national annual mean
+
+// lenses: one data layer at a time
+const LENS = [
+  { k: 'idx', n: () => L('Комфорт', 'Comfort') },
+  { k: 'pm', n: () => L('Воздух', 'Air') },
+  { k: 'lst', n: () => L('Жара', 'Heat') },
+  { k: 'green', n: () => L('Зелень', 'Green') },
+  { k: 'transit', n: () => L('Транспорт', 'Transit') }
+];
+// colour ramps: t in [0,1]
+const RAMP = {
+  idx: [[0, '#C9542F'], [0.5, '#E6E1D3'], [1, '#1F8A8C']],
+  pm: [[0, '#EFE7D6'], [0.5, '#D39A5A'], [1, '#8C3524']],
+  lst: [[0, '#3F7FC4'], [0.5, '#E7E3DA'], [1, '#D2462A']],
+  green: [[0, '#ECEADD'], [0.5, '#9EC487'], [1, '#2C7A4B']],
+  transit: [[0, '#ECEDEE'], [0.5, '#93B4DB'], [1, '#2B57A3']]
+};
+const hex2 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgb2hex = a => '#' + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+function ramp(stops, t) {
+  t = clamp(t, 0, 1);
+  for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i], u = (t - a) / (b - a || 1), A = hex2(ca), B = hex2(cb); return rgb2hex(A.map((x, j) => x + (B[j] - x) * u)); }
+  return stops[stops.length - 1][1];
+}
+
+// ---------------- model ----------------
+let CITY = null; // { id, cfg, meta, ds:[...], bounds, ... }
+const CUSTOM = {}; // cityId -> { rows, file } (CSV values) / { zones, file } (GeoJSON)
+
+// district values: greenery and heat measured by satellite, transit and built-up land measured on the map, air modelled
+function deriveDistricts(raw, cu, C) {
+  const ds = raw.map((r, i) => {
+    const m = r.m || {};
+    return { i, ru: r.ru, en: r.en, label: r.label || r.ru, kk: r.kk || '', rings: r.rings, polys: r.polys, cen: r.cen, area: m.area, m,
+      green: m.veg != null ? m.veg : m.parks != null ? m.parks : m.green || 0, transit: m.cover || 0, dens: m.built || 0, priv: m.priv || 0, ind: m.ind || 0, water: m.water || 0, lstAbs: m.lst };
+  });
+  const mB = mean(ds.map(d => d.dens)), mG = mean(ds.map(d => d.green)), mI = mean(ds.map(d => d.ind)), mW = mean(ds.map(d => d.water));
+  const hasL = ds.length && ds.every(d => d.lstAbs != null);
+  const cityL = hasL ? (C && C.meta && C.meta.sat && C.meta.sat.city && C.meta.sat.city.lst != null ? C.meta.sat.city.lst : mean(ds.map(d => d.lstAbs))) : null;
+  // PM2.5: coal-heated private houses and industry raise local concentrations; the city mean is anchored to the national annual mean
+  const f = ds.map(d => 1 + 0.9 * d.priv / 100 + 0.6 * d.ind / 100 + 0.006 * (d.dens - mB));
+  const mf = mean(f) || 1;
+  ds.forEach((d, i) => {
+    d.pm = KZ_PM * f[i] / mf;
+    d.lst = hasL ? d.lstAbs - cityL : 0.1 * (d.dens - mB) - 0.08 * (d.green - mG) + 0.05 * (d.ind - mI) - 0.04 * (d.water - mW);
+    d.src = { pm: 'model', lst: hasL ? 'sat' : 'model', green: d.m.veg != null ? 'sat' : 'osm', transit: 'osm', dens: 'osm' };
+  });
+  if (cu && cu.rows) {
+    let hit = 0;
+    cu.rows.forEach(row => {
+      const d = matchDistrict(ds, row.name);
+      if (!d) return;
+      hit++;
+      MK.forEach(k => { if (row[k] != null && isFinite(row[k])) { d[k] = row[k]; d.src[k] = 'csv'; } });
+    });
+    if (ds.some(d => d.src.lst === 'csv')) { const ml = mean(ds.filter(d => d.src.lst === 'csv').map(d => d.lst)); ds.forEach(d => { if (d.src.lst === 'csv') d.lst -= ml; }); }
+    cu.hit = hit;
+  }
+  ds.lstMean = cityL;
+  return ds;
+}
+const normName = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s*(район|ауданы|district|r-n|р-н)\s*/g, ' ').replace(/[^a-zа-яәғқңөұүһі0-9]+/g, ' ').trim();
+function matchDistrict(ds, name) {
+  const n = normName(name);
+  if (!n) return null;
+  return ds.find(d => normName(d.ru) === n || normName(d.en) === n || normName(d.label) === n)
+    || ds.find(d => normName(d.ru).includes(n) || n.includes(normName(d.label)) || (d.en && (normName(d.en).includes(n) || n.includes(normName(enShort(d.en))))))
+    || null;
+}
+function boundsOf(ds) { const B = {}; MK.forEach(k => { const v = ds.map(d => d[k]); B[k] = [Math.min(...v), Math.max(...v)]; }); return B; }
+function norm(k, v, B) { const [lo, hi] = B[k]; let x = hi - lo > 1e-9 ? (v - lo) / (hi - lo) : 0.5; x = clamp(x, 0, 1); return BAD[k] ? 1 - x : x; }
+function comfort(d, w = S.w, B = CITY.bounds) { let s = 0, t = 0; MK.forEach(k => { s += w[k] * norm(k, d[k], B); t += w[k]; }); return (100 * s) / (t || 1); }
+function rankOf(i) { const c = CITY.ds.map(d => d.idx); return 1 + c.filter(v => v > c[i] + 1e-9).length; }
+function refreshIndex() { CITY.ds.forEach(d => { d.idx = comfort(d); }); }
+const verdict = c => (c >= 66 ? L('высокий', 'high') : c >= 40 ? L('средний', 'medium') : L('низкий', 'low'));
+
+// lens value & colour for a district
+function lensVal(k, d) { return k === 'idx' ? d.idx : d[k]; }
+function lensT(k, d) {
+  if (k === 'idx') return d.idx / 100;
+  const [lo, hi] = CITY.bounds[k];
+  if (k === 'lst') { const a = Math.max(Math.abs(lo), Math.abs(hi), 0.5); return 0.5 + d.lst / (2 * a); }
+  return hi - lo > 1e-9 ? (d[k] - lo) / (hi - lo) : 0.5;
+}
+const lensHex = (k, d) => ramp(RAMP[k], lensT(k, d));
+const lensFmt = (k, v) => (k === 'idx' ? nf(v, 0) : fmv(k, v));
+const lensGood = k => (k === 'idx' ? 1 : BAD[k] ? -1 : 1);
+
+// diagnosis rules (paper, Table 2)
+const THR = { smog: 15, heat: 2 };
+const PROB = {
+  smog: { n: s => (s > 1 ? L('Сильный смог', 'Severe smog') : L('Смог', 'Smog')), m: () => L('газификация частного сектора, контроль котельных, зелёные барьеры', 'gasify private housing, control boilers, green barriers'), rule: () => L('PM2.5 выше 75-го перцентиля по городу или > 15 мкг/м³', 'PM2.5 above the city P75 or > 15 µg/m³') },
+  green: { n: () => L('Мало зелени', 'Green deficit'), m: () => L('скверы, уличные деревья, озеленение дворов', 'pocket parks, street trees, courtyard greening'), rule: () => L('зелень ниже 25-го перцентиля', 'greenery below P25') },
+  heat: { n: () => L('Остров тепла', 'Heat island'), m: () => L('деревья с плотной кроной, светлые покрытия, вода', 'dense-crown trees, light surfaces, water'), rule: () => L('поверхность теплее среднего по городу на 2 °C и более', 'surface ≥ 2 °C above the city mean') },
+  transit: { n: () => L('Слабый транспорт', 'Weak transit'), m: () => L('новые остановки, выделенные полосы', 'new stops, bus lanes'), rule: () => L('охват остановками ниже 25-го перцентиля', 'stop coverage below P25') },
+  dens: { n: () => L('Плотная застройка', 'Dense build-up'), m: () => L('озеленение кровель и фасадов, без уплотнения', 'green roofs and façades, no infill'), rule: () => L('застройка выше 75-го перцентиля при зелени ниже медианы', 'built-up above P75 with greenery below median') }
+};
+function diagnose(d) {
+  const A = CITY.ds, q = (k, p) => pct(A.map(x => x[k]), p), out = [];
+  if (d.pm > q('pm', 0.75) + 1e-9) out.push({ k: 'smog', s: 2 }); else if (d.pm > THR.smog) out.push({ k: 'smog', s: 1 });
+  if (d.green < q('green', 0.25) - 1e-9) out.push({ k: 'green', s: 1 });
+  if (d.lst >= THR.heat) out.push({ k: 'heat', s: 2 });
+  if (d.transit < q('transit', 0.25) - 1e-9) out.push({ k: 'transit', s: 1 });
+  if (d.dens > q('dens', 0.75) + 1e-9 && d.green < q('green', 0.5)) out.push({ k: 'dens', s: 1 });
+  return out;
+}
+
+// measures and their estimated effect on the index (paper §3.4 coefficients)
+const K = { kT: 0.08, kG: 0.05, ktr: 0.03, roof: 0.02, gas: 0.2 };
+function applyMeasure(d, sc) {
+  const G = clamp(d.green + (sc.dG || 0), 0, 100), dG = G - d.green, T = clamp(d.transit + (sc.dT || 0), 0, 100), dT = T - d.transit;
+  let lst = d.lst - K.kT * dG, pm = d.pm - K.kG * dG - K.ktr * dT;
+  if (sc.roofs) lst -= K.roof * d.dens;
+  if (sc.gas) pm *= 1 - K.gas * clamp(d.priv / 60, 0.25, 1);
+  return { ...d, green: G, transit: T, lst, pm: Math.max(1, pm) };
+}
+const MEAS = [
+  { id: 'gas', n: () => L('Перевести частные дома с угля на газ', 'Switch private houses from coal to gas'), sc: { gas: true } },
+  { id: 'g10', n: () => L('Добавить 10% зелени: скверы и деревья', 'Add 10% greenery: pocket parks and trees'), sc: { dG: 10 } },
+  { id: 't10', n: () => L('Довести остановки до +10% застройки', 'Bring stops within reach of +10% of buildings'), sc: { dT: 10 } },
+  { id: 'roof', n: () => L('Светлые и зелёные кровли', 'Cool and green roofs'), sc: { roofs: true } }
+];
+function rankMeasures(i) {
+  const d = CITY.ds[i], c0 = comfort(d);
+  return MEAS.map(m => { const s = applyMeasure(d, m.sc); return { m, g: comfort(s) - c0, dl: s.lst - d.lst, dp: s.pm - d.pm }; }).sort((a, b) => b.g - a.g);
+}
+
+// statistics
+function pearson(x, y) {
+  const n = x.length, mx = mean(x), my = mean(y); let sxy = 0, sx = 0, sy = 0;
+  for (let i = 0; i < n; i++) { const a = x[i] - mx, b = y[i] - my; sxy += a * b; sx += a * a; sy += b * b; }
+  const r = sx && sy ? sxy / Math.sqrt(sx * sy) : 0, slope = sx ? sxy / sx : 0;
+  return { r, n, slope, icpt: my - slope * mx };
+}
+function lgamma(x) { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015; for (const v of c) s += v / ++y; return -t + Math.log((2.5066282746310005 * s) / x); }
+function betacf(a, b, x) {
+  const qab = a + b, qap = a + 1, qam = a - 1; let c = 1, d = 1 - (qab * x) / qap; if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
+  for (let m = 1; m <= 200; m++) {
+    const m2 = 2 * m; let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c;
+    aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-7) break;
+  }
+  return h;
+}
+function ibeta(x, a, b) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? (bt * betacf(a, b, x)) / a : 1 - (bt * betacf(b, a, 1 - x)) / b; }
+const tPval = (t, df) => ibeta(df / (df + t * t), df / 2, 0.5);
+function corrStat(kx, ky) {
+  const A = CITY.ds, x = A.map(d => d[kx]), y = A.map(d => d[ky]), c = pearson(x, y), n = c.n;
+  let lo = NaN, hi = NaN, p = NaN;
+  if (n > 3) { const z = Math.atanh(clamp(c.r, -0.9999, 0.9999)), se = 1 / Math.sqrt(n - 3); lo = Math.tanh(z - 1.96 * se); hi = Math.tanh(z + 1.96 * se); }
+  if (n > 2) { const t = c.r * Math.sqrt((n - 2) / Math.max(1e-12, 1 - c.r * c.r)); p = tPval(t, n - 2); }
+  return { ...c, lo, hi, p, x, y };
+}
+function ranksDesc(v) {
+  const idx = v.map((_, i) => i).sort((a, b) => v[b] - v[a]), r = Array(v.length);
+  for (let k = 0; k < idx.length;) { let j = k; while (j + 1 < idx.length && Math.abs(v[idx[j + 1]] - v[idx[k]]) < 1e-9) j++; const avg = (k + j) / 2 + 1; for (let m = k; m <= j; m++) r[idx[m]] = avg; k = j + 1; }
+  return r;
+}
+const spearman = (a, b) => pearson(ranksDesc(a), ranksDesc(b)).r;
+const rStrength = r => { const a = Math.abs(r); return a >= 0.7 ? L('сильная', 'strong') : a >= 0.4 ? L('умеренная', 'moderate') : a >= 0.2 ? L('слабая', 'weak') : L('нет заметной', 'no clear'); };
+
+// ---------------- LIVE: Open-Meteo (works where the page may reach the internet) ----------------
+const LIVE = { st: 'idle', c: {}, t: null };
+const LKEY = 'urbantwin2.live';
+async function getJSON(u) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
+  try { const r = await fetch(u, { signal: ac.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(tm); }
+}
+async function loadLive(done) {
+  LIVE.st = 'loading';
+  const la = CITIES.map(c => c.lat).join(','), lo = CITIES.map(c => c.lon).join(',');
+  try {
+    const [a, w] = await Promise.all([
+      getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${la}&longitude=${lo}&current=pm2_5,us_aqi&timezone=auto`),
+      getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=auto`)
+    ]);
+    const A = Array.isArray(a) ? a : [a], X = Array.isArray(w) ? w : [w];
+    CITIES.forEach((c, i) => {
+      const q = (A[i] && A[i].current) || {}, x = (X[i] && X[i].current) || {};
+      LIVE.c[c.id] = { pm: num(q.pm2_5), aqi: num(q.us_aqi), t: num(x.temperature_2m), ws: num(x.wind_speed_10m), wd: num(x.wind_direction_10m), time: String(q.time || x.time || '').slice(0, 16) };
+    });
+    if (!CITIES.some(c => LIVE.c[c.id].pm != null)) throw new Error('empty');
+    LIVE.st = 'live'; LIVE.t = Date.now();
+    try { localStorage.setItem(LKEY, JSON.stringify({ t: LIVE.t, c: LIVE.c })); } catch (e) { /* storage unavailable */ }
+  } catch (e) {
+    let cache = null;
+    try { cache = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (_) { cache = null; }
+    if (cache && cache.c && Date.now() - cache.t < 36e5 * 6) { LIVE.c = cache.c; LIVE.t = cache.t; LIVE.st = 'cache'; } else { LIVE.c = {}; LIVE.st = 'off'; }
+  }
+  done && done();
+}
+const liveOf = id => (LIVE.st === 'live' || LIVE.st === 'cache' ? LIVE.c[id] || null : null);
+const windName = deg => { if (deg == null) return ''; const ru = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'], en = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']; const k = Math.round((((deg % 360) + 360) % 360) / 45) % 8; return S.lang === 'en' ? en[k] : ru[k]; };
+
+// ---------------- uploads ----------------
+function parseCSV(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) throw new Error(L('В файле нет строк с данными', 'The file has no data rows'));
+  const delim = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : lines[0].includes('\t') ? '\t' : ',';
+  const head = lines[0].split(delim).map(h => h.trim().toLowerCase().replace(/["']/g, ''));
+  const find = re => head.findIndex(h => re.test(h));
+  const ix = { name: find(/^(name|district|район|название|name_ru)$/), pm: find(/^(pm25|pm2\.5|pm2_5|pm)$/), green: find(/^(green|g|озеленение|зелень|greenery)$/), lst: find(/^(lst|temp|температура|жара|t_surface)$/), transit: find(/^(transit|транспорт)$/), dens: find(/^(density|dens|застройка|плотность)$/) };
+  if (ix.name < 0) throw new Error(L('Нужен столбец name с названием района', 'A name column with the district name is required'));
+  if (MK.every(k => ix[k] < 0)) throw new Error(L('Нет ни одного столбца с показателями: pm25, green, lst, transit, density', 'No metric columns found: pm25, green, lst, transit, density'));
+  const rows = [];
+  for (const ln of lines.slice(1)) {
+    const c = ln.split(delim).map(x => x.trim().replace(/^"|"$/g, ''));
+    const g = k => { if (ix[k] < 0) return null; const v = parseFloat(String(c[ix[k]] ?? '').replace(',', '.')); return isFinite(v) ? v : null; };
+    const r = { name: (c[ix.name] || '').slice(0, 60) };
+    MK.forEach(k => { r[k] = g(k); });
+    if (r.name) rows.push(r);
+  }
+  if (!rows.length) throw new Error(L('Не нашлось строк с названием района', 'No rows with a district name'));
+  return rows.slice(0, 64);
+}
+function parseGeoJSON(text, meta) {
+  const j = JSON.parse(text);
+  const feats = (j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : []).filter(f => f && f.geometry && /Polygon/.test(f.geometry.type));
+  if (!feats.length) throw new Error(L('В GeoJSON нет полигонов', 'No polygons in the GeoJSON'));
+  const P = (lon, lat) => [(lon - meta.lon) * meta.kx, -(lat - meta.lat) * meta.kz];
+  return feats.slice(0, 40).map((f, i) => {
+    const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    const rings = [];
+    polys.forEach(pg => pg.forEach((ring, k) => { if (ring && ring.length >= 4) rings.push({ hole: k > 0, pts: ring.map(p => P(p[0], p[1])) }); }));
+    const p = f.properties || {}, pick = (...ks) => { for (const k of ks) if (p[k] != null && p[k] !== '') return p[k]; return null; };
+    const v = k => { const x = parseFloat(String(k ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
+    return { name: String(pick('name', 'NAME', 'name_ru', 'name:ru', 'district', 'район', 'title') || L('Зона ', 'Zone ') + (i + 1)).slice(0, 60), rings,
+      vals: { pm: v(pick('pm25', 'pm2_5', 'PM2.5', 'pm')), green: v(pick('green', 'greenery')), lst: v(pick('lst', 'temp')), transit: v(pick('transit')), dens: v(pick('density', 'dens')) } };
+  });
+}

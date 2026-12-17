@@ -1,0 +1,6 @@
+node_modules/
+dist/
+pipeline/ovt/
+__pycache__/
+*.pyc
+.DS_Store

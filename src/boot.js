@@ -1,0 +1,283 @@
+// ============ boot: city loading, events, state ============
+const PKEY = 'urbantwin2.prefs';
+let CURC = null, LOADSEQ = 0;
+function saveState() {
+  try { localStorage.setItem(PKEY, JSON.stringify({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, w: S.w })); } catch (e) { /* storage unavailable */ }
+}
+function loadState() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PKEY) || 'null');
+    if (p) {
+      if (p.lang === 'en' || p.lang === 'ru') S.lang = p.lang;
+      if (p.role) S.role = p.role;
+      if (CITIES.some(c => c.id === p.city)) S.city = p.city;
+      if (LENS.some(l => l.k === p.lens)) S.lens = p.lens;
+      if (p.w && MK.every(k => typeof p.w[k] === 'number')) S.w = p.w;
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function progress(txt, f) {
+  if (!$('#welcome').hidden) { const w = $('#wload'); if (w) { w.textContent = txt; w.style.setProperty('--p', Math.round(f * 100) + '%'); } }
+  else setLoading(txt, f);
+}
+async function switchCity(id, first = false) {
+  const seq = ++LOADSEQ, cfg = cityById(id);
+  S.city = id; S.sel = -1; S.cmp = -1;
+  toggleCityMenu(false);
+  tipHide();
+  renderTop();
+  saveState();
+  const msg = L(`Загружаю карту: ${cn(cfg)}`, `Loading the map: ${cn(cfg)}`);
+  progress(msg, 0.02);
+  if (E.ok && E.city && !first) await sinkOut();
+  let C;
+  try {
+    C = await fetchCity(id, (got, tot) => { if (seq === LOADSEQ) progress(`${msg}, ${nf(got / 1048576, 1)} ${L('МБ', 'MB')}`, tot ? 0.04 + (0.46 * got) / tot : Math.min(0.48, 0.04 + got / 14e6)); });
+  } catch (e) {
+    if (seq !== LOADSEQ) return;
+    progress(L('Не удалось загрузить карту города. Обновите страницу.', 'Could not load the city map. Reload the page.'), 1);
+    return;
+  }
+  if (seq !== LOADSEQ) return;
+  CURC = C;
+  await rebuildCity(false, seq, first);
+}
+function zoneFromUpload(z, i) {
+  const polys = [];
+  z.rings.forEach(r => { const f = Float32Array.from(r.pts.flat()); if (!r.hole || !polys.length) polys.push([f]); else polys[polys.length - 1].push(f); });
+  const outer = polys.map(p => p[0]).sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)))[0];
+  let cx = 0, cz = 0, n = outer.length / 2;
+  for (let k = 0; k < n; k++) { cx += outer[2 * k]; cz += outer[2 * k + 1]; }
+  return { id: i, ru: z.name, en: z.name, label: z.name, kk: '', cen: [cx / n, cz / n], polys, rings: polys.flat(), vals: z.vals };
+}
+async function rebuildCity(zonesOnly, seq, first) {
+  const C = CURC, cu = CUSTOM[S.city];
+  let raw = C.dists, zonesMode = C.meta.dmode === 'zones';
+  if (cu && cu.zones) {
+    raw = cu.zones.map(zoneFromUpload);
+    const ms = zoneMetrics(C, raw);
+    raw.forEach((z, i) => { z.m = ms[i]; });
+    zonesMode = true;
+  }
+  const ds = deriveDistricts(raw, cu && cu.rows ? cu : null, C);
+  if (cu && cu.zones) ds.forEach((d, i) => { const v = raw[i].vals || {}; MK.forEach(k => { if (v[k] != null) { d[k] = v[k]; d.src[k] = 'csv'; } }); });
+  CITY = { id: S.city, C, ds, zones: zonesMode, custom: !!(cu && cu.zones), lstMean: ds.lstMean };
+  satStats(C);
+  CITY.bounds = boundsOf(ds);
+  refreshIndex();
+  renderAll();
+  const msg = L(`Строю 3D-модель: ${cn(cityById(S.city))}`, `Building the 3D model: ${cn(cityById(S.city))}`);
+  if (E.ok) {
+    await buildScene(C, ds, f => { if (seq == null || seq === LOADSEQ) progress(msg, 0.5 + 0.5 * f); });
+    if (seq != null && seq !== LOADSEQ) return;
+    apply3D();
+    homeView(first ? 1 : 1100);
+    riseIn(first ? 2600 : 1800);
+  } else draw2D();
+  hideLoading();
+  const w = $('#wload'); if (w) { w.textContent = L('Карта готова', 'The map is ready'); w.style.setProperty('--p', '100%'); }
+  updOff();
+}
+
+// city-wide summer surface temperature statistics inside the city (for the heat colour scale)
+function satStats(C) {
+  if (!C.sat) return;
+  const G = makeGrid(C.bbox, 60, 900);
+  C.region.forEach(p => fillRings(G, p, 1));
+  const v = [];
+  for (let r = 0; r < G.H; r += 2) for (let c = 0; c < G.W; c += 2) {
+    if (G.g[r * G.W + c] !== 1) continue;
+    const s = satAt(C.sat, G.x0 + (c + 0.5) * G.cs, G.z0 + (r + 0.5) * G.cs);
+    if (s) v.push(s.lst);
+  }
+  if (v.length < 50) return;
+  v.sort((a, b) => a - b);
+  const m = CITY.lstMean != null ? CITY.lstMean : mean(v), p5 = v[Math.floor(v.length * 0.04)], p95 = v[Math.floor(v.length * 0.96)];
+  CITY.lstMean = m;
+  CITY.lstSpan = Math.max(3, m - p5, p95 - m);
+  CITY.lstHot = p95; CITY.lstCool = p5;
+}
+
+// ---------------- 2D fallback when WebGL is unavailable ----------------
+function draw2D() {
+  const host = $('#stage');
+  let cv = host.querySelector('canvas.flat');
+  if (!cv) { cv = document.createElement('canvas'); cv.className = 'flat'; host.appendChild(cv); cv.addEventListener('click', e => { const i = flatPick(e); onMapClick(i); }); }
+  const C = CURC, dpr = Math.min(2, devicePixelRatio || 1), W = host.clientWidth, H = host.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = COL.base; g.fillRect(0, 0, W, H);
+  if (!C || !CITY) return;
+  updOff();
+  const off = panelOffset(), [x0, z0, x1, z1] = C.region.length ? ringsBBox(C.region.map(p => p[0])) : C.bbox;
+  const aw = W - off.l - off.r - 24, ah = H - off.t - off.b - 24, k = Math.min(aw / (x1 - x0), ah / (z1 - z0));
+  const ox = off.l + 12 + (aw - (x1 - x0) * k) / 2 - x0 * k, oz = off.t + 12 + (ah - (z1 - z0) * k) / 2 - z0 * k;
+  E.flat = { k, ox, oz };
+  const path = rings => { g.beginPath(); rings.forEach(r => { for (let i = 0; i < r.length; i += 2) { const X = ox + r[i] * k, Y = oz + r[i + 1] * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.closePath(); }); };
+  C.region.forEach(p => { path(p); g.fillStyle = COL.plate; g.fill('evenodd'); });
+  CITY.ds.forEach(d => { d.polys.forEach(p => { path(p); g.fillStyle = lensHex(S.lens, d); g.globalAlpha = S.sel < 0 || S.sel === d.i ? 0.62 : 0.22; g.fill('evenodd'); g.globalAlpha = 1; }); });
+  [['grass', COL.grass], ['park', COL.park], ['wood', COL.wood]].forEach(([n, c]) => C.green[n].forEach(p => { path(p); g.fillStyle = c; g.fill('evenodd'); }));
+  C.water.forEach(p => { path(p); g.fillStyle = COL.water; g.fill('evenodd'); });
+  g.strokeStyle = '#fff'; g.lineCap = 'round';
+  C.roads.slice().sort((a, b) => b.c - a.c).forEach(r => { g.lineWidth = Math.max(0.5, [22, 17, 13, 10, 7, 4, 5][r.c] * k); g.beginPath(); for (let i = 0; i < r.p.length; i += 2) { const X = ox + r.p[i] * k, Y = oz + r.p[i + 1] * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); });
+  g.fillStyle = '#C9CDC8';
+  const u = C.meta.u, T = C.meta.tile;
+  C.tiles.forEach(t => { const a = t.a, bx = t.tx * T, bz = t.tz * T; for (let i = 0; i < a.length;) { i += 2; const kk = a[i++]; g.beginPath(); for (let r = 0; r < kk; r++) { const m = a[i++]; let x = a[i++], z = a[i++]; g.moveTo(ox + (bx + x * u) * k, oz + (bz + z * u) * k); for (let v = 1; v < m; v++) { x += a[i++]; z += a[i++]; g.lineTo(ox + (bx + x * u) * k, oz + (bz + z * u) * k); } g.closePath(); } g.fill('evenodd'); } });
+  CITY.ds.forEach(d => { path(d.rings); g.strokeStyle = S.sel === d.i ? COL.sel : COL.border; g.lineWidth = S.sel === d.i ? 3 : 1; g.stroke(); });
+  g.font = '600 13px Onest, system-ui, sans-serif'; g.textAlign = 'center';
+  CITY.ds.forEach(d => { const X = ox + d.cen[0] * k, Y = oz + d.cen[1] * k; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(dl(d), X, Y); g.fillStyle = '#121A21'; g.fillText(dl(d), X, Y); });
+}
+function flatPick(e) {
+  if (!E.flat || !CITY) return -1;
+  const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left - E.flat.ox) / E.flat.k, z = (e.clientY - r.top - E.flat.oz) / E.flat.k;
+  for (const d of CITY.ds) if (pointInRings(x, z, d.rings)) return d.i;
+  return -1;
+}
+// stand-ins so UI code can call engine functions without WebGL
+if (typeof window !== 'undefined') {
+  const _apply = apply3D;
+  apply3D = function () { if (E.ok) _apply(); else if (CURC) draw2D(); };
+}
+
+// ---------------- events ----------------
+function act(a, el, ev) {
+  const [k, v] = a.split(':');
+  switch (k) {
+    case 'city': if (v !== S.city) { CUSTOM[v] = CUSTOM[v]; switchCity(v); } else toggleCityMenu(false); break;
+    case 'citymenu': toggleCityMenu(); break;
+    case 'lens': setLens(v); break;
+    case 'tab': S.tab = v; renderPanel(); $('#pbody').scrollTop = 0; if (isPhone() && S.sheet === 'peek') setSheet('half'); saveState(); break;
+    case 'pick': selectD(+v); break;
+    case 'unsel': unselect(); break;
+    case 'role': chooseRole(v); break;
+    case 'chat': toggleChat(); break;
+    case 'ask': askAI(el.dataset.q); break;
+    case 'aimode': S.aiMode = v === 'claude' && SAMPLE ? 'claude' : 'local'; renderChatPanel(); break;
+    case 'lang': S.lang = S.lang === 'ru' ? 'en' : 'ru'; saveState(); renderAll(); if (!$('#welcome').hidden) showWelcome(); if (!E.ok) draw2D(); break;
+    case 'zin': if (E.ok) zoomBy(0.6); break;
+    case 'zout': if (E.ok) zoomBy(1.6); break;
+    case 'tilt': if (E.ok) tiltToggle(); break;
+    case 'home': if (E.ok) { S.sel >= 0 ? flyDistrict(S.sel) : homeView(); } break;
+    case 'orbit': if (E.ok) { const on = orbit(!E.ctl.autoRotate); el.setAttribute('aria-pressed', String(on)); if (on) toast(L('Облёт города. Коснитесь карты, чтобы остановить.', 'Flying around the city. Touch the map to stop.'), 2600); } break;
+    case 'lensd': { const [, k2, i2] = a.split(':'); setLens(k2); selectD(+i2); break; }
+    case 'sheet': setSheet(S.sheet === 'peek' ? 'half' : S.sheet === 'half' ? 'full' : 'peek'); break;
+    case 'tpl': saveFile(`UrbanTwin_${S.city}_template.csv`, '\uFEFF' + csvTemplate(), 'text/csv'); break;
+    case 'report': saveFile(`UrbanTwin_${S.city}_report.html`, reportHTML(), 'text/html'); break;
+    case 'copy': copyText(tableText()); break;
+    case 'shot': { const u = snapshotPNG(); if (u) saveFile(`UrbanTwin_${S.city}.png`, dataURLBlob(u), 'image/png'); break; }
+    case 'clearcsv': delete CUSTOM[S.city]; rebuildCity(true); break;
+    case 'wreset': S.w = { ...W0 }; refreshIndex(); saveState(); renderPanel(); renderLens(); apply3D(); break;
+    default: break;
+  }
+}
+function dataURLBlob(u) { const [h, b] = u.split(','), bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: (h.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream' }); }
+function chooseRole(k) {
+  hideWelcome();
+  if (k !== 'skip') {
+    const r = ROLES.find(x => x.k === k);
+    S.role = k;
+    if (r) { S.lens = r.lens; S.tab = r.tab; }
+  } else S.role = S.role || 'skip';
+  saveState();
+  renderLens(); renderPanel(); apply3D(); updOff();
+  if (!$('#loading').hidden && CITY && E.city) hideLoading();
+  else if (!CITY) setLoading($('#wload') ? $('#wload').textContent : L('Загружаю карту…', 'Loading the map…'), 0.3);
+}
+function bindEvents() {
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]');
+    if (el) { act(el.dataset.act, el, e); return; }
+    if (!e.target.closest('#cityMenu') && !e.target.closest('#cityBtn')) toggleCityMenu(false);
+  });
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset && t.dataset.w) {
+      S.w[t.dataset.w] = +t.value / 100;
+      const sum = MK.reduce((s, k) => s + S.w[k], 0) || 1;
+      MK.forEach(k => { const b = $('#wv-' + k); if (b) b.textContent = nf((100 * S.w[k]) / sum, 0) + '%'; });
+      refreshIndex(); apply3D(); renderLens();
+    }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset && t.dataset.w) { saveState(); renderPanel(); }
+    else if (t.id === 'corX' || t.id === 'corY') { S.cor[t.id === 'corX' ? 'x' : 'y'] = t.value; renderPanel(); }
+    else if (t.id === 'cmpSel') { S.cmp = +t.value; renderPanel(); }
+    else if (t.id === 'file') { handleFile(t.files && t.files[0]); t.value = ''; }
+  });
+  document.addEventListener('submit', e => { if (e.target.id === 'askF') { e.preventDefault(); const q = $('#q'); askAI(q.value); q.value = ''; } });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!$('#cityMenu').hidden) toggleCityMenu(false);
+      else if (S.chatOpen) toggleChat(false);
+      else if (S.sel >= 0) unselect();
+    } else if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-act]')) act(e.target.dataset.act, e.target, e);
+  });
+  // drag & drop a file anywhere
+  document.addEventListener('dragover', e => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.add('over'); });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) { const d = $('#drop'); if (d) d.classList.remove('over'); } });
+  document.addEventListener('drop', e => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.remove('over'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && CURC) { S.tab = 'data'; handleFile(f); } });
+  // bottom sheet drag (phones)
+  const p = $('#panel');
+  let drag = null;
+  p.addEventListener('pointerdown', e => {
+    if (!isPhone() || !e.target.closest('.grip, .tabs')) return;
+    drag = { y: e.clientY, h: sheetPx(), id: e.pointerId, moved: false };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dy) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    const h = clamp(drag.h - dy, 120, innerHeight * 0.92);
+    p.style.transition = 'none';
+    p.style.transform = `translateY(${Math.round(innerHeight * 0.92 - h)}px)`;
+  });
+  window.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y, moved = drag.moved, h = drag.h - dy;
+    drag = null;
+    p.style.transition = '';
+    if (!moved) return;
+    const opts = [['peek', Math.min(178, innerHeight * 0.3)], ['half', innerHeight * 0.5], ['full', innerHeight * 0.9]];
+    opts.sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h));
+    setSheet(opts[0][0]);
+  });
+  let wasPhone = isPhone();
+  window.addEventListener('resize', () => { const ph = isPhone(); if (ph !== wasPhone) { wasPhone = ph; setSheet(S.sheet); renderAll(); } updOff(); if (!E.ok && CURC) draw2D(); });
+}
+
+async function initCaps() {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  try { DL = await window.claude.use('downloads'); } catch (e) { DL = null; }
+  try { SAMPLE = await window.claude.use('sample'); } catch (e) { SAMPLE = null; }
+  if (SAMPLE && S.chatOpen) renderChatPanel();
+}
+
+async function boot(hot) {
+  loadState();
+  if (hot && typeof hot === 'object') {
+    ['lang', 'role', 'lens', 'tab', 'sheet'].forEach(k => { if (hot[k] != null) S[k] = hot[k]; });
+    if (hot.city && CITIES.some(c => c.id === hot.city)) S.city = hot.city;
+    if (hot.w) S.w = hot.w;
+    if (hot.cor) S.cor = hot.cor;
+  }
+  if (isPhone() && !hot) S.sheet = 'peek';
+  renderTop(); renderLens(); renderPanel();
+  initEngine($('#stage'));
+  setSheet(S.sheet);
+  bindEvents();
+  initCaps();
+  loadLive(() => { if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });
+  if (window.claude && window.claude.hot) window.claude.hot.snapshot(() => ({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, tab: S.tab, sheet: S.sheet, sel: S.sel, w: S.w, cor: S.cor }));
+  const firstVisit = !S.role && !(hot && hot.role);
+  if (firstVisit) showWelcome();
+  await switchCity(S.city, true);
+  if (hot && hot.sel >= 0 && CITY && CITY.ds[hot.sel]) selectD(hot.sel, true);
+  window.setCam = setCam; window.fitShadow = fitShadow; window.UT = { S, E, step: (ms, n) => stepFrames(ms, n), get CITY() { return CITY; }, selectD, setLens, switchCity, askAI, aiLocal, toggleChat, chooseRole, homeView, flyDistrict, renderAll, setSheet, handleFile, zoneMetrics, get C() { return CURC; } };
+}
+if (window.__UT_MANUAL) window.__UT_BOOT = boot;
+else if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot);
+else boot(window.claude && window.claude.hot ? window.claude.hot.data : null);

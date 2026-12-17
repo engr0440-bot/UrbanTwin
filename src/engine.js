@@ -368,6 +368,7 @@ function disposeCity() {
   E.city.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
   E.scene.remove(E.city);
   ['distTex', 'satTex'].forEach(k => { if (E[k]) { E[k].dispose(); E[k] = null; } });
+  if (E.ground) { E.ground.tex.dispose(); E.ground = null; }
   E.city = null; E.selMesh = null; E.hovMesh = null; E.bldMeshes = []; E.greenMeshes = []; E.T = null;
 }
 async function buildScene(C, zones, onStep) {
@@ -397,6 +398,7 @@ async function buildScene(C, zones, onStep) {
     E.U.sb.value.set(-C.sat.half, -C.sat.half, 1 / w, 1 / w);
   }
   buildTerrain(C);
+  E.ground = buildGround(C);
   await nextFrame();
   onStep && onStep(0.06);
   if (C.green.grass.length) E.greenMeshes.push(addMesh(drapeGeo(C.green.grass), drapeMat(COL.grass, 0), 3, true));

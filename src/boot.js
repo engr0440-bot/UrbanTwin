@@ -298,6 +298,28 @@ function testHooks() {
       else { const c = coreCenter(); setCam({ x: c[0], z: c[1], d: name === 'mid' ? 3000 : 400, p: name === 'mid' ? 0.9 : 1.0, a: camState().a }); requestRender(); }
     },
     drawNow() { draw(clock()); const i = E.R.info.render; return { calls: i.calls, tris: i.triangles }; },
+    groundAt: (x, z) => (E.ground ? groundSample(E.ground, x, z) : null),
+    // a point deep inside the largest park (best of a 19×19 grid by distance to the park's edges)
+    bigParkCentroid() {
+      const P = (E.C.green.park || []).slice().sort((a, b) => Math.abs(ringArea(b[0])) - Math.abs(ringArea(a[0])))[0];
+      if (!P) return null;
+      const [x0, z0, x1, z1] = ringsBBox([P[0]]), seg = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(x - ax - t * dx, z - az - t * dz); };
+      let best = null, bd = -1;
+      for (let i = 1; i < 20; i++) for (let j = 1; j < 20; j++) {
+        const x = x0 + ((x1 - x0) * i) / 20, z = z0 + ((z1 - z0) * j) / 20;
+        if (!pointInRings(x, z, P)) continue;
+        let m = Infinity;
+        for (const r of P) { const n = r.length / 2; for (let k = 0; k < n; k++) { const q = (k + 1) % n; m = Math.min(m, seg(x, z, r[2 * k], r[2 * k + 1], r[2 * q], r[2 * q + 1])); } }
+        if (m > bd) { bd = m; best = [x, z]; }
+      }
+      return best;
+    },
+    // middle of the longest straight piece of a main road
+    majorRoadMid() {
+      let best = null, bl = 0;
+      for (const r of E.C.roads) { if (r.c > 1) continue; const p = r.p; for (let i = 0; i + 3 < p.length; i += 2) { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); if (l > bl) { bl = l; best = [(p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2]; } } }
+      return best;
+    },
     timeFrames(n) {
       const gl = E.R.getContext(), px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       draw(clock()); sync();

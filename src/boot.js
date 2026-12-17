@@ -293,13 +293,10 @@ function testHooks() {
   return {
     ready: () => E.ready === S.city && (!E.ok || E.built),
     camState: () => camState(),
+    hT: (x, z) => hT(x, z),
     maxFlatLevel: () => E.lodStat.maxLv,
     // move the view by screen pixels, as a drag would
-    panBy(dx, dy) {
-      const s = camState(), mpp = (2 * s.d * Math.tan((E.cam.fov * Math.PI) / 360)) / E.H, ca = Math.cos(s.a), sa = Math.sin(s.a);
-      setCam({ ...s, x: s.x - (dx * ca - dy * sa) * mpp, z: s.z - (-dx * sa - dy * ca) * mpp });
-      requestRender();
-    },
+    panBy(dx, dy) { E.ctl.panBy(dx, dy); requestRender(); },
     // GeoJSON with two 3×3 km zones side by side around the centre of the built-up core
     testZonesFile() {
       const c = coreCenter(), m = E.C.meta, ll = (x, z) => [m.lon + x / m.kx, m.lat - z / m.kz];
@@ -311,6 +308,18 @@ function testHooks() {
       if (!E.ok) return;
       if (name === 'home' || (name === 'start' && typeof startView !== 'function')) homeView(1);
       else if (name === 'start') startView(1);
+      else if (name === 'mountain') {
+        // highest terrain point inside the city boundary
+        const C = E.C, rings = C.region.map(p => p[0]), [x0, z0, x1, z1] = ringsBBox(rings);
+        let best = [(x0 + x1) / 2, (z0 + z1) / 2], bh = -Infinity;
+        for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++) {
+          const x = x0 + ((x1 - x0) * i) / 60, z = z0 + ((z1 - z0) * j) / 60;
+          if (!C.region.some(pg => pointInRings(x, z, pg))) continue;
+          const h = hT(x, z);
+          if (h > bh) { bh = h; best = [x, z]; }
+        }
+        setCam({ x: best[0], z: best[1], d: 3000, p: 0.9, a: camState().a }); requestRender();
+      }
       else { const c = coreCenter(); setCam({ x: c[0], z: c[1], d: name === 'mid' ? 3000 : 400, p: name === 'mid' ? 0.9 : 1.0, a: camState().a }); requestRender(); }
     },
     drawNow() { draw(clock()); const i = E.R.info.render; return { calls: i.calls, tris: i.triangles }; },

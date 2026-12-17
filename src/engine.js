@@ -65,16 +65,8 @@ function initEngine(host) {
     greenOn: { value: 1 }, ground: { value: blank }, gb: { value: new THREE.Vector4(0, 0, 1, 1) }, gf: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) }
   };
 
-  const ctl = new THREE.MapControls(cam, R.domElement);
-  ctl.enableDamping = true;
-  ctl.dampingFactor = 0.09;
-  ctl.screenSpacePanning = false;
-  ctl.maxPolarAngle = 1.22;
-  ctl.minDistance = 90;
-  ctl.maxDistance = 70000;
-  ctl.zoomToCursor = true;
-  ctl.rotateSpeed = 0.55;
-  ctl.zoomSpeed = 1.2;
+  const ctl = new MapCtl(cam, R.domElement);
+  ctl.onTap = (x, y) => { const p = pickAt(x, y); onMapClick(p.i, p.g); };
   ctl.addEventListener('start', () => { E.user = true; cancelFly(); if (ctl.autoRotate) { ctl.autoRotate = false; const b = $('#bOrbit'); if (b) b.setAttribute('aria-pressed', 'false'); } requestRender(); });
   ctl.addEventListener('change', requestRender);
   E.ctl = ctl;
@@ -706,7 +698,7 @@ function followTerrain() {
   if (cx !== t.x || cz !== t.z) { cp.x += cx - t.x; cp.z += cz - t.z; t.x = cx; t.z = cz; }
   const gy = hT(t.x, t.z);
   if (Math.abs(gy - t.y) > 0.01) { const dy = gy - t.y; t.y += dy; cp.y += dy; }
-  const gc = hT(cp.x, cp.z) + 40;
+  const gc = hT(cp.x, cp.z) + GEST.CAM_MIN;
   if (cp.y < gc) cp.y = gc;
 }
 
@@ -816,6 +808,7 @@ function sinkOut(ms = 450) {
 
 // ---------------- picking (ray marched against the terrain) ----------------
 function groundAt(cx, cy) {
+  E.cam.updateMatrixWorld();
   const r = E.R.domElement.getBoundingClientRect();
   const v = new THREE.Vector3(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1, 0.5).unproject(E.cam);
   const o = E.cam.position, dir = v.sub(o).normalize();
@@ -842,14 +835,8 @@ function pickAt(cx, cy) {
 }
 function districtAtScreen(cx, cy) { return pickAt(cx, cy).i; }
 function bindPointer(el) {
-  let down = null, hoverQ = null;
-  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; requestRender(); });
-  el.addEventListener('pointerup', e => {
-    if (!down) return;
-    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
-    down = null;
-    if (moved < 7 && dt < 500) { const p = pickAt(e.clientX, e.clientY); onMapClick(p.i, p.g); }
-  });
+  // taps, drags and zoom live in MapCtl; here only the mouse hover read-out
+  let hoverQ = null;
   el.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || e.buttons) { if (E.hoverD >= 0) { E.hoverD = -1; onMapHover(-1); } return; }
     hoverQ = e;
@@ -862,7 +849,6 @@ function bindPointer(el) {
     });
   });
   el.addEventListener('pointerleave', () => { if (E.hoverD >= 0) { E.hoverD = -1; onMapHover(-1); } });
-  el.addEventListener('wheel', () => requestRender(), { passive: true });
 }
 
 // ---------------- labels ----------------

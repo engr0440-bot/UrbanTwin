@@ -89,3 +89,62 @@ async def set_view(page, name):
 
 async def shot(page, name):
     await page.screenshot(path=os.path.join(SHOTS, name + '.png'))
+
+
+# ---------------- touch and camera helpers (Chrome DevTools Protocol touch events) ----------------
+async def cam(page):
+    return await page.evaluate("""(() => { const s = UT.camState(), c = UT.E.cam.position;
+      return { x: s.x, z: s.z, d: s.d, p: s.p * 180 / Math.PI, a: s.a * 180 / Math.PI, y: c.y, ground: UT.hT(c.x, c.z) }; })()""")
+
+
+def adiff(a, b):
+    """signed difference of two angles in degrees, in (-180, 180]"""
+    return (a - b + 180) % 360 - 180
+
+
+async def _touch(cdp, typ, pts):
+    await cdp.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]})
+
+
+async def _gesture(page, cdp, frames, settle=40):
+    for k, pts in enumerate(frames):
+        await _touch(cdp, 'touchStart' if k == 0 else 'touchMove', pts)
+    await _touch(cdp, 'touchEnd', [])
+    await page.evaluate(f'UT.step(16, {settle})')
+
+
+async def pinch(page, cdp, c, r0, r1, drift=(0, 0), steps=12):
+    fr = []
+    for k in range(steps + 1):
+        t = k / steps; r = r0 + (r1 - r0) * t; cx = c[0] + drift[0] * t; cy = c[1] + drift[1] * t
+        fr.append([(cx - r, cy), (cx + r, cy)])
+    await _gesture(page, cdp, fr)
+
+
+async def twist(page, cdp, c, r, deg, steps=12):
+    import math
+    fr = []
+    for k in range(steps + 1):
+        th = math.radians(deg) * k / steps
+        fr.append([(c[0] - r * math.cos(th), c[1] - r * math.sin(th)), (c[0] + r * math.cos(th), c[1] + r * math.sin(th))])
+    await _gesture(page, cdp, fr)
+
+
+async def two_drag(page, cdp, c, dy, steps=12):
+    await _gesture(page, cdp, [[(c[0] - 60, c[1] + dy * k / steps), (c[0] + 60, c[1] + dy * k / steps)] for k in range(steps + 1)])
+
+
+async def one_drag(page, cdp, a, b, steps=12):
+    await _gesture(page, cdp, [[(a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)] for k in range(steps + 1)])
+
+
+async def double_tap(page, cdp, pt):
+    for _ in range(2):
+        await _touch(cdp, 'touchStart', [pt])
+        await _touch(cdp, 'touchEnd', [])
+    await page.evaluate('UT.step(16, 40)')
+
+
+async def label_center(page):
+    return await page.evaluate("""(() => { const l = [...document.querySelectorAll('.lb:not(.hid)')].find(e => { const r = e.getBoundingClientRect(); return r.top > 120 && r.bottom < innerHeight - 220; });
+      if (!l) return null; const r = l.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()""")

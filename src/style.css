@@ -15,7 +15,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 #stage{position:fixed;inset:0;touch-action:none}
 #stage canvas{display:block}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.lb{position:absolute;left:0;top:0;display:grid;justify-items:center;pointer-events:auto;padding:2px 6px;border-radius:9px;line-height:1.2;text-align:center;
+.lb{position:absolute;left:0;top:0;display:grid;justify-items:center;pointer-events:none;padding:2px 6px;border-radius:9px;line-height:1.2;text-align:center;
   text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 10px rgba(255,255,255,.9);transition:opacity .2s;will-change:transform;max-width:150px}
 .lb b{font-weight:600;font-size:13px;letter-spacing:-.005em}
 .lb span{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}

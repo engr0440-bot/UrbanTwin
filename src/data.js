@@ -54,6 +54,7 @@ async function fetchCity(id, onProgress) {
   C.bytes = bytes.length;
   await yieldTask();
   if (dem) C.dem = makeDEM(dem, DEMMETA[id], C.meta.base || 0);
+  await yieldTask();
   if (sat) C.sat = makeSat(sat, SATMETA[id]);
   return C;
 }

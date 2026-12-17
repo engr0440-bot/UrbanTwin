@@ -63,14 +63,19 @@ async function rebuildCity(zonesOnly, seq, first) {
   }
   const ds = deriveDistricts(raw, cu && cu.rows ? cu : null, C);
   if (cu && cu.zones) ds.forEach((d, i) => { const v = raw[i].vals || {}; MK.forEach(k => { if (v[k] != null) { d[k] = v[k]; d.src[k] = 'csv'; } }); });
+  const stale = () => seq != null && seq !== LOADSEQ;
+  await yieldTask();
+  if (stale()) return;
   CITY = { id: S.city, C, ds, zones: zonesMode, custom: !!(cu && cu.zones), lstMean: ds.lstMean };
   satStats(C);
   CITY.bounds = boundsOf(ds);
   refreshIndex();
+  await yieldTask();
+  if (stale()) return;
   renderAll();
   const msg = L(`Строю 3D-модель: ${cn(cityById(S.city))}`, `Building the 3D model: ${cn(cityById(S.city))}`);
   await yieldTask();
-  if (seq != null && seq !== LOADSEQ) return;
+  if (stale()) return;
   if (E.ok) {
     await buildScene(C, ds, f => { if (seq == null || seq === LOADSEQ) progress(msg, 0.5 + 0.5 * f); });
     if (seq != null && seq !== LOADSEQ) return;

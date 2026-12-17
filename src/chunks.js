@@ -24,16 +24,6 @@ function drapeTris(polys, maxEdge = 70) {
   }
   return { P, I };
 }
-function drapeGeo(polys, maxEdge = 70, lift = 0.4) {
-  const { P, I } = drapeTris(polys, maxEdge);
-  const n = P.length / 2, pos = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { const x = P[2 * i], z = P[2 * i + 1]; pos[3 * i] = x; pos[3 * i + 1] = hT(x, z) + lift; pos[3 * i + 2] = z; }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1));
-  g.computeBoundingSphere();
-  return g;
-}
 function ribbonGeo(lines, maxSeg = 60, lift = 0.6) {
   // lines: [{ p: Float32Array(x,z,...), c: class 0..7, closed }] — long segments are split so ribbons follow the terrain
   let ns = 0;
@@ -73,118 +63,9 @@ function ribbonGeo(lines, maxSeg = 60, lift = 0.6) {
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   return g;
 }
-// buildings of a group of tiles → Int16 positions (units of u from the group origin; decimetres up incl. terrain)
-function tileGeo(list, gx, gz, C, G) {
-  const u = C.meta.u, T = C.meta.tile, OX = gx * T, OZ = gz * T;
-  let nv = 0, ni = 0;
-  for (const t of list) {
-    const a = t.a;
-    for (let i = 0; i < a.length;) {
-      i += 2;
-      const k = a[i++];
-      let V = 0;
-      for (let r = 0; r < k; r++) { const m = a[i++]; V += m; i += 2 * m; }
-      nv += V * 2; ni += V * 6 + Math.max(0, V + 2 * (k - 1) - 2) * 3;
-    }
-  }
-  const pos = new Int16Array(nv * 3), did = new Uint8Array(nv), by = new Int16Array(nv), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-  let v = 0, ii = 0;
-  const flat = [], holes = [];
-  for (const t of list) {
-  const a = t.a, ox = t.tx * T, oz = t.tz * T, sx = Math.round((ox - OX) / u), sz = Math.round((oz - OZ) / u);
-  for (let i = 0; i < a.length;) {
-    const h = a[i++], mh = a[i++], k = a[i++], v0 = v;
-    flat.length = 0; holes.length = 0;
-    let cx = 0, cz = 0, cn = 0, base = Infinity;
-    { let j = i; const m = a[j++]; let x = a[j++], z = a[j++]; for (let q = 0; q < m; q++) { if (q) { x += a[j++]; z += a[j++]; } const g = hT(ox + x * u, oz + z * u); if (g < base) base = g; } }
-    const bdm = Math.round(base * 10), bot = bdm + mh - 3, top = bdm + h;
-    for (let r = 0; r < k; r++) {
-      const m = a[i++], rs = v, f0 = flat.length;
-      if (r) holes.push(f0 / 2);
-      let x = a[i++], z = a[i++];
-      for (let q = 0; q < m; q++) {
-        if (q) { x += a[i++]; z += a[i++]; }
-        const o = v * 3;
-        pos[o] = x + sx; pos[o + 1] = bot; pos[o + 2] = z + sz;
-        pos[o + 3] = x + sx; pos[o + 4] = top; pos[o + 5] = z + sz;
-        v += 2;
-        flat.push(x, z);
-        if (!r) { cx += x; cz += z; cn++; }
-      }
-      let s2 = 0;
-      for (let q = 0, w = m - 1; q < m; w = q++) s2 += flat[f0 + 2 * w] * flat[f0 + 2 * q + 1] - flat[f0 + 2 * q] * flat[f0 + 2 * w + 1];
-      const out = r === 0 ? s2 > 0 : s2 < 0;
-      for (let q = 0; q < m; q++) {
-        const A = rs + 2 * q, B = rs + 2 * ((q + 1) % m);
-        if (out) { idx[ii++] = A; idx[ii++] = B + 1; idx[ii++] = B; idx[ii++] = A; idx[ii++] = A + 1; idx[ii++] = B + 1; }
-        else { idx[ii++] = A; idx[ii++] = B; idx[ii++] = B + 1; idx[ii++] = A; idx[ii++] = B + 1; idx[ii++] = A + 1; }
-      }
-    }
-    const tri = earcut(flat, holes.length ? holes : null, 2);
-    for (let q = 0; q + 2 < tri.length && ii + 3 <= idx.length; q += 3) {
-      const a0 = tri[q], a1 = tri[q + 1], a2 = tri[q + 2];
-      const cr = (flat[2 * a1] - flat[2 * a0]) * (flat[2 * a2 + 1] - flat[2 * a0 + 1]) - (flat[2 * a1 + 1] - flat[2 * a0 + 1]) * (flat[2 * a2] - flat[2 * a0]);
-      idx[ii++] = v0 + 2 * a0 + 1;
-      if (cr < 0) { idx[ii++] = v0 + 2 * a1 + 1; idx[ii++] = v0 + 2 * a2 + 1; } else { idx[ii++] = v0 + 2 * a2 + 1; idx[ii++] = v0 + 2 * a1 + 1; }
-    }
-    const d = G ? G.at(ox + (cx / cn) * u, oz + (cz / cn) * u) : 255;
-    did.fill(d >= 250 ? PAL_N - 1 : d, v0, v);
-    by.fill(bdm, v0, v);
-  }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('did', new THREE.BufferAttribute(did, 1));
-  g.setAttribute('by', new THREE.BufferAttribute(by, 1));
-  g.setIndex(new THREE.BufferAttribute(ii < idx.length ? idx.subarray(0, ii) : idx, 1));
-  g.computeBoundingSphere();
-  return g;
-}
-// rectangular buildings of one tile → instanced unit boxes
 let BOXBASE = null;
 const boxBase = () => ({ p: new Float32Array([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5, -0.5, 1, -0.5, 0.5, 1, -0.5, 0.5, 1, 0.5, -0.5, 1, 0.5]),
   i: new Uint16Array([4, 7, 6, 4, 6, 5, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 1, 5, 6, 1, 6, 2, 0, 3, 7, 0, 7, 4]) });
-function boxGeo(list, C, G, minA) {
-  const u = C.meta.u, T = C.meta.tile;
-  let n0 = 0;
-  for (const t of list) n0 += t.a.length / 6;
-  if (!BOXBASE) {
-    BOXBASE = { p: new Float32Array([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5, -0.5, 1, -0.5, 0.5, 1, -0.5, 0.5, 1, 0.5, -0.5, 1, 0.5]),
-      i: new Uint16Array([4, 7, 6, 4, 6, 5, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 1, 5, 6, 1, 6, 2, 0, 3, 7, 0, 7, 4]) };
-  }
-  const iP = new Float32Array(n0 * 4), iS = new Float32Array(n0 * 3), iD = new Uint8Array(n0);
-  let n = 0, x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, hm = -Infinity, hl = Infinity;
-  for (const t of list) {
-  const a = t.a, ox = t.tx * T, oz = t.tz * T;
-  for (let i = 0; i < a.length; i += 6) {
-    const A = a[i + 2] * a[i + 3] * u * u;
-    if (A < minA) continue;
-    const x = ox + a[i] * u, z = oz + a[i + 1] * u, la = a[i + 2] * u, lb = a[i + 3] * u, ang = (a[i + 4] / 1000) * Math.PI, h = a[i + 5] / 10;
-    const ca = Math.cos(ang) * 0.5, sa = Math.sin(ang) * 0.5;
-    let base = Infinity;
-    for (let c = 0; c < 4; c++) {
-      const sx = c & 1 ? 1 : -1, sz = c & 2 ? 1 : -1, px = sx * la * ca - sz * lb * sa, pz = sx * la * sa + sz * lb * ca, g = hT(x + px, z + pz);
-      if (g < base) base = g;
-    }
-    iP[n * 4] = x; iP[n * 4 + 1] = z; iP[n * 4 + 2] = base; iP[n * 4 + 3] = h;
-    iS[n * 3] = la; iS[n * 3 + 1] = lb; iS[n * 3 + 2] = ang;
-    const d = G ? G.at(x, z) : 255;
-    iD[n] = d >= 250 ? PAL_N - 1 : d;
-    if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; if (base + h > hm) hm = base + h; if (base < hl) hl = base;
-    n++;
-  }
-  }
-  if (!n) return null;
-  const g = new THREE.InstancedBufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(BOXBASE.p, 3));
-  g.setIndex(new THREE.BufferAttribute(BOXBASE.i, 1));
-  g.setAttribute('iP', new THREE.InstancedBufferAttribute(n < n0 ? iP.slice(0, n * 4) : iP, 4));
-  g.setAttribute('iS', new THREE.InstancedBufferAttribute(n < n0 ? iS.slice(0, n * 3) : iS, 3));
-  g.setAttribute('iD', new THREE.InstancedBufferAttribute(n < n0 ? iD.slice(0, n) : iD, 1));
-  g.instanceCount = n;
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (hm + hl) / 2, (z0 + z1) / 2), Math.hypot(x1 - x0, z1 - z0, hm - hl) / 2 + 60);
-  return g;
-}
 
 // ---------------- buildings by chunk, largest first ----------------
 // Records point into the encoded tile arrays: per building [h dm, min h dm, rings, (points, x0, z0, dx, dz…)…] in units of u.

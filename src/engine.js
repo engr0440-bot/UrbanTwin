@@ -1,7 +1,8 @@
 // ============ engine: white architectural model of the real city on real terrain (three.js) ============
 // Performance: no post-processing; a frame is drawn only while something moves; static shadow map refitted
 // when the camera rests; compact vertex formats; small buildings drawn as GPU instances.
-const E = { ok: false, dirty: true, raf: 0, idle: 0, anims: [], labels: [], hoverD: -1, frameT: [], dprMax: 2, dpr: 1, manual: !!window.__UT_MANUAL, vt: 0, greenMeshes: [] };
+const E = { ok: false, dirty: true, raf: 0, idle: 0, anims: [], labels: [], hoverD: -1, frameT: [], dprMax: 2, dpr: 1, manual: !!window.__UT_MANUAL, vt: 0,
+  chunks: null, blocks: [], tier: 'high', K: 1.2, lastMove: 0, stat: { shadow: 0 }, lodStat: { near: 0, far: 0, maxLv: 0 } };
 const clock = () => (E.manual ? E.vt : performance.now());
 const COL = {
   bg: '#EEF0EC', base: '#E4E6E1', plate: '#EDEEE9', road: '#FFFFFF', rail: '#A9AFB3', water: '#B6CFDE', river: '#AFC9DA',
@@ -18,9 +19,6 @@ function initEngine(host) {
     if (!R.getContext()) throw new Error('no gl');
   } catch (e) { E.ok = false; return false; }
   E.R = R;
-  E.dprMax = Math.min(window.devicePixelRatio || 1, isPhone() ? 1.75 : 2);
-  E.dpr = E.dprMax;
-  R.setPixelRatio(E.dpr);
   R.outputColorSpace = THREE.SRGBColorSpace;
   R.toneMapping = THREE.NeutralToneMapping;
   R.toneMappingExposure = 1.0;
@@ -40,8 +38,6 @@ function initEngine(host) {
   scene.add(new THREE.HemisphereLight('#F3F6FA', '#D6D1C7', 0.85));
   const sun = new THREE.DirectionalLight('#FFF3E4', 2.85);
   sun.castShadow = true;
-  const ms = Math.min(R.capabilities.maxTextureSize, isPhone() ? 2048 : 4096);
-  sun.shadow.mapSize.set(ms, ms);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0;
   scene.add(sun, sun.target);
@@ -65,7 +61,8 @@ function initEngine(host) {
     dist: { value: blank }, db: { value: new THREE.Vector4(0, 0, 1, 1) }, sat: { value: blank }, sb: { value: new THREE.Vector4(0, 0, 1, 1) },
     satOn: { value: 0 }, satCh: { value: 0 }, elev: { value: 0 },
     pxk: { value: 0.001 }, pscale: { value: 600 }, stopOn: { value: 0 },
-    fogC: { value: new THREE.Color(COL.bg) }, fogN: { value: 20000 }, fogF: { value: 90000 }
+    fogC: { value: new THREE.Color(COL.bg) }, fogN: { value: 20000 }, fogF: { value: 90000 },
+    greenOn: { value: 1 }, ground: { value: blank }, gb: { value: new THREE.Vector4(0, 0, 1, 1) }, gf: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) }
   };
 
   const ctl = new THREE.MapControls(cam, R.domElement);
@@ -82,14 +79,34 @@ function initEngine(host) {
   ctl.addEventListener('change', requestRender);
   E.ctl = ctl;
 
-  new ResizeObserver(resize).observe(host);
   E.host = host;
+  setTier(isPhone() ? 'mid' : 'high');
+  new ResizeObserver(resize).observe(host);
   resize();
   bindPointer(R.domElement);
   R.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toast(L('Видеокарта сбросила 3D. Обновите страницу.', 'The GPU reset the 3D view. Reload the page.')); });
   E.ok = true;
   requestRender();
   return true;
+}
+
+// quality tiers: pixel ratio cap, shadow map size (0 = no shadows); K (pixels a building must span) comes from LOD.K
+const TIERS = { high: { dpr: 2, shadow: 4096 }, mid: { dpr: 1.5, shadow: 2048 }, low: { dpr: 1.25, shadow: 0 } };
+function setTier(name) {
+  const t = TIERS[name], R = E.R, was = R.shadowMap.enabled, size = Math.min(t.shadow, R.capabilities.maxTextureSize);
+  E.tier = name; E.K = LOD.K[name];
+  E.dprMax = Math.min(window.devicePixelRatio || 1, t.dpr); E.dpr = E.dprMax;
+  R.setPixelRatio(E.dpr);
+  R.shadowMap.enabled = size > 0; E.sun.castShadow = size > 0;
+  if (size > 0 && E.sun.shadow.mapSize.x !== size) { E.sun.shadow.mapSize.set(size, size); if (E.sun.shadow.map) { E.sun.shadow.map.dispose(); E.sun.shadow.map = null; } }
+  if (was !== R.shadowMap.enabled) E.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
+  R.shadowMap.needsUpdate = true;
+  if (E.cam) resize();
+}
+function stepDownTier() {
+  if (E.tier === 'high') setTier('mid');
+  else if (E.tier === 'mid') setTier('low');
+  else if (E.dpr > 1) { E.dpr = 1; E.R.setPixelRatio(1); resize(); }
 }
 
 function resize() {
@@ -198,10 +215,12 @@ const SATFN = `uniform sampler2D uSat; uniform vec4 uSB; uniform sampler2D uRamp
 function terrainMat() {
   const m = new THREE.MeshLambertMaterial({ color: COL.base });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uDist: E.U.dist, uDB: E.U.db, uPal: E.U.pal, uK: E.U.tk, uBase: E.U.base, uPlate: E.U.plate, uCont: E.U.cont, uElev: E.U.elev, uSat: E.U.sat, uSB: E.U.sb, uRamp: E.U.ramp, uSatOn: E.U.satOn, uSatCh: E.U.satCh });
+    Object.assign(sh.uniforms, { uDist: E.U.dist, uDB: E.U.db, uPal: E.U.pal, uK: E.U.tk, uBase: E.U.base, uPlate: E.U.plate, uCont: E.U.cont, uElev: E.U.elev, uSat: E.U.sat, uSB: E.U.sb, uRamp: E.U.ramp, uSatOn: E.U.satOn, uSatCh: E.U.satCh,
+      uGround: E.U.ground, uGB: E.U.gb, uGF: E.U.gf, uGreenOn: E.U.greenOn, uGrass: { value: new THREE.Color(COL.grass) }, uPark: { value: new THREE.Color(COL.park) }, uWood: { value: new THREE.Color(COL.wood) }, uWater: { value: new THREE.Color(COL.water) }, uRoad: { value: new THREE.Color(COL.road) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D uDist; uniform vec4 uDB; uniform sampler2D uPal; uniform float uK; uniform vec3 uBase; uniform vec3 uPlate; uniform vec3 uCont; uniform float uElev;
+uniform sampler2D uGround; uniform vec4 uGB; uniform vec4 uGF; uniform float uGreenOn; uniform vec3 uGrass; uniform vec3 uPark; uniform vec3 uWood; uniform vec3 uWater; uniform vec3 uRoad;
 ${SATFN}
 varying vec3 vW;`).replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 du = (vW.xz - uDB.xy) * uDB.zw;
@@ -219,15 +238,39 @@ varying vec3 vW;`).replace('#include <color_fragment>', `#include <color_fragmen
     float major = 1.0 - smoothstep(0.0, 1.3, abs(fract(hh / 5.0 + 0.5) - 0.5) / (fw / 5.0));
     col = mix(col, uCont, clamp(ln * 0.28 + major * 0.32, 0.0, 0.5) * (1.0 - smoothstep(0.35, 0.9, fw)));
   }
+  vec2 gu = (vW.xz - uGB.xy) * uGB.zw;
+  if (gu.x > 0.0 && gu.y > 0.0 && gu.x < 1.0 && gu.y < 1.0) {
+    vec4 gt = texture2D(uGround, gu);
+    float dc = length(vW - cameraPosition), fg = smoothstep(uGF.x, uGF.y, dc), fr = smoothstep(uGF.z, uGF.w, dc);
+    float sh = gt.r / max(gt.g, 0.004);
+    vec3 gc = sh < 0.667 ? mix(uGrass, uPark, clamp((sh - 0.333) * 3.0, 0.0, 1.0)) : mix(uPark, uWood, clamp((sh - 0.667) * 3.0, 0.0, 1.0));
+    col = mix(col, gc, gt.g * fg * uGreenOn);
+    col = mix(col, uWater, gt.b * fg);
+    col = mix(col, uRoad, gt.a * fr);
+  }
   diffuseColor.rgb = col; }`);
   };
   m.customProgramCacheKey = () => 'ut-terrain';
   return m;
 }
-function drapeMat(color, order) {
-  const m = new THREE.MeshLambertMaterial({ color, flatShading: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -(3 + order * 3), side: THREE.DoubleSide });
-  m.onBeforeCompile = sh => { sh.vertexShader = NFIX(sh.vertexShader); };
-  m.customProgramCacheKey = () => 'ut-drape';
+// every flat layer of a chunk in one draw: ribbons widen to a minimum on-screen width; overlap is settled by a
+// per-class depth bias (same units as polygonOffset), so the order of triangles in the buffer does not matter
+function flatMat() {
+  const F = flatTable(), pad = (a, v) => a.concat(Array(20 - a.length).fill(v));
+  const uW = { value: pad(F.map(f => f.w), 1) }, uP = { value: pad(F.map(f => f.px), 1) }, uPr = { value: pad(F.map(f => f.pr), 0) };
+  const uC = { value: pad(F.map(f => new THREE.Color(f.col)), new THREE.Color('#ffffff')) };
+  const m = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uW, uP, uC, uPr, uPxK: E.U.pxk });
+    sh.vertexShader = NFIX(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 ex; uniform float uW[20]; uniform float uP[20]; uniform vec3 uC[20]; uniform float uPr[20]; uniform float uPxK; varying vec3 vRC;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+int ci = int(ex.z + 0.5);
+{ float dc = length(cameraPosition - transformed); float hw = 0.5 * max(uW[ci], uP[ci] * dc * uPxK);
+  transformed.x += ex.x / 64.0 * hw; transformed.z += ex.y / 64.0 * hw; vRC = uC[ci]; }`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z -= (3.0 + uPr[ci] * 3.0) * 1.2e-7 * gl_Position.w;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRC;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vRC;');
+  };
+  m.customProgramCacheKey = () => 'ut-flat';
   return m;
 }
 const RISE = `float rr = length(wxz - uRC.xy) / uRC.z; float tt = clamp(uRise * 1.9 - rr * 0.9, 0.0, 1.0); tt = tt * tt * (3.0 - 2.0 * tt); tt = max(tt, 0.002);`;
@@ -369,12 +412,39 @@ function disposeCity() {
   E.scene.remove(E.city);
   ['distTex', 'satTex'].forEach(k => { if (E[k]) { E[k].dispose(); E[k] = null; } });
   if (E.ground) { E.ground.tex.dispose(); E.ground = null; }
-  E.city = null; E.selMesh = null; E.hovMesh = null; E.bldMeshes = []; E.greenMeshes = []; E.T = null;
+  E.city = null; E.selMesh = null; E.hovMesh = null; E.chunks = null; E.blocks = []; E.treePts = null; E.T = null;
+}
+const unionBB = list => { const b = new Float32Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]); for (const x of list) for (let q = 0; q < 3; q++) { if (x[q] < b[q]) b[q] = x[q]; if (x[q + 3] > b[q + 3]) b[q + 3] = x[q + 3]; } return b; };
+const box3 = bb => new THREE.Box3(new THREE.Vector3(bb[0], bb[1], bb[2]), new THREE.Vector3(bb[3], bb[4], bb[5]));
+function bldMesh(r, mat, dmat, ox, oz, u, far) {
+  const m = new THREE.Mesh(r.geo, mat);
+  m.position.set(ox, 0, oz); m.scale.set(u, 0.1, u);
+  m.castShadow = !far; m.receiveShadow = !far; m.customDepthMaterial = dmat;
+  m.renderOrder = 20; m.frustumCulled = false; m.visible = false;
+  m.userData = { sz: r.sz, cum: r.cum, bb: r.bb };
+  E.city.add(m);
+  return m;
+}
+function boxMesh(r, mat, dmat) {
+  const m = new THREE.Mesh(r.geo, mat);
+  m.castShadow = true; m.receiveShadow = true; m.customDepthMaterial = dmat;
+  m.renderOrder = 20; m.frustumCulled = false; m.visible = false;
+  m.userData = { sz: r.sz, bb: r.bb, n: r.geo.instanceCount };
+  E.city.add(m);
+  return m;
+}
+function flatMesh(r, mat, far) {
+  const m = new THREE.Mesh(r.geo, mat);
+  m.renderOrder = 5; m.receiveShadow = !far; m.frustumCulled = false; m.visible = false;
+  m.userData = { lv: r.lv, n: r.n, bb: r.bb, src: r };
+  E.city.add(m);
+  return m;
 }
 async function buildScene(C, zones, onStep) {
   disposeCity();
   const grp = new THREE.Group();
-  E.city = grp; E.C = C; E.bldMeshes = []; E.greenMeshes = [];
+  grp.userData.city = C.meta.id;
+  E.city = grp; E.C = C; E.chunks = new Map(); E.blocks = [];
   E.scene.add(grp);
   E.grid = buildDistGrid(C, zones);
   const [x0, z0, x1, z1] = C.bbox;
@@ -398,59 +468,52 @@ async function buildScene(C, zones, onStep) {
     E.U.sb.value.set(-C.sat.half, -C.sat.half, 1 / w, 1 / w);
   }
   buildTerrain(C);
-  E.ground = buildGround(C);
+  const Gd = (E.ground = buildGround(C));
+  E.U.ground.value = Gd.tex;
+  E.U.gb.value.set(Gd.bounds[0], Gd.bounds[1], 1 / (Gd.bounds[2] - Gd.bounds[0]), 1 / (Gd.bounds[3] - Gd.bounds[1]));
   await nextFrame();
-  onStep && onStep(0.06);
-  if (C.green.grass.length) E.greenMeshes.push(addMesh(drapeGeo(C.green.grass), drapeMat(COL.grass, 0), 3, true));
-  if (C.green.park.length) E.greenMeshes.push(addMesh(drapeGeo(C.green.park), drapeMat(COL.park, 1), 4, true));
-  if (C.green.wood.length) E.greenMeshes.push(addMesh(drapeGeo(C.green.wood), drapeMat(COL.wood, 2), 5, true));
-  if (C.water.length) addMesh(drapeGeo(C.water, 90, 0.5), drapeMat(COL.water, 3), 6, true);
-  if (C.rivers.length) {
-    const cls = w => (w < 6 ? 0 : w < 15 ? 1 : w < 35 ? 2 : w < 70 ? 3 : 4);
-    addMesh(ribbonGeo(C.rivers.map(r => ({ p: r.p, c: cls(r.w) }))), ribbonMat([4, 10, 24, 50, 90], [1.1, 1.5, 2.1, 2.6, 3], Array(5).fill(COL.river), 4), 7, true);
-  }
-  await nextFrame();
-  onStep && onStep(0.12);
-  const roads = C.roads.slice().sort((a, b) => b.c - a.c);
-  addMesh(ribbonGeo(roads.map(r => ({ p: r.p, c: r.c }))), ribbonMat([24, 18, 14, 11, 8, 5, 6], [2.4, 2.1, 1.8, 1.5, 1.0, 0.65, 0.8], [COL.road, COL.road, COL.road, COL.road, COL.road, COL.road, '#FAFAF7'], 5), 8, true);
-  if (C.rails.length) addMesh(ribbonGeo(C.rails.map(r => ({ p: r.p, c: r.c }))), ribbonMat([3.2, 2.2], [1.1, 0.9], [COL.rail, '#C2C6C8'], 6), 9, true);
+  onStep && onStep(0.08);
   const bl = [];
   zones.forEach(d => d.rings.forEach(r => bl.push({ p: r, c: 0, closed: true })));
-  addMesh(ribbonGeo(bl, 80, 1.0), ribbonMat([7], [1.3], [COL.border], 7), 10, false);
+  addMesh(ribbonGeo(bl, 80, 1.0), ribbonMat([7], [1.3], [COL.border], 16), 10, false);
   const ol = [];
   C.region.forEach(p => ol.push({ p: p[0], c: 0, closed: true }));
-  if (ol.length) addMesh(ribbonGeo(ol, 80, 1.0), ribbonMat([10], [1.7], [COL.edge], 7), 10, false);
+  if (ol.length) addMesh(ribbonGeo(ol, 80, 1.0), ribbonMat([10], [1.7], [COL.edge], 16), 10, false);
+  const flats = flatChunks(C);
   await nextFrame();
   onStep && onStep(0.2);
-  const bm = bldMat(), dm = bldDepthMat(), xm = boxMat(), xdm = boxDepthMat(), u = C.meta.u, T = C.meta.tile, minA = isPhone() ? 30 : 0;
+  const T = C.meta.tile, u = C.meta.u, NB = LOD.BLOCK;
+  const byKey = list => { const m = new Map(); for (const t of list) m.set(t.tx + ',' + t.tz, t); return m; };
+  const tiles = byKey(C.tiles), boxes = byKey(C.boxes), keys = [...new Set([...tiles.keys(), ...boxes.keys(), ...flats.keys()])];
+  const bm = bldMat(), dm = bldDepthMat(), xm = boxMat(), xdm = boxDepthMat(), fm = flatMat(), blocks = new Map();
   let t0 = performance.now(), done = 0;
-  const groups = list => { const m = new Map(); for (const t of list) { const k = Math.floor(t.tx / 3) + ',' + Math.floor(t.tz / 3); (m.get(k) || m.set(k, []).get(k)).push(t); } return [...m.entries()].map(([k, v]) => ({ gx: +k.split(',')[0] * 3, gz: +k.split(',')[1] * 3, v })); };
-  const PG = groups(C.tiles), BG = groups(C.boxes);
-  const total = PG.length + BG.length;
-  for (const pg of PG) {
-    const g = tileGeo(pg.v, pg.gx, pg.gz, C, E.grid), m = new THREE.Mesh(g, bm);
-    m.position.set(pg.gx * T, 0, pg.gz * T);
-    m.scale.set(u, 0.1, u);
-    m.castShadow = true; m.receiveShadow = true;
-    m.customDepthMaterial = dm;
-    m.renderOrder = 20;
-    grp.add(m);
-    E.bldMeshes.push(m);
+  for (const key of keys) {
+    const [tx, tz] = key.split(',').map(Number), ch = { tx, tz, poly: null, box: null, flat: null };
+    const tl = tiles.get(key), bx = boxes.get(key), fl = flats.get(key);
+    if (tl) { const r = polyChunk([tl], tx, tz, C, G); if (r) ch.poly = bldMesh(r, bm, dm, tx * T, tz * T, u, false); }
+    if (bx) { const r = boxChunk([bx], C, G); if (r) ch.box = boxMesh(r, xm, xdm); }
+    if (fl) ch.flat = flatMesh(fl, fm, false);
+    const parts = [ch.poly, ch.box, ch.flat].filter(Boolean);
+    if (!parts.length) continue;
+    ch.bb = unionBB(parts.map(m => m.userData.bb)); ch.box3 = box3(ch.bb);
+    E.chunks.set(key, ch);
+    const bx0 = Math.floor(tx / NB), bz0 = Math.floor(tz / NB), bk = bx0 + ',' + bz0;
+    let B = blocks.get(bk);
+    if (!B) { B = { bx: bx0, bz: bz0, chunks: [], far: { poly: null, flat: null } }; blocks.set(bk, B); }
+    B.chunks.push(ch); ch.block = B;
     done++;
-    if (performance.now() - t0 > 30) { onStep && onStep(0.2 + 0.72 * (done / total)); await nextFrame(); t0 = performance.now(); }
+    if (performance.now() - t0 > 30) { onStep && onStep(0.2 + (0.7 * done) / keys.length); await nextFrame(); t0 = performance.now(); }
   }
-  for (const bg of BG) {
-    const g = boxGeo(bg.v, C, E.grid, minA);
-    if (g) {
-      const m = new THREE.Mesh(g, xm);
-      m.castShadow = true; m.receiveShadow = true;
-      m.customDepthMaterial = xdm;
-      m.renderOrder = 20;
-      grp.add(m);
-      E.bldMeshes.push(m);
-    }
-    done++;
-    if (performance.now() - t0 > 30) { onStep && onStep(0.2 + 0.72 * (done / total)); await nextFrame(); t0 = performance.now(); }
+  for (const B of blocks.values()) {
+    const ox = B.bx * NB * T, oz = B.bz * NB * T, tl = [], bxs = [];
+    for (const ch of B.chunks) { const k = ch.tx + ',' + ch.tz; if (tiles.has(k)) tl.push(tiles.get(k)); if (boxes.has(k)) bxs.push(boxes.get(k)); }
+    const fp = farPolys(tl, bxs, ox, oz, C, G);
+    if (fp) B.far.poly = bldMesh(fp, bm, dm, ox, oz, u, true);
+    const ff = farFlat(B.chunks.filter(c => c.flat).map(c => c.flat.userData.src));
+    if (ff) B.far.flat = flatMesh(ff, fm, true);
+    B.bb = unionBB(B.chunks.map(c => c.bb)); B.box3 = box3(B.bb);
+    E.blocks.push(B);
+    if (performance.now() - t0 > 30) { await nextFrame(); t0 = performance.now(); }
   }
   const tp = treePoints(C);
   if (tp.sz.length) {
@@ -477,6 +540,40 @@ async function buildScene(C, zones, onStep) {
   requestRender();
 }
 
+// ---------------- level of detail, every frame ----------------
+const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4();
+function applyLOD() {
+  if (!E.chunks) return;
+  const cam = E.cam, cp = cam.position, fov = (cam.fov * Math.PI) / 180, hPx = E.R.domElement.height || 1, K = E.K;
+  cam.updateMatrixWorld();
+  _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  const sat = E.U.satOn.value > 0.5, drapeMpp = E.ground ? E.ground.texel / 2 : 0;
+  let near = 0, far = 0, maxLv = 0;
+  const hide = m => { if (m) m.visible = false; };
+  for (const B of E.blocks) {
+    const inB = _fr.intersectsBox(B.box3);
+    const farMode = inB && K * mppAt(boxDist(cp.x, cp.y, cp.z, B.bb), fov, hPx) >= LOD.FAR_THR;
+    if (B.far.poly) {
+      const m = B.far.poly, n = farMode ? prefixCount(m.userData.sz, K * mppAt(boxDist(cp.x, cp.y, cp.z, m.userData.bb), fov, hPx)) : 0;
+      m.visible = n > 0;
+      if (n) m.geometry.setDrawRange(0, m.userData.cum[n]);
+    }
+    if (B.far.flat) B.far.flat.visible = farMode;
+    if (farMode) far++;
+    for (const c of B.chunks) {
+      if (!inB || farMode || !_fr.intersectsBox(c.box3)) { hide(c.poly); hide(c.box); hide(c.flat); continue; }
+      near++;
+      const mpp = mppAt(boxDist(cp.x, cp.y, cp.z, c.bb), fov, hPx), thr = K * mpp;
+      if (c.poly) { const ud = c.poly.userData, n = prefixCount(ud.sz, thr); c.poly.visible = n > 0; if (n) c.poly.geometry.setDrawRange(0, ud.cum[n]); }
+      if (c.box) { const n = prefixCount(c.box.userData.sz, thr); c.box.visible = n > 0; c.box.geometry.instanceCount = n; }
+      if (c.flat) { const L = flatLevel(mpp, drapeMpp, sat), cnt = c.flat.userData.lv[L]; c.flat.visible = cnt > 0; if (cnt) c.flat.geometry.setDrawRange(0, cnt); if (L > maxLv) maxLv = L; }
+    }
+  }
+  const Dd = switchDist(drapeMpp, fov, hPx), Dr = switchDist(Math.max(LOD.MINOR_MPP, drapeMpp), fov, hPx), fd = fadeRange(Dd), fq = fadeRange(Dr);
+  E.U.gf.value.set(fd[0], fd[1], fq[0], fq[1]);
+  E.lodStat = { near, far, maxLv };
+}
+
 // ---------------- palette (lens colours) ----------------
 function setPalette(colors, alphas, animate = true) {
   const tgt = new Float32Array(PAL_N * 4);
@@ -499,7 +596,7 @@ function setOutline(kind, i) {
   if (E[key]) { E[key].geometry.dispose(); E[key].material.dispose(); if (E.city) E.city.remove(E[key]); E[key] = null; }
   if (i < 0 || !E.zones || !E.zones[i] || !E.city) { requestRender(); return; }
   const lines = E.zones[i].rings.map(r => ({ p: r, c: 0, closed: true }));
-  E[key] = addMesh(ribbonGeo(lines, 80, 1.5), ribbonMat([kind === 'sel' ? 5 : 3], [kind === 'sel' ? 3 : 2], [kind === 'sel' ? COL.sel : COL.hov], 9), kind === 'sel' ? 13 : 12, false);
+  E[key] = addMesh(ribbonGeo(lines, 80, 1.5), ribbonMat([kind === 'sel' ? 5 : 3], [kind === 'sel' ? 3 : 2], [kind === 'sel' ? COL.sel : COL.hov], 19), kind === 'sel' ? 13 : 12, false);
   requestRender();
 }
 
@@ -529,16 +626,18 @@ function stepFrames(ms, n) {
   for (let k = 0; k < n; k++) {
     E.vt += ms;
     const moved = E.ctl.update(), an = tickAnims(E.vt);
+    if (moved || an) E.lastMove = E.vt;
     if (moved || an || E.dirty) E.dirty = false;
     if (k === n - 1) draw(E.vt);
   }
-  fitShadow(false);
+  scheduleShadow();
   if (E.R.shadowMap.needsUpdate) draw(E.vt);
 }
 function loop(now) {
   E.raf = 0;
   const moved = E.ctl.update();
   const an = tickAnims(now);
+  if (moved || an) E.lastMove = now;
   if (moved || an || E.dirty) {
     E.dirty = false;
     draw(now);
@@ -558,19 +657,29 @@ function draw(now) {
   E.scene.fog.near = fn; E.scene.fog.far = ff;
   E.U.fogN.value = fn; E.U.fogF.value = ff;
   E.U.tk.value = lerp(0.3, 0.55, clamp((d - 700) / 7000, 0, 1));
+  applyLOD();
   E.R.render(E.scene, cam);
   placeLabels();
   if (E.lastDraw && !E.manual) {
     const dt = now - E.lastDraw;
     if (dt < 200) {
       E.frameT.push(dt);
-      if (E.frameT.length > 40) E.frameT.shift();
-      if (E.frameT.length === 40 && mean(E.frameT) > 38 && E.dpr > 1) { E.dpr = Math.max(1, E.dpr - 0.25); E.R.setPixelRatio(E.dpr); resize(); E.frameT.length = 0; }
+      if (E.frameT.length > 20) E.frameT.shift();
+      if (E.frameT.length === 20 && pct(E.frameT, 0.5) > 28) { stepDownTier(); E.frameT.length = 0; }
     }
   }
   E.lastDraw = now;
 }
-function onIdle() { fitShadow(false); }
+function onIdle() { scheduleShadow(); }
+// refit the static shadow map once the view has rested for 250 ms
+function scheduleShadow() {
+  if (!E.R.shadowMap.enabled) return;
+  const wait = 250 - (clock() - E.lastMove);
+  if (wait <= 0) { fitShadow(false); return; }
+  if (E.manual) return;
+  clearTimeout(E.shT);
+  E.shT = setTimeout(scheduleShadow, wait + 5);
+}
 // keep the orbit target on the ground and the camera above it
 function followTerrain() {
   if (!E.C) return;
@@ -587,7 +696,9 @@ function followTerrain() {
 function fitShadow(force) {
   if (!E.sun || !E.C) return;
   const t = E.ctl.target, d = E.cam.position.distanceTo(t), R = clamp(d * 0.9, 450, 30000);
-  if (!force && E.sf && Math.abs(R - E.sf.R) / R < 0.22 && Math.hypot(t.x - E.sf.x, t.z - E.sf.z) < R * 0.22) return;
+  if (!E.R.shadowMap.enabled) return;
+  if (!force && E.sf && Math.abs(R - E.sf.R) / R < 0.25 && Math.hypot(t.x - E.sf.x, t.z - E.sf.z) < R * 0.25) return;
+  E.stat.shadow++;
   E.sf = { R, x: t.x, z: t.z };
   const s = E.sun, c = s.shadow.camera, L0 = 12000;
   s.target.position.set(t.x, t.y, t.z);
@@ -642,6 +753,19 @@ function homeView(ms = 1400) {
   const rot = Math.abs(Math.cos(a)) < 0.7 ? [z1 - z0, x1 - x0] : [x1 - x0, z1 - z0];
   const d = clamp(fitDist(rot[0], rot[1], p), 1200, 60000), sh = viewShift(d, p, a);
   flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a }, ms);
+}
+// centre of the built-up core: district centroids weighted by their number of buildings
+function coreCenter() {
+  let sx = 0, sz = 0, sw = 0;
+  (E.zones || []).forEach(d => { const w = (d.m && d.m.nb) || 1; sx += d.cen[0] * w; sz += d.cen[1] * w; sw += w; });
+  return sw ? [sx / sw, sz / sw] : [0, 0];
+}
+function startView(ms = 1400) {
+  if (!E.C) return;
+  const [x0, z0, x1, z1] = E.C.region.length ? ringsBBox(E.C.region.map(p => p[0])) : E.C.bbox;
+  const c = coreCenter(), p = 0.95, a = E.C.meta.az != null ? E.C.meta.az : -0.32;
+  const d = clamp(0.45 * Math.max(x1 - x0, z1 - z0), 1200, 60000), sh = viewShift(d, p, a);
+  flyTo({ x: c[0] + sh.x, z: c[1] + sh.z, d, p, a }, ms);
 }
 function flyDistrict(i, ms = 1200) {
   if (!E.zones || !E.zones[i]) return;
@@ -779,7 +903,7 @@ function apply3D() {
   E.U.satOn.value = sat ? 1 : 0;
   E.U.satCh.value = k === 'green' ? 1 : 0;
   if (sat) setRamp(satRampFn(k));
-  E.greenMeshes.forEach(m => { m.visible = !sat; });
+  E.U.greenOn.value = sat ? 0 : 1;
   if (E.treePts) E.treePts.visible = !sat;
   E.U.dim.value = S.sel >= 0 ? 1 : 0;
   E.U.stopOn.value = k === 'transit' ? 1 : 0;

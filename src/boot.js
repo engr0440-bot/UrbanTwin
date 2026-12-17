@@ -73,7 +73,7 @@ async function rebuildCity(zonesOnly, seq, first) {
     await buildScene(C, ds, f => { if (seq == null || seq === LOADSEQ) progress(msg, 0.5 + 0.5 * f); });
     if (seq != null && seq !== LOADSEQ) return;
     apply3D();
-    homeView(first ? 1 : 1100);
+    (isPhone() ? startView : homeView)(first ? 1 : 1100);
     riseIn(first ? 2600 : 1800);
   } else draw2D();
   hideLoading();
@@ -282,15 +282,24 @@ async function boot(hot) {
 }
 
 // ---------------- test hooks (used by test/e2e) ----------------
-// centre of the built-up core: district centroids weighted by their number of buildings
-function coreCenter() {
-  let sx = 0, sz = 0, sw = 0;
-  (E.zones || []).forEach(d => { const w = (d.m && d.m.nb) || 1; sx += d.cen[0] * w; sz += d.cen[1] * w; sw += w; });
-  return sw ? [sx / sw, sz / sw] : [0, 0];
-}
 function testHooks() {
   return {
     ready: () => E.ready === S.city,
+    camState: () => camState(),
+    maxFlatLevel: () => E.lodStat.maxLv,
+    // move the view by screen pixels, as a drag would
+    panBy(dx, dy) {
+      const s = camState(), mpp = (2 * s.d * Math.tan((E.cam.fov * Math.PI) / 360)) / E.H, ca = Math.cos(s.a), sa = Math.sin(s.a);
+      setCam({ ...s, x: s.x - (dx * ca - dy * sa) * mpp, z: s.z - (-dx * sa - dy * ca) * mpp });
+      requestRender();
+    },
+    // GeoJSON with two 3×3 km zones side by side around the centre of the built-up core
+    testZonesFile() {
+      const c = coreCenter(), m = E.C.meta, ll = (x, z) => [m.lon + x / m.kx, m.lat - z / m.kz];
+      const sq = (x0, z0, x1, z1) => [[ll(x0, z0), ll(x1, z0), ll(x1, z1), ll(x0, z1), ll(x0, z0)]];
+      const f = (name, x0, x1) => ({ type: 'Feature', properties: { name }, geometry: { type: 'Polygon', coordinates: sq(x0, c[1] - 1500, x1, c[1] + 1500) } });
+      return new File([JSON.stringify({ type: 'FeatureCollection', features: [f('Запад', c[0] - 3000, c[0]), f('Восток', c[0], c[0] + 3000)] })], 'zones.geojson', { type: 'application/geo+json' });
+    },
     view(name) {
       if (!E.ok) return;
       if (name === 'home' || (name === 'start' && typeof startView !== 'function')) homeView(1);

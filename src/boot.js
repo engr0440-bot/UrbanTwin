@@ -174,6 +174,10 @@ function act(a, el, ev) {
     case 'searchclose': closeSearch(); break;
     case 'spick': pickResult(SR.res[+v]); break;
     case 'show': if (typeof startShow === 'function') startShow(); break;
+    case 'shownext': showNext(); break;
+    case 'showprev': showPrev(); break;
+    case 'showpause': showPause(); break;
+    case 'showstop': stopShow(); break;
     case 'home': if (E.ok) { S.sel >= 0 ? flyDistrict(S.sel) : homeView(); } break;
     case 'orbit': if (E.ok) { const on = orbit(!E.ctl.autoRotate); el.setAttribute('aria-pressed', String(on)); if (on) toast(L('Облёт города. Коснитесь карты, чтобы остановить.', 'Flying around the city. Touch the map to stop.'), 2600); } break;
     case 'lensd': { const [, k2, i2] = a.split(':'); setLens(k2); selectD(+i2); break; }
@@ -309,6 +313,8 @@ function testHooks() {
   return {
     ready: () => E.ready === S.city && (!E.ok || E.built),
     search: q => query(searchIndex(), q),
+    startShow: () => startShow(),
+    showState: () => ({ on: SH.on, n: SH.n, paused: SH.paused }),
     camInBox(bb, m) { const t = E.ctl.target; return t.x >= bb[0] - m && t.x <= bb[2] + m && t.z >= bb[1] - m && t.z <= bb[3] + m; },
     camState: () => camState(),
     hT: (x, z) => hT(x, z),

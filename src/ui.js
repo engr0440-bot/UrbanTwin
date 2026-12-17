@@ -33,6 +33,14 @@ function panelOffset() { return OFF; }
 // screen margins the map keeps clear of: header on top; on phones the layer dock and the sheet below
 function updOff() {
   const root = document.documentElement.style, dock = $('#lens').offsetHeight || 60;
+  if (document.body.classList.contains('show-on')) {
+    // presentation: only the caption card covers the map (bottom on phones, bottom-left on laptops)
+    const c = $('#show .shc'), r = c ? c.getBoundingClientRect() : null;
+    OFF = { l: 0, r: 0, t: 0, b: 0 };
+    if (r && isPhone()) OFF.b = innerHeight - r.top + 12; else if (r) OFF.l = r.right + 16;
+    root.setProperty('--sheet', '0px');
+    return;
+  }
   root.setProperty('--dock', dock + 'px');
   if (isPhone()) {
     const top = ($('#top').offsetHeight || 56) + 6;
@@ -76,7 +84,8 @@ function renderTop() {
   document.documentElement.lang = S.lang;
 }
 function renderCityMenu() {
-  $('#cityMenu').innerHTML = CITIES.map(c => `<button type="button" role="option" aria-selected="${c.id === S.city}" data-act="city:${c.id}">${esc(cn(c))}</button>`).join('');
+  $('#cityMenu').innerHTML = CITIES.map(c => `<button type="button" role="option" aria-selected="${c.id === S.city}" data-act="city:${c.id}">${esc(cn(c))}</button>`).join('')
+    + (isPhone() && typeof startShow === 'function' ? `<button type="button" class="mshow" data-act="show">${L('Режим показа', 'Presentation mode')}</button>` : '');
 }
 function toggleCityMenu(on) {
   const m = $('#cityMenu'), open = on == null ? m.hidden : on;

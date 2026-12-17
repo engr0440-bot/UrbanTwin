@@ -1,7 +1,7 @@
 // ============ chunk geometry: buildings and flat layers, built per 1.5 km chunk ============
 const earcut = THREE.earcut;
 // triangulate polygons, split large triangles and lift them onto the terrain
-function drapeGeo(polys, maxEdge = 70, lift = 0.4) {
+function drapeTris(polys, maxEdge = 70) {
   const P = [], I = [];
   const mids = new Map();
   const add = (x, z) => { P.push(x, z); return P.length / 2 - 1; };
@@ -22,6 +22,10 @@ function drapeGeo(polys, maxEdge = 70, lift = 0.4) {
     mids.clear();
     for (let i = 0; i < tri.length; i += 3) split(v0 + tri[i], v0 + tri[i + 1], v0 + tri[i + 2], 0);
   }
+  return { P, I };
+}
+function drapeGeo(polys, maxEdge = 70, lift = 0.4) {
+  const { P, I } = drapeTris(polys, maxEdge);
   const n = P.length / 2, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const x = P[2 * i], z = P[2 * i + 1]; pos[3 * i] = x; pos[3 * i + 1] = hT(x, z) + lift; pos[3 * i + 2] = z; }
   const g = new THREE.BufferGeometry();
@@ -335,4 +339,121 @@ function farPolys(tiles, boxes, ox, oz, C, G, thr = LOD.FAR_THR) {
   if (!recs.length) return null;
   recs.sort((p, q) => q.s - p.s);
   return polyGeo(recs, u, G);
+}
+
+// ---------------- flat layers by chunk ----------------
+// 18 classes share one material: 0 grass, 1 park, 2 wood, 3 water (drapes); 4–8 rivers by width; 9–15 roads c 0…6; 16 rail, 17 tram.
+// lv: 0 main lines, 1 minor roads, 2 water, 3 greenery. pr: depth priority (higher wins where layers overlap).
+const RIVER_W = [4, 10, 24, 50, 90], RIVER_PX = [1.1, 1.5, 2.1, 2.6, 3], ROAD_W = [24, 18, 14, 11, 8, 5, 6], ROAD_PX = [2.4, 2.1, 1.8, 1.5, 1.0, 0.65, 0.8];
+const riverCls = w => (w < 6 ? 0 : w < 15 ? 1 : w < 35 ? 2 : w < 70 ? 3 : 4);
+function flatLv(cls) { return cls <= 2 ? 3 : cls === 3 ? 2 : cls >= 9 && cls <= 15 && cls - 9 > 3 ? 1 : 0; }
+let FLAT = null;
+// built on first use: colours come from COL, defined later in the bundle
+function flatTable() {
+  if (FLAT) return FLAT;
+  FLAT = [
+    { k: 'grass', col: COL.grass, w: 0, px: 0, pr: 1 }, { k: 'park', col: COL.park, w: 0, px: 0, pr: 2 }, { k: 'wood', col: COL.wood, w: 0, px: 0, pr: 3 },
+    { k: 'water', col: COL.water, w: 0, px: 0, pr: 4 },
+    ...RIVER_W.map((w, i) => ({ k: 'river', col: COL.river, w, px: RIVER_PX[i], pr: 5 })),
+    ...ROAD_W.map((w, c) => ({ k: 'road', col: c === 6 ? '#FAFAF7' : COL.road, w, px: ROAD_PX[c], pr: 12 - c })),
+    { k: 'rail', col: COL.rail, w: 3.2, px: 1.1, pr: 13 }, { k: 'tram', col: '#C2C6C8', w: 2.2, px: 0.9, pr: 13 }
+  ].map((f, i) => ({ ...f, lv: flatLv(i) }));
+  return FLAT;
+}
+// cut lines into pieces of at most maxSeg metres and polygons into triangles of at most 70 m, and file each piece
+// or triangle under the chunk that holds its centre; then build one geometry per chunk ordered by level
+function flatChunks(C, maxSeg = 60) {
+  const T = C.meta.tile, bins = new Map();
+  const bin = (x, z) => { const k = Math.floor(x / T) + ',' + Math.floor(z / T); let b = bins.get(k); if (!b) { b = { pc: [[], []], tri: [[], []], v: [], map: null, set: -1 }; bins.set(k, b); } return b; };
+  const lines = [];
+  C.rivers.forEach(r => lines.push([r.p, 4 + riverCls(r.w)]));
+  C.roads.forEach(r => lines.push([r.p, 9 + r.c]));
+  C.rails.forEach(r => lines.push([r.p, 16 + (r.c ? 1 : 0)]));
+  for (const [p, cls] of lines) {
+    const n = p.length / 2, lv = flatLv(cls);
+    for (let i = 0; i + 1 < n; i++) {
+      const ax0 = p[2 * i], az0 = p[2 * i + 1], bx0 = p[2 * i + 2], bz0 = p[2 * i + 3], len = Math.hypot(bx0 - ax0, bz0 - az0) || 1, k = Math.max(1, Math.ceil(len / maxSeg));
+      for (let q = 0; q < k; q++) {
+        const t0 = q / k, t1 = (q + 1) / k, ax = ax0 + (bx0 - ax0) * t0, az = az0 + (bz0 - az0) * t0, bx = ax0 + (bx0 - ax0) * t1, bz = az0 + (bz0 - az0) * t1;
+        bin((ax + bx) / 2, (az + bz) / 2).pc[lv].push(ax, az, bx, bz, (q === 0 ? 1 : 0) | (q === k - 1 ? 2 : 0), cls);
+      }
+    }
+  }
+  const sets = [[C.water, 3, 90, 0.5], [C.green.grass || [], 0, 70, 0.4], [C.green.park || [], 1, 70, 0.4], [C.green.wood || [], 2, 70, 0.4]];
+  sets.forEach(([polys, cls, maxEdge, lift], si) => {
+    if (!polys.length) return;
+    const { P, I } = drapeTris(polys, maxEdge), lv = cls === 3 ? 0 : 1;
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t], b = I[t + 1], c = I[t + 2], b0 = bin((P[2 * a] + P[2 * b] + P[2 * c]) / 3, (P[2 * a + 1] + P[2 * b + 1] + P[2 * c + 1]) / 3);
+      if (b0.set !== si) { b0.set = si; b0.map = new Map(); }
+      const loc = g => { let l = b0.map.get(g); if (l == null) { l = b0.v.length / 4; b0.map.set(g, l); b0.v.push(P[2 * g], P[2 * g + 1], lift, cls); } return l; };
+      b0.tri[lv].push(loc(a), loc(b), loc(c));
+    }
+  });
+  const out = new Map();
+  for (const [key, b] of bins) out.set(key, flatGeo(b));
+  return out;
+}
+function flatGeo(b) {
+  const np = b.pc[0].length / 6 + b.pc[1].length / 6, nd = b.v.length / 4, nv = np * 4 + nd, ni = np * 6 + b.tri[0].length + b.tri[1].length;
+  const pos = new Float32Array(nv * 3), ex = new Int8Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const bb = new Float32Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]), lv = new Uint32Array(4);
+  const grow = (x, y, z) => { if (x < bb[0]) bb[0] = x; if (x > bb[3]) bb[3] = x; if (y < bb[1]) bb[1] = y; if (y > bb[4]) bb[4] = y; if (z < bb[2]) bb[2] = z; if (z > bb[5]) bb[5] = z; };
+  let v = 0, ii = 0;
+  for (let L = 0; L < 2; L++) {
+    const pc = b.pc[L];
+    for (let j = 0; j < pc.length; j += 6) {
+      const ax = pc[j], az = pc[j + 1], bx = pc[j + 2], bz = pc[j + 3], caps = pc[j + 4], cls = pc[j + 5];
+      const len = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / len, dz = (bz - az) / len, nx = -dz, nz = dx, capA = caps & 1, capB = (caps >> 1) & 1;
+      const ha = hT(ax, az) + 0.6, hb = hT(bx, bz) + 0.6, o = v * 3;
+      pos[o] = ax; pos[o + 1] = ha; pos[o + 2] = az; pos[o + 3] = ax; pos[o + 4] = ha; pos[o + 5] = az;
+      pos[o + 6] = bx; pos[o + 7] = hb; pos[o + 8] = bz; pos[o + 9] = bx; pos[o + 10] = hb; pos[o + 11] = bz;
+      grow(ax, ha, az); grow(bx, hb, bz);
+      const off = [-dx * capA + nx, -dz * capA + nz, -dx * capA - nx, -dz * capA - nz, dx * capB + nx, dz * capB + nz, dx * capB - nx, dz * capB - nz];
+      for (let e = 0; e < 4; e++) { const w = (v + e) * 4; ex[w] = Math.round(off[2 * e] * 64); ex[w + 1] = Math.round(off[2 * e + 1] * 64); ex[w + 2] = cls; ex[w + 3] = 0; }
+      idx[ii++] = v; idx[ii++] = v + 2; idx[ii++] = v + 1; idx[ii++] = v + 1; idx[ii++] = v + 2; idx[ii++] = v + 3;
+      v += 4;
+    }
+    lv[L] = ii;
+  }
+  const d0 = v;
+  for (let k = 0; k < nd; k++) {
+    const x = b.v[4 * k], z = b.v[4 * k + 1], y = hT(x, z) + b.v[4 * k + 2], o = (d0 + k) * 3;
+    pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; ex[(d0 + k) * 4 + 2] = b.v[4 * k + 3];
+    grow(x, y, z);
+  }
+  for (let L = 0; L < 2; L++) { const tr = b.tri[L]; for (let j = 0; j < tr.length; j++) idx[ii++] = d0 + tr[j]; lv[2 + L] = ii; }
+  // ribbons widen on screen far away: pad the box so the chunk is not culled while its lines still reach into view
+  bb[0] -= 60; bb[2] -= 60; bb[3] += 60; bb[5] += 60;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('ex', new THREE.BufferAttribute(ex, 4));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3((bb[0] + bb[3]) / 2, (bb[1] + bb[4]) / 2, (bb[2] + bb[5]) / 2), Math.hypot(bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2]) / 2);
+  return { geo: g, lv, bb, nv0: lv[0] / 6 * 4 };
+}
+// level 0 of several chunks in one geometry (a far block's main roads, rivers and rails)
+function farFlat(list) {
+  let nv = 0, n = 0;
+  for (const c of list) { nv += c.lv[0] / 6 * 4; n += c.lv[0]; }
+  if (!n) return null;
+  const pos = new Float32Array(nv * 3), ex = new Int8Array(nv * 4), idx = nv > 65535 ? new Uint32Array(n) : new Uint16Array(n);
+  const bb = new Float32Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+  let v = 0, ii = 0;
+  for (const c of list) {
+    const k = c.lv[0] / 6 * 4;
+    if (!k) continue;
+    pos.set(c.geo.attributes.position.array.subarray(0, k * 3), v * 3);
+    ex.set(c.geo.attributes.ex.array.subarray(0, k * 4), v * 4);
+    const src = c.geo.index.array;
+    for (let j = 0; j < c.lv[0]; j++) idx[ii++] = src[j] + v;
+    for (let q = 0; q < 3; q++) { bb[q] = Math.min(bb[q], c.bb[q]); bb[q + 3] = Math.max(bb[q + 3], c.bb[q + 3]); }
+    v += k;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('ex', new THREE.BufferAttribute(ex, 4));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3((bb[0] + bb[3]) / 2, (bb[1] + bb[4]) / 2, (bb[2] + bb[5]) / 2), Math.hypot(bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2]) / 2);
+  return { geo: g, n, bb };
 }

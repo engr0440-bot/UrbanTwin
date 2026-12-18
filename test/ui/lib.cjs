@@ -82,6 +82,8 @@ async function open(o = {}) {
     window.claude = { use: async name => (name in caps ? caps[name] : null) };
     if (cfg.hot) window.claude.hot = { data: cfg.hot, ready(cb) { setTimeout(() => cb(cfg.hot), 0); }, snapshot() {} };
   }, { prefs, intro: o.intro, claude: o.claude, webSearch: o.webSearch, tts: o.tts, ui: o.ui, hot: o.hot, sampleReply: o.sampleReply, sampleError: o.sampleError, ttsMs: o.ttsMs });
+  // o.init: a script run before the page's own, e.g. to take a browser feature away
+  if (o.init) await ctx.addInitScript(o.init);
   await page.goto(BASE + (o.hash || ''), { waitUntil: 'load' });
   const calls = () => page.evaluate(() => window.__calls);
   return { page, ctx, errors, requests, calls };

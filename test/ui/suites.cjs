@@ -436,6 +436,20 @@ test('intro: about 2-3 s', async open => {
   eq(r.end, total, 'the intro lasts as long as its lines');
   assert(/^cubic-bezier\(/.test(r.easing), 'a custom progress curve: ' + r.easing);
 });
+test('intro: without a drawing worker the page draws the same lines, then cleans up', async open => {
+  // a browser that cannot hand a canvas to a worker (older Safari): the same renderer runs on the page
+  const { page, errors } = await open({ intro: true, init: () => { delete HTMLCanvasElement.prototype.transferControlToOffscreen; } });
+  const r = await linesInfo(page);
+  eq(r.worker, false, 'the page draws the lines');
+  assert(r.lines.length >= 12 && r.lines.every(l => l.turn >= 20), 'curved lines: ' + r.lines.map(l => l.turn.toFixed(0)).join(' '));
+  await page.evaluate(() => { document.querySelector('#intro .ilogo').style.visibility = 'hidden'; });
+  const f = await freeze(page, r.T0 + r.DUR * 0.35), px = await pixels(page, f.heads);
+  const miss = f.heads.filter((h, i) => h[0] > 2 && h[1] > 2 && h[0] < r.W - 2 && h[1] < r.H - 2 && !px.hits[i]);
+  eq(miss.length, 0, 'heads not drawn mid-way: ' + JSON.stringify(miss));
+  await ready(page);
+  await page.waitForFunction(() => UT.introState() === 'done' && !document.getElementById('intro') && !window.__utIntro.alive, null, { timeout: 8000 });
+  eq(errors, [], 'no errors');
+});
 test('intro: lines are drawn off the main thread and keep moving while it is busy', async open => {
   const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
   const r = await linesInfo(page);
@@ -1015,4 +1029,25 @@ test('rank: a district card highlights as one piece on hover', async open => {
   });
   eq(s.row, s.sunken, 'hovered card');
   eq([s.name, s.idx], ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'], 'cells inside the card stay clear');
+});
+test('ds: row numbers keep 4.5:1 contrast on the chosen and the hovered row', async open => {
+  const contrast = page => page.evaluate(() => {
+    const lin = v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => lin(+v / 255)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const cr = (a, b) => { const x = lum(a), y = lum(b); return +((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2); };
+    // the row number: its own cell on laptops, the line before the name in the card list
+    const num = tr => { const rn = tr.querySelector('td.rn'), card = getComputedStyle(rn).display === 'none', el = card ? tr.querySelector('td.nm') : rn;
+      const bg = [el, tr].map(e => getComputedStyle(e).backgroundColor).find(c => !/rgba\(0, 0, 0, 0\)/.test(c)) || 'rgb(255, 255, 255)';
+      return cr(getComputedStyle(el, card ? '::before' : null).color, bg); };
+    return { cur: num(document.querySelector('.rank tr.cur')), hov: num(document.querySelector('.rank tbody tr:hover')) };
+  });
+  for (const vp of [{ width: 1440, height: 900 }, { width: 900, height: 800 }]) {
+    const env = await open({ viewport: vp }); await ready(env.page);
+    await env.page.evaluate(() => UT.selectD(4));
+    await env.page.click('[data-act="tab:rank"]'); await calm(env.page);
+    await env.page.hover('.rank tbody tr:not(.cur) td.nm'); await calm(env.page);
+    const c = await contrast(env.page);
+    await env.ctx.close();
+    assert(c.cur >= 4.5 && c.hov >= 4.5, `row number contrast at ${vp.width}: ${JSON.stringify(c)}`);
+  }
 });

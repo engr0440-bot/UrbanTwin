@@ -301,6 +301,8 @@ section>p{margin:6px 0}
 /* the district open on the map */
 .rank tr.cur td{background-color:var(--accs)}
 .rank tr.cur td.nm{font-weight:650;color:var(--acc2)}
+/* on a tinted row the row number darkens a step, so it keeps 4.5:1 */
+.rank tr[data-act]:hover td.rn,.rank tr.cur td.rn{color:var(--ink2)}
 @media (min-width:760px){
   #panel{transition:width .38s var(--out)}
   #lens{transition:left .38s var(--out)}
@@ -510,6 +512,7 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   .rank tbody tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 calc(-1 * var(--bleed));padding:10px var(--bleed);background:linear-gradient(var(--rule),var(--rule)) var(--bleed) 100%/calc(100% - 2 * var(--bleed)) 1px no-repeat;transition:background-color var(--fast)}
   .rank tbody tr[data-act]:hover{background-color:var(--sunken)}
   .rank tr[data-act]:hover td{background-color:transparent}
+  .rank tbody tr[data-act]:hover td.nm::before{color:var(--ink2)}
   .rank td{padding:0;border-radius:0}
   .rank td.rn{display:none}
   .rank td.nm{grid-column:1/5;align-self:center;min-width:0;font-size:var(--fs5)}

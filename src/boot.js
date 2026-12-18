@@ -2,7 +2,7 @@
 const PKEY = 'urbantwin2.prefs';
 let CURC = null, LOADSEQ = 0;
 function saveState() {
-  try { localStorage.setItem(PKEY, JSON.stringify({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, w: S.w })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem(PKEY, JSON.stringify({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, w: S.w, narr: SH.narr })); } catch (e) { /* storage unavailable */ }
 }
 function loadState() {
   try {
@@ -13,13 +13,17 @@ function loadState() {
       if (CITIES.some(c => c.id === p.city)) S.city = p.city;
       if (LENS.some(l => l.k === p.lens)) S.lens = p.lens;
       if (p.w && MK.every(k => typeof p.w[k] === 'number')) S.w = p.w;
+      SH.narr = p.narr === true;
     }
   } catch (e) { /* ignore */ }
 }
 
 function progress(txt, f) {
+  LASTP = [txt, f];
+  const intro = introState() === 'on';
+  if (intro) { const t = $('#itxt'); if (t) { t.textContent = txt; $('#intro').style.setProperty('--p', Math.round(clamp(f, 0, 1) * 100) + '%'); } }
   if (!$('#welcome').hidden) { const w = $('#wload'); if (w) { w.textContent = txt; w.style.setProperty('--p', Math.round(f * 100) + '%'); } }
-  else setLoading(txt, f);
+  else if (!intro) setLoading(txt, f);
 }
 async function switchCity(id, first = false) {
   const seq = ++LOADSEQ, cfg = cityById(id);
@@ -37,6 +41,7 @@ async function switchCity(id, first = false) {
   } catch (e) {
     if (seq !== LOADSEQ) return;
     progress(L('Не удалось загрузить карту города. Обновите страницу.', 'Could not load the city map. Reload the page.'), 1);
+    introEnd(true);
     return;
   }
   if (seq !== LOADSEQ) return;
@@ -81,12 +86,15 @@ async function rebuildCity(zonesOnly, seq, first) {
     if (seq != null && seq !== LOADSEQ) return;
     apply3D();
     (isPhone() ? startView : homeView)(first ? 1 : 1100);
-    riseIn(first ? 2600 : 1800);
+    // buildings rise once the intro steps aside
+    if (introState() === 'on') INTRORISE = first ? 2600 : 1800; else riseIn(first ? 2600 : 1800);
   } else draw2D();
   hideLoading();
   const w = $('#wload'); if (w) { w.textContent = L('Карта готова', 'The map is ready'); w.style.setProperty('--p', '100%'); }
   updOff();
   E.ready = S.city;
+  syncHash();
+  introTry();
 }
 
 // city-wide summer surface temperature statistics inside the city (for the heat colour scale)
@@ -159,6 +167,9 @@ function act(a, el, ev) {
     case 'lens': setLens(v); break;
     case 'tab': S.tab = v; renderPanel(); $('#pbody').scrollTop = 0; if (isPhone() && S.sheet === 'peek') setSheet('half'); saveState(); break;
     case 'pick': selectD(+v); break;
+    case 'rsort': rankSort(v); break;
+    case 'airnow': airNow(); break;
+    case 'share': toggleCityMenu(false); shareLink(); break;
     case 'unsel': unselect(); break;
     case 'role': chooseRole(v); break;
     case 'chat': toggleChat(); break;
@@ -169,7 +180,7 @@ function act(a, el, ev) {
     case 'zout': if (E.ok) zoomBy(1.6); break;
     case 'tilt': if (E.ok) tiltToggle(); break;
     case 'north': if (E.ok) flyTo({ ...camState(), a: 0 }, 600); break;
-    case 'panel': document.body.classList.toggle('panel-min'); renderTop(); updOff(); if (E.ok) requestRender(); else if (CURC) draw2D(); break;
+    case 'panel': CHATFOLD = false; document.body.classList.toggle('panel-min'); renderTop(); updOff(); if (E.ok) requestRender(); else if (CURC) draw2D(); break;
     case 'search': if (typeof openSearch === 'function') openSearch(); break;
     case 'searchclose': closeSearch(); break;
     case 'spick': pickResult(SR.res[+v]); break;
@@ -178,6 +189,7 @@ function act(a, el, ev) {
     case 'showprev': showPrev(); break;
     case 'showpause': showPause(); break;
     case 'showstop': stopShow(); break;
+    case 'shownarr': showNarr(); break;
     case 'home': if (E.ok) { S.sel >= 0 ? flyDistrict(S.sel) : homeView(); } break;
     case 'orbit': if (E.ok) { const on = orbit(!E.ctl.autoRotate); el.setAttribute('aria-pressed', String(on)); if (on) toast(L('Облёт города. Коснитесь карты, чтобы остановить.', 'Flying around the city. Touch the map to stop.'), 2600); } break;
     case 'lensd': { const [, k2, i2] = a.split(':'); setLens(k2); selectD(+i2); break; }
@@ -199,7 +211,7 @@ function chooseRole(k) {
     S.role = k;
     if (r) { S.lens = r.lens; S.tab = r.tab; }
   } else S.role = S.role || 'skip';
-  saveState();
+  saveState(); syncHash();
   renderLens(); renderPanel(); apply3D(); updOff();
   if (!$('#loading').hidden && CITY && E.city) hideLoading();
   else if (!CITY) setLoading($('#wload') ? $('#wload').textContent : L('Загружаю карту…', 'Loading the map…'), 0.3);
@@ -226,6 +238,7 @@ function bindEvents() {
     else if (t.id === 'cmpSel') { S.cmp = +t.value; renderPanel(); }
     else if (t.id === 'file') { handleFile(t.files && t.files[0]); t.value = ''; }
   });
+  window.addEventListener('hashchange', onHashChange);
   document.addEventListener('submit', e => { if (e.target.id === 'askF') { e.preventDefault(); const q = $('#q'); askAI(q.value); q.value = ''; } });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
@@ -234,12 +247,19 @@ function bindEvents() {
       else if (S.sel >= 0) unselect();
     } else if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-act]')) act(e.target.dataset.act, e.target, e);
   });
+  // scatter dots: tooltip with both values
+  const scatHit = e => (e.target.closest ? e.target.closest('.scat .hit') : null);
+  document.addEventListener('pointerover', e => { const t = scatHit(e); if (!t || !CITY) return; const d = CITY.ds[+t.dataset.i]; if (d) tipShow(`<b>${esc(dl(d))}</b>${esc(fmv(S.cor.x, d[S.cor.x]))} · ${esc(fmv(S.cor.y, d[S.cor.y]))}`, e.clientX, e.clientY); });
+  document.addEventListener('pointermove', e => { if (scatHit(e)) moveTip(e.clientX, e.clientY); });
+  document.addEventListener('pointerout', e => { if (scatHit(e)) tipHide(); });
   // drag & drop a file anywhere
   document.addEventListener('dragover', e => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.add('over'); });
   document.addEventListener('dragleave', e => { if (!e.relatedTarget) { const d = $('#drop'); if (d) d.classList.remove('over'); } });
   document.addEventListener('drop', e => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.remove('over'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && CURC) { S.tab = 'data'; handleFile(f); } });
   // bottom sheet drag (phones)
   const p = $('#panel');
+  // the card changes width for the ranking: keep the map margins in step once it settles
+  p.addEventListener('transitionend', e => { if (e.target === p && e.propertyName === 'width') { updOff(); if (E.ok) requestRender(); } });
   let drag = null;
   p.addEventListener('pointerdown', e => {
     if (!isPhone() || !e.target.closest('.grip, .tabs')) return;
@@ -276,13 +296,22 @@ function bindEvents() {
 }
 
 async function initCaps() {
-  if (!window.claude || typeof window.claude.use !== 'function') return;
+  if (!inClaude()) return;
   try { DL = await window.claude.use('downloads'); } catch (e) { DL = null; }
+  try { UI = await window.claude.use('ui'); } catch (e) { UI = null; }
+  try { TTS = await window.claude.use('tts'); } catch (e) { TTS = null; }
+  if (TTS && typeof TTS.onState === 'function') { try { TTS.onState(onTtsState); } catch (e) { /* icon stays still */ } }
+  if (TTS && SH.on) renderShow();
+  if (UI && typeof UI.share === 'function') { try { UISH = await UI.share({ at: $('#bShare'), change(st) { UIST = st; } }); } catch (e) { UISH = null; } }
   try { SAMPLE = await window.claude.use('sample'); } catch (e) { SAMPLE = null; }
   if (SAMPLE && S.chatOpen) renderChatPanel();
+  try { AIRWS = !!(SAMPLE && typeof SAMPLE.limits === 'function' && (await SAMPLE.limits()).webSearch); } catch (e) { AIRWS = false; }
+  if (AIRWS && CITY && S.tab === 'city' && S.sel < 0) renderPanel();
 }
 
 async function boot(hot) {
+  // a hot reload keeps the page as it was: no intro
+  if (hot) introKill();
   loadState();
   if (hot && typeof hot === 'object') {
     ['lang', 'role', 'lens', 'tab', 'sheet'].forEach(k => { if (hot[k] != null) S[k] = hot[k]; });
@@ -290,6 +319,9 @@ async function boot(hot) {
     if (hot.w) S.w = hot.w;
     if (hot.cor) S.cor = hot.cor;
   }
+  // a shared link (#city-district-layer) opens that view; a hot reload keeps its own state
+  const H = hot ? null : parseHash(location.hash);
+  if (H) { S.city = H.city; S.lens = H.lens; }
   if (isPhone() && !hot) S.sheet = 'peek';
   // short landscape screens keep the side panel folded so the map has room
   if (!isPhone() && innerHeight < 500) document.body.classList.add('panel-min');
@@ -298,13 +330,19 @@ async function boot(hot) {
   setSheet(S.sheet);
   bindEvents();
   initCaps();
-  loadLive(() => { if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });
+  // weather and air from Open-Meteo: on the website only, Claude does not let the page reach other sites
+  if (!inClaude()) loadLive(() => { if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });
   if (window.claude && window.claude.hot) window.claude.hot.snapshot(() => ({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, tab: S.tab, sheet: S.sheet, sel: S.sel, w: S.w, cor: S.cor }));
-  const firstVisit = !S.role && !(hot && hot.role);
-  if (firstVisit) showWelcome();
+  const firstVisit = !S.role && !(hot && hot.role) && !H;
+  if (firstVisit) { showWelcome(); introTry(); }
+  // never hold the page behind the intro for long: the loading card shows the rest
+  if (introState() === 'on') setTimeout(() => introEnd(true), 12000);
   await switchCity(S.city, true);
   if (hot && hot.sel >= 0 && CITY && CITY.ds[hot.sel]) selectD(hot.sel, true);
-  window.setCam = setCam; window.fitShadow = fitShadow; window.UT = { S, E, step: (ms, n) => stepFrames(ms, n), get CITY() { return CITY; }, selectD, setLens, switchCity, askAI, aiLocal, toggleChat, chooseRole, homeView, flyDistrict, renderAll, setSheet, handleFile, zoneMetrics, get C() { return CURC; }, ...testHooks() };
+  else if (H && H.slug && CITY) { const i = slugs().indexOf(H.slug); if (i >= 0) selectD(i, true); }
+  syncHash();
+  window.setCam = setCam; window.fitShadow = fitShadow; window.UT = { S, E, step: (ms, n) => stepFrames(ms, n), get CITY() { return CITY; }, selectD, setLens, switchCity, askAI, aiLocal, toggleChat, chooseRole, homeView, flyDistrict, renderAll, setSheet, handleFile, zoneMetrics, get C() { return CURC; }, ...testHooks(),
+    rankOrder: () => rankRows().map(d => d.i), hash: () => hashOf() };
   Object.defineProperty(window.UT, 'lastPick', { get: () => SR.last });
 }
 
@@ -314,7 +352,8 @@ function testHooks() {
     ready: () => E.ready === S.city && (!E.ok || E.built),
     search: q => query(searchIndex(), q),
     startShow: () => startShow(),
-    showState: () => ({ on: SH.on, n: SH.n, paused: SH.paused }),
+    introState: () => introState(),
+    showState: () => ({ on: SH.on, n: SH.n, paused: SH.paused, narr: SH.narr, speaking: SH.speaking, tok: SH.tok }),
     camInBox(bb, m) { const t = E.ctl.target; return t.x >= bb[0] - m && t.x <= bb[2] + m && t.z >= bb[1] - m && t.z <= bb[3] + m; },
     camState: () => camState(),
     hT: (x, z) => hT(x, z),

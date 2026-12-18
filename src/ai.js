@@ -88,12 +88,15 @@ function suggestions() {
 // ---------------- chat panel ----------------
 let AIID = 0;
 function msgHTML(m) {
-  if (m.u != null) return `<div class="msg u">${esc(m.u)}</div>`;
+  // a message slides in once, when it first appears; later updates of the same message stay put
+  const nw = m._seen ? '' : ' new';
+  m._seen = true;
+  if (m.u != null) return `<div class="msg u${nw}">${esc(m.u)}</div>`;
   const n = (m.steps || []).length, done = m.claude ? m.done : m.shown >= n;
   const steps = n ? `<div class="steps">${m.steps.map((s, k) => (k <= m.shown || m.claude ? `<span class="${m.claude ? (k < n - 1 || m.done ? 'ok' : 'run') : k < m.shown ? 'ok' : 'run'}">${esc(s)}</span>` : '')).join('')}</div>` : '';
   const body = m.claude ? (m.text ? fmtClaude(m.text) : '') : done ? m.html : '';
   const extra = done && m.note ? `<p class="note">${esc(m.note)}</p>` : '';
-  return `<div class="msg a" id="m${m.id}">${steps}${body}${extra}</div>`;
+  return `<div class="msg a${nw}" id="m${m.id}">${steps}${body}${extra}</div>`;
 }
 function fmtClaude(t) {
   const lines = esc(t).split(/\n/);
@@ -122,10 +125,16 @@ function toggleChat(on) {
   const c = $('#chat');
   c.hidden = !S.chatOpen;
   document.body.classList.toggle('chat-open', S.chatOpen);
+  // on narrower laptops the card folds while the chat is open, so the map and the lens bar keep room
+  const bc = document.body.classList;
+  if (S.chatOpen && !isPhone() && innerWidth < 1200 && !bc.contains('panel-min')) { bc.add('panel-min'); CHATFOLD = true; renderTop(); }
+  else if (!S.chatOpen && CHATFOLD) { CHATFOLD = false; bc.remove('panel-min'); renderTop(); }
   if (S.chatOpen) { renderChatPanel(); setTimeout(() => { const q = $('#q'); if (q && !isPhone()) q.focus(); }, 30); }
   updOff();
+  fitLens();
   if (E.ok) requestRender();
 }
+let CHATFOLD = false;
 function askAI(q) {
   q = String(q || '').trim().slice(0, 300);
   if (!q || !CITY) return;
@@ -158,7 +167,7 @@ function aiTools(m) {
   const pack = d => ({ pm25_ugm3_model: r1(d.pm), greenery_pct_map: r1(d.green), surface_heat_vs_city_c_model: r1(d.lst), stop_coverage_pct_map: r1(d.transit), built_up_pct_map: r1(d.dens), comfort_index: r1(d.idx), private_houses_pct: r1(d.priv), industrial_pct: r1(d.ind) });
   return [
     { name: 'city_overview', description: 'Every district of the current city with indicators (PM2.5 annual model estimate µg/m³; greenery, stop coverage and built-up share measured on the OpenStreetMap map, %; summer surface heat vs city mean °C, model), comfort index 0-100 and diagnosed problems.', inputSchema: { type: 'object', properties: {} },
-      execute: () => { log('city_overview'); const lv = liveOf(S.city); return { city: cn(cityById(S.city)), who_pm25_guideline_ugm3: 5, kazakhstan_2025_pm25_ugm3: 23.4, districts: CITY.ds.map(d => ({ name: dl(d), ...pack(d), problems: diagnose(d).map(x => PROB[x.k].n(x.s)) })), live_now: lv && lv.pm != null ? { pm25_ugm3: lv.pm, temp_c: lv.t, time: lv.time, source: 'Open-Meteo CAMS model' } : null }; } },
+      execute: () => { log('city_overview'); const lv = AIR[S.city] && AIR[S.city].st === 'ok' ? AIR[S.city] : null; return { city: cn(cityById(S.city)), who_pm25_guideline_ugm3: 5, kazakhstan_2025_pm25_ugm3: 23.4, districts: CITY.ds.map(d => ({ name: dl(d), ...pack(d), problems: diagnose(d).map(x => PROB[x.k].n(x.s)) })), live_now: lv && lv.pm != null ? { pm25_ugm3: lv.pm, time: lv.time, station: lv.place, source: 'web search by Claude' } : null }; } },
     { name: 'rank_measures', description: 'Four standard measures for one district (coal-to-gas for private houses, +10% greenery, +10% stop coverage, cool roofs) with comfort-index gain, PM2.5 and surface-heat change, using the paper’s linear coefficients.', inputSchema: { type: 'object', properties: { district: { type: 'string' } }, required: ['district'] },
       execute: a => { const i = findI(a.district); log('rank_measures · ' + dl(CITY.ds[i])); return rankMeasures(i).map(r => ({ measure: r.m.n(), comfort_gain: r1(r.g), pm25_change_ugm3: r1(r.dp), surface_heat_change_c: r1(r.dl) })); } },
     { name: 'compare_districts', description: 'Side-by-side indicators and comfort index of two districts.', inputSchema: { type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } }, required: ['a', 'b'] },

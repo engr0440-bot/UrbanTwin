@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test:unit": "node --test test/unit/*.test.mjs"
+    "test:unit": "node --test test/unit/*.test.mjs",
+    "test:ui": "node test/ui/e2e.cjs"
   },
   "dependencies": {
     "earcut": "^3.0.1",

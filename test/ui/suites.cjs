@@ -1,0 +1,521 @@
+const { test, ready, assert, eq } = require('./lib.cjs');
+
+test('smoke: app boots with no page errors', async open => {
+  const { page, errors } = await open();
+  await ready(page);
+  eq(await page.evaluate(() => window.UT.CITY.ds.length), 7, 'districts');
+  eq(errors, [], 'page errors');
+});
+
+// ---------------- Task 2: ranking ----------------
+const { inside, inter, box, boxes } = require('./lib.cjs');
+async function openRank(open, o) {
+  const env = await open(o);
+  await ready(env.page);
+  if (o && o.mobile) { await env.page.evaluate(() => UT.setSheet('half')); await env.page.waitForTimeout(450); }
+  await env.page.click('[data-act="tab:rank"]');
+  await env.page.waitForTimeout(700);
+  return env;
+}
+test('rank: all 8 columns visible on desktop', async open => {
+  const { page } = await openRank(open);
+  const pr = await box(page, '#panel'), ths = await boxes(page, '.rank thead th');
+  eq(ths.length, 8, 'header cells');
+  ths.forEach((t, i) => assert(inside(t, pr), `th ${i} outside the panel: ${JSON.stringify(t)} vs ${JSON.stringify(pr)}`));
+  const sc = await page.$eval('.scroll', el => [el.scrollWidth, el.clientWidth]);
+  assert(sc[0] <= sc[1] + 1, `table scrolls sideways: ${sc}`);
+});
+test('rank: sort by air, then reverse', async open => {
+  const { page } = await openRank(open);
+  await page.click('[data-act="rsort:pm"]');
+  const want = await page.evaluate(() => UT.CITY.ds.slice().sort((a, b) => a.pm - b.pm).map(d => d.i));
+  eq(await page.evaluate(() => UT.rankOrder()), want, 'ascending by pm');
+  eq(await page.$eval('th[data-k="pm"]', th => th.getAttribute('aria-sort')), 'ascending', 'aria-sort');
+  await page.click('[data-act="rsort:pm"]');
+  eq(await page.evaluate(() => UT.rankOrder()), want.slice().reverse(), 'descending by pm');
+  eq(await page.$eval('th[data-k="pm"]', th => th.getAttribute('aria-sort')), 'descending', 'aria-sort 2');
+  eq(await page.$eval('th[data-k="idx"]', th => th.getAttribute('aria-sort')), 'none', 'idx aria-sort');
+});
+test('rank: phone shows 5 values per row', async open => {
+  const { page } = await openRank(open, { mobile: true });
+  await page.evaluate(() => UT.setSheet('full'));
+  await page.waitForTimeout(500);
+  const vw = await page.evaluate(() => innerWidth);
+  const rows = await page.$$eval('.rank tbody tr', trs => trs.map(tr => [...tr.querySelectorAll('td.mv')].map(td => { const r = td.getBoundingClientRect(); return { x: r.x, w: r.width, txt: td.textContent.trim() }; })));
+  eq(rows.length, 7, 'rows');
+  rows.forEach((cells, i) => { eq(cells.length, 5, `row ${i} metric cells`); cells.forEach(c => assert(c.x >= 0 && c.x + c.w <= vw + 1 && c.txt, `row ${i} cell off-screen or empty: ${JSON.stringify(c)}`)); });
+  const sw = await page.evaluate(() => [document.scrollingElement.scrollWidth, innerWidth]);
+  assert(sw[0] <= sw[1], `page scrolls sideways: ${sw}`);
+});
+test('rank: metric cells are tinted', async open => {
+  const { page } = await openRank(open);
+  const bg = await page.$$eval('.rank tbody td.mv', tds => tds.map(td => td.style.background || td.style.backgroundColor));
+  eq(bg.length, 35, 'metric cells');
+  assert(bg.every(Boolean), 'untinted cell');
+});
+
+// ---------------- Task 3: scatter ----------------
+async function openAna(open, o, pair) {
+  const env = await open(o);
+  await ready(env.page);
+  if (o && o.mobile) { await env.page.evaluate(() => UT.setSheet('full')); await env.page.waitForTimeout(450); }
+  await env.page.click('[data-act="tab:ana"]');
+  await env.page.waitForTimeout(500);
+  if (pair) { await env.page.selectOption('#corX', pair[0]); await env.page.waitForTimeout(200); await env.page.selectOption('#corY', pair[1]); await env.page.waitForTimeout(400); }
+  return env;
+}
+const scatGeom = page => page.evaluate(() => {
+  const svg = document.querySelector('#scat'), vb = svg.viewBox.baseVal;
+  const bb = el => { const b = el.getBBox(); return { x: b.x, y: b.y, width: b.width, height: b.height, t: el.textContent }; };
+  return { W: vb.width, H: vb.height, labels: [...svg.querySelectorAll('text.pl')].map(bb), dots: [...svg.querySelectorAll('circle.pt')].map(bb),
+    al: [...svg.querySelectorAll('text.al')].map(t => ({ t: t.textContent, tr: t.getAttribute('transform') || '' })),
+    ax: [...svg.querySelectorAll('text.ax')].map(t => ({ t: t.textContent, x: +t.getAttribute('x'), y: +t.getAttribute('y') })) };
+});
+function checkLabels(g, tag) {
+  assert(g.labels.length >= 5, `${tag}: only ${g.labels.length} labels drawn`);
+  g.labels.forEach((a, i) => {
+    assert(a.x >= 0 && a.y >= 0 && a.x + a.width <= g.W + 0.5 && a.y + a.height <= g.H + 0.5, `${tag}: label "${a.t}" outside the chart`);
+    g.labels.forEach((b, j) => { if (j > i) assert(!inter(a, b, 0.5), `${tag}: labels "${a.t}" and "${b.t}" overlap`); });
+    g.dots.forEach(d => assert(!inter(a, d, 0.5), `${tag}: label "${a.t}" covers a dot`));
+  });
+}
+test('scatter: labels clear of each other and of dots (green/heat)', async open => { const { page } = await openAna(open); checkLabels(await scatGeom(page), 'green/lst'); });
+test('scatter: labels clear (transit/air)', async open => { const { page } = await openAna(open, {}, ['transit', 'pm']); checkLabels(await scatGeom(page), 'transit/pm'); });
+test('scatter: labels clear on a phone', async open => { const { page } = await openAna(open, { mobile: true }); checkLabels(await scatGeom(page), 'phone'); });
+test('scatter: both axes titled', async open => {
+  const { page } = await openAna(open);
+  const g = await scatGeom(page);
+  eq(g.al.length, 2, 'axis titles');
+  assert(g.al.some(a => /^Зелень/.test(a.t) && !/rotate/.test(a.tr)), 'x title');
+  assert(g.al.some(a => /^Жара/.test(a.t) && /rotate\(-90/.test(a.tr)), 'y title rotated');
+});
+test('scatter: ticks are round numbers', async open => {
+  const { page } = await openAna(open);
+  const g = await scatGeom(page);
+  const num = s => +s.replace(/[\s+±]/g, '').replace(',', '.').replace('−', '-');
+  for (const axis of ['x', 'y']) {
+    const t = g.ax.filter(a => axis === 'x' ? a.y > g.H - 40 : a.y <= g.H - 40).map(a => num(a.t)).sort((a, b) => a - b);
+    assert(t.length >= 3, `${axis}: ${t.length} ticks`);
+    const st = t[1] - t[0], m = st / Math.pow(10, Math.floor(Math.log10(st)));
+    assert([1, 2, 2.5, 5].some(n => Math.abs(m - n) < 1e-6), `${axis}: step ${st} is not round (${t})`);
+    t.slice(1).forEach((v, i) => assert(Math.abs(v - t[i] - st) < 1e-6, `${axis}: uneven ticks ${t}`));
+  }
+});
+
+// ---------------- Task 4: lens bar, legend, chat chips ----------------
+async function lensFits(page, tag) {
+  const r = await page.evaluate(() => {
+    const q = s => document.querySelector(s), R = el => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; };
+    return { lbox: [q('.lbox').scrollWidth, q('.lbox').clientWidth], seg: [q('.seg').scrollWidth, q('.seg').clientWidth],
+      btn: [...document.querySelectorAll('.seg button')].map(b => [b.scrollWidth, b.clientWidth]),
+      spans: [...document.querySelectorAll('#lens .lg span')].map(R), bar: q('#lens .lg i') ? R(q('#lens .lg i')) : null, lens: R(q('#lens .lbox')), vw: innerWidth };
+  });
+  assert(r.lbox[0] <= r.lbox[1] + 1, `${tag}: lens box overflows ${r.lbox}`);
+  assert(r.seg[0] <= r.seg[1] + 1, `${tag}: lens buttons scroll ${r.seg}`);
+  r.btn.forEach((b, i) => assert(b[0] <= b[1] + 1, `${tag}: lens button ${i} clipped ${b}`));
+  if (r.bar) r.spans.forEach((s, i) => assert(!inter(s, r.bar, 0.5), `${tag}: legend text ${i} overlaps the colour bar`));
+  assert(r.lens.x >= 0 && r.lens.x + r.lens.width <= r.vw, `${tag}: lens bar off-screen`);
+}
+test('lens: nothing clipped with chat open (1440)', async open => {
+  const { page } = await open(); await ready(page);
+  await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(500);
+  await lensFits(page, 'chat 1440');
+  await page.evaluate(() => UT.setLens('transit')); await page.waitForTimeout(300);
+  await lensFits(page, 'chat 1440 transit');
+});
+test('lens: nothing clipped on a 1024 laptop', async open => {
+  const { page } = await open({ viewport: { width: 1024, height: 768 } }); await ready(page);
+  await lensFits(page, '1024');
+  await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(500);
+  await lensFits(page, '1024 chat');
+});
+test('lens: nothing clipped with ranking and chat open', async open => {
+  const { page } = await open(); await ready(page);
+  await page.click('[data-act="tab:rank"]'); await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(900);
+  await lensFits(page, 'rank+chat');
+});
+test('lens: transit legend has % on both ends', async open => {
+  const { page } = await open(); await ready(page);
+  await page.evaluate(() => UT.setLens('transit')); await page.waitForTimeout(200);
+  const ends = await page.$$eval('#lens .lg b', bs => bs.map(b => b.textContent.trim()));
+  eq(ends.length, 2, 'legend numbers');
+  assert(ends.every(t => t.endsWith('%')), `legend ends: ${ends}`);
+});
+async function chipsFit(page, tag) {
+  const r = await page.evaluate(() => {
+    const c = document.querySelector('.chips'), ch = document.querySelector('#chat').getBoundingClientRect();
+    return { sc: [c.scrollWidth, c.clientWidth], out: [...c.querySelectorAll('.chip')].filter(b => { const x = b.getBoundingClientRect(); return x.left < ch.left - 1 || x.right > ch.right + 1; }).length };
+  });
+  assert(r.sc[0] <= r.sc[1] + 1, `${tag}: chips scroll sideways ${r.sc}`);
+  eq(r.out, 0, `${tag}: chips outside the chat`);
+}
+test('chat: suggestion chips wrap (desktop)', async open => { const { page } = await open(); await ready(page); await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(400); await chipsFit(page, 'desktop'); });
+test('chat: suggestion chips wrap (phone)', async open => { const { page } = await open({ mobile: true }); await ready(page); await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(400); await chipsFit(page, 'phone'); });
+
+// ---------------- Task 5: air now (Claude web search) ----------------
+async function cityPanel(o, open) { const env = await open(o); await ready(env.page); await env.page.waitForTimeout(700); return env; }
+test('air: button only when web search is offered', async open => {
+  let env = await cityPanel({}, open);
+  eq(await env.page.$$eval('[data-act="airnow"]', b => b.length), 1, 'with web search');
+  await env.ctx.close();
+  env = await cityPanel({ webSearch: false }, open);
+  eq(await env.page.$$eval('[data-act="airnow"]', b => b.length), 0, 'without web search');
+  await env.ctx.close();
+  env = await cityPanel({ claude: null }, open);
+  eq(await env.page.$$eval('[data-act="airnow"]', b => b.length), 0, 'signed-out viewer');
+});
+test('air: shows the reading, escapes text, links https sources only', async open => {
+  const { page, calls } = await cityPanel({ sampleReply: { text: 'Вот данные: {"pm25":38.2,"aqi":107,"time":"14:00","station":"Test station","note":"<img src=x onerror=alert(1)> выше нормы"}', sources: [{ url: 'https://a.example/x', title: 'Source A' }, { url: 'http://b.example/y', title: 'Source B' }, { url: 'javascript:alert(1)', title: 'bad' }] } }, open);
+  await page.click('[data-act="airnow"]');
+  await page.waitForTimeout(900);
+  const c = await calls(), last = c.sample[c.sample.length - 1];
+  assert(last && last.opts.webSearch === true, 'sample called with webSearch');
+  assert(/Oskemen/.test(last.input) && /Kazakhstan/.test(last.input), 'prompt names the city');
+  const r = await page.$eval('#air', el => ({ txt: el.textContent, links: [...el.querySelectorAll('a')].map(a => a.getAttribute('href')), imgs: el.querySelectorAll('img').length }));
+  assert(/38/.test(r.txt) && /Test station/.test(r.txt), 'reading shown: ' + r.txt.slice(0, 200));
+  eq(r.links, ['https://a.example/x'], 'links');
+  eq(r.imgs, 0, 'markup from the answer rendered');
+});
+test('air: not_granted hides the section', async open => {
+  const { page } = await cityPanel({ sampleError: 'not_granted' }, open);
+  await page.click('[data-act="airnow"]');
+  await page.waitForTimeout(700);
+  eq(await page.$$eval('[data-act="airnow"]', b => b.length), 0, 'button gone');
+});
+test('air: rate limit explains the wait', async open => {
+  const { page } = await cityPanel({ sampleError: 'rate_limited' }, open);
+  await page.click('[data-act="airnow"]');
+  await page.waitForTimeout(700);
+  assert(/минут/.test(await page.$eval('#air', el => el.textContent)), 'rate-limit message');
+});
+test('air: plain answer when it is not JSON', async open => {
+  const { page } = await cityPanel({ sampleReply: { text: 'Свежих измерений не нашлось.', sources: [] } }, open);
+  await page.click('[data-act="airnow"]');
+  await page.waitForTimeout(700);
+  assert(/Свежих измерений не нашлось/.test(await page.$eval('#air', el => el.textContent)), 'plain text shown');
+});
+test('air: no requests to Open-Meteo', async open => {
+  const { page, requests } = await open(); await ready(page); await page.waitForTimeout(500);
+  eq(requests.filter(u => /open-meteo/.test(u)), [], 'open-meteo requests');
+});
+
+// ---------- Task 6: deep links and Share ----------
+const ARTURL = 'https://claude.ai/artifact/FToAs7h3mFDYzfSAdoGpMF';
+const hashNow = page => page.evaluate(() => location.hash);
+test('link: opens district and lens', async open => {
+  const { page, errors } = await open({ first: true, hash: '#oskemen-metallurg-lst' });
+  await ready(page);
+  await page.waitForFunction(() => UT.S.sel === 0, null, { timeout: 15000 });
+  eq(await page.evaluate(() => [UT.S.sel, UT.S.lens, UT.S.city]), [0, 'lst', 'oskemen'], 'state from the link');
+  assert(await page.$eval('#welcome', el => el.hidden), 'welcome hidden for a shared link');
+  eq(await page.evaluate(() => JSON.parse(localStorage.getItem('urbantwin2.prefs')).role || null), null, 'no role saved');
+  eq(errors, [], 'no errors');
+});
+test('link: state writes hash', async open => {
+  const { page } = await open();
+  await ready(page);
+  await page.evaluate(() => UT.setLens('pm'));
+  await page.waitForTimeout(100);
+  eq(await hashNow(page), '#oskemen-pm', 'lens in hash');
+  await page.evaluate(() => UT.selectD(1));
+  await page.waitForTimeout(100);
+  eq(await hashNow(page), '#oskemen-left-bank-pm', 'district in hash');
+  eq(await page.evaluate(() => UT.hash()), 'oskemen-left-bank-pm', 'UT.hash');
+  await page.evaluate(() => UT.setLens('idx'));
+  await page.waitForTimeout(100);
+  eq(await hashNow(page), '#oskemen-left-bank', 'index lens is omitted');
+});
+test('link: hashchange applies', async open => {
+  const { page } = await open();
+  await ready(page);
+  await page.evaluate(() => UT.selectD(2));
+  await page.evaluate(() => { location.hash = '#oskemen-green'; });
+  await page.waitForFunction(() => UT.S.lens === 'green', null, { timeout: 5000 });
+  eq(await page.evaluate(() => UT.S.sel), -1, 'district cleared');
+  await page.evaluate(() => { location.hash = '#OSKEMEN-Novaya-Gavan-transit'; });
+  await page.waitForFunction(() => UT.S.sel === 5, null, { timeout: 5000 });
+  eq(await page.evaluate(() => UT.S.lens), 'transit', 'case-insensitive');
+});
+test('link: bad hashes ignored', async open => {
+  const a = await open({ hash: '#oskemen-nonexistent-lst' });
+  await ready(a.page);
+  await a.page.waitForTimeout(600);
+  eq(await a.page.evaluate(() => [UT.S.city, UT.S.sel, UT.S.lens]), ['oskemen', -1, 'lst'], 'unknown district ignored');
+  eq(a.errors, [], 'no errors (1)');
+  await a.ctx.close();
+  const { page, errors } = await open({ hash: '#settings' });
+  await ready(page);
+  await page.waitForTimeout(600);
+  eq(await page.evaluate(() => [UT.S.city, UT.S.sel, UT.S.lens]), ['oskemen', -1, 'idx'], 'start view');
+  eq(errors, [], 'no errors (2)');
+});
+test('link: language switch keeps hash', async open => {
+  const { page } = await open();
+  await ready(page);
+  await page.evaluate(() => { UT.selectD(6); UT.setLens('lst'); });
+  await page.waitForTimeout(100);
+  const h = await hashNow(page);
+  eq(h, '#oskemen-ulba-lst', 'before');
+  await page.click('#bLang');
+  await page.waitForTimeout(300);
+  eq(await hashNow(page), h, 'after language switch');
+});
+test('share: copies link without ui', async open => {
+  const { page } = await open({ ui: false, perms: true });
+  await ready(page);
+  await page.click('#bShare');
+  await page.waitForTimeout(300);
+  eq(await page.evaluate(() => navigator.clipboard.readText()), ARTURL + '#oskemen', 'clipboard');
+  assert(await page.$eval('#toast', el => el.classList.contains('on')), 'toast shown');
+});
+test('share: opens platform share with ui', async open => {
+  const { page, calls } = await open();
+  await ready(page);
+  await page.waitForTimeout(300);
+  await page.click('#bShare');
+  await page.waitForTimeout(200);
+  eq((await calls()).share, [{ open: true }], 'share.set');
+});
+test('share: phone has it in the city menu, top bar fits', async open => {
+  const { page } = await open({ ui: false, perms: true, mobile: true });
+  await ready(page);
+  assert(await page.$eval('#top', el => el.scrollWidth <= el.clientWidth + 1), 'top bar fits');
+  await page.click('#cityBtn');
+  await page.click('#cityMenu [data-act="share"]');
+  await page.waitForTimeout(300);
+  eq(await page.evaluate(() => navigator.clipboard.readText()), ARTURL + '#oskemen', 'clipboard');
+});
+test('share: top bar fits at 768 and 900', async open => {
+  for (const w of [768, 900, 980]) {
+    const env = await open({ viewport: { width: w, height: 800 } });
+    await env.page.waitForTimeout(800);
+    const r = await env.page.evaluate(() => { const t = document.querySelector('#top'), l = document.querySelector('#bLang').getBoundingClientRect(), n = document.querySelector('#cityName'); return { fit: l.right <= innerWidth - 8, trunc: n.scrollWidth > n.clientWidth }; });
+    assert(r.fit, `top bar fits at ${w}`);
+    assert(!r.trunc, `city name not cut at ${w}`);
+    await env.ctx.close();
+  }
+});
+
+// ---------- Task 7: narrated presentation ----------
+const showOpen = async (open, o = {}) => {
+  const env = await open(o);
+  await ready(env.page);
+  await env.page.evaluate(() => UT.startShow());
+  await env.page.waitForTimeout(300);
+  return env;
+};
+test('narr: hidden without tts', async open => {
+  const { page } = await showOpen(open, { tts: false });
+  eq(await page.$$eval('[data-act="shownarr"]', b => b.length), 0, 'no speaker button');
+});
+test('narr: off by default, speaks and advances', async open => {
+  const { page, calls } = await showOpen(open, { ttsMs: 300 });
+  eq(await page.$eval('[data-act="shownarr"]', b => b.getAttribute('aria-pressed')), 'false', 'off by default');
+  eq((await calls()).speak.length, 0, 'silent until asked');
+  await page.click('[data-act="shownarr"]');
+  await page.waitForTimeout(150);
+  const c1 = await calls();
+  assert(c1.speak.length === 1 && /Усть-Каменогорск/.test(c1.speak[0].text), 'intro spoken: ' + JSON.stringify(c1.speak));
+  eq(c1.speak[0].opts.language, 'ru', 'russian voice');
+  await page.waitForFunction(() => UT.showState().n === 1, null, { timeout: 6000 });
+  const top = await page.evaluate(() => { const d = UT.CITY.ds.slice().sort((a, b) => b.idx - a.idx)[0]; return d.label || d.ru; });
+  await page.waitForTimeout(150);
+  const c2 = await calls();
+  assert(c2.speak[c2.speak.length - 1].text.includes(top), `district spoken (${top}): ` + c2.speak[c2.speak.length - 1].text);
+  eq(await page.evaluate(() => JSON.parse(localStorage.getItem('urbantwin2.prefs')).narr), true, 'remembered');
+});
+test('narr: waits for the voice before moving on', async open => {
+  const { page } = await showOpen(open, { ttsMs: 9500 });
+  await page.click('[data-act="shownarr"]');
+  await page.waitForTimeout(8600);
+  eq(await page.evaluate(() => UT.showState().n), 0, 'still on the intro while speaking');
+  await page.waitForFunction(() => UT.showState().n === 1, null, { timeout: 5000 });
+});
+test('narr: pause holds the voice, stop silences', async open => {
+  // a long phrase: clicks are slow in the software-rendered test browser
+  const { page, calls } = await showOpen(open, { ttsMs: 60000 });
+  await page.click('[data-act="shownarr"]');
+  await page.waitForTimeout(200);
+  await page.click('.shb [data-act="showpause"]');
+  await page.waitForTimeout(100);
+  await page.click('.shb [data-act="showpause"]');
+  await page.waitForTimeout(100);
+  await page.click('.shb [data-act="showstop"]');
+  await page.waitForTimeout(100);
+  eq((await calls()).tts, ['pause', 'resume', 'stop'], 'tts controls');
+});
+test('narr: english', async open => {
+  const { page, calls } = await showOpen(open, { lang: 'en' });
+  await page.click('[data-act="shownarr"]');
+  await page.waitForTimeout(150);
+  const c = await calls();
+  eq(c.speak[0].opts.language, 'en', 'english voice');
+  assert(/Ust-Kamenogorsk|Oskemen/.test(c.speak[0].text), 'english text: ' + c.speak[0].text);
+});
+
+// ---------- Task 8: intro (logo draws, stripes spread to the screen edges, UI flies in) ----------
+// where the grown stripes reach on screen (animations jumped to their end)
+const stripeBoxes = page => page.evaluate(() => {
+  document.querySelectorAll('#intro *').forEach(el => el.getAnimations().forEach(a => a.finish()));
+  return { W: innerWidth, H: innerHeight, s: [...document.querySelectorAll('#intro .stripe')].map(l => { const r = l.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }) };
+});
+test('intro: plays and ends', async open => {
+  const { page, errors } = await open({ intro: true });
+  const r = await page.evaluate(() => { const i = document.getElementById('intro'); return i && { c: i.querySelectorAll('svg .ut-c').length, g: i.querySelectorAll('svg .ut-g').length, s: i.querySelectorAll('.stripe').length }; });
+  assert(r && r.c > 0 && r.g > 0, 'logo strokes in the intro: ' + JSON.stringify(r));
+  assert(r.s >= 12, 'stripes: ' + r.s);
+  await ready(page);
+  await page.waitForFunction(() => UT.introState() === 'done' && !document.getElementById('intro'), null, { timeout: 8000 });
+  await page.waitForTimeout(1200);
+  eq(await page.evaluate(() => [getComputedStyle(document.querySelector('#top')).opacity, getComputedStyle(document.querySelector('#panel')).opacity, getComputedStyle(document.querySelector('#lens')).opacity]), ['1', '1', '1'], 'UI fully in');
+  eq(errors, [], 'no errors');
+});
+test('intro: stripes reach every edge (desktop and phone)', async open => {
+  for (const o of [{ intro: true }, { intro: true, mobile: true }]) {
+    const env = await open(o);
+    const { W, H, s } = await stripeBoxes(env.page);
+    assert(s.length >= 12, 'stripes ' + s.length);
+    assert(s.some(p => p[0] < 0), 'left edge ' + JSON.stringify(o));
+    assert(s.some(p => p[2] > W), 'right edge ' + JSON.stringify(o));
+    assert(s.some(p => p[1] < 0), 'top edge ' + JSON.stringify(o));
+    assert(s.some(p => p[3] > H), 'bottom edge ' + JSON.stringify(o));
+    await env.ctx.close();
+  }
+});
+test('intro: click skips', async open => {
+  const { page } = await open({ intro: true });
+  await page.mouse.click(400, 300);
+  await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 1500 });
+  await ready(page);
+  eq(await page.evaluate(() => UT.introState()), 'done', 'state');
+});
+test('intro: reduced motion shows a still logo', async open => {
+  const { page } = await open({ intro: true, reducedMotion: true });
+  const n = await page.evaluate(() => [...document.querySelectorAll('#intro .stripe')].filter(l => getComputedStyle(l).display !== 'none').length);
+  eq(n, 0, 'no stripes');
+  await ready(page);
+  await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 1500 });
+});
+test('intro: hot reload skips it', async open => {
+  const { page } = await open({ intro: true, hot: { city: 'oskemen', role: 'skip', lang: 'ru' } });
+  await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 1500 });
+  assert(!(await page.evaluate(() => !!(window.UT && UT.ready && UT.ready()))), 'gone before the city is ready');
+});
+test('intro: first visit gets the welcome right after it', async open => {
+  const { page } = await open({ intro: true, first: true });
+  await page.waitForFunction(() => !document.getElementById('intro') && !document.getElementById('welcome').hidden, null, { timeout: 5000 });
+});
+
+// ---------- Task 9: visual refinement and motion ----------
+// the underline sits under the tab's text: the button's box minus its side padding
+const indGap = (page, ind, btn, inset) => page.evaluate(([ind, btn, inset]) => {
+  const i = document.querySelector(ind).getBoundingClientRect(), b = document.querySelector(btn), r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+  const pl = inset ? parseFloat(cs.paddingLeft) : 0, pr = inset ? parseFloat(cs.paddingRight) : 0;
+  return [Math.abs(i.left - (r.left + pl)), Math.abs(i.width - (r.width - pl - pr))];
+}, [ind, btn, inset]);
+// waits until the element's transitions have run out (a frame can start them late under software 3D)
+const settle = (page, sel) => page.waitForFunction(s => { const e = document.querySelector(s); return e && e.getAnimations().length === 0; }, sel, { timeout: 8000 });
+test('ui: tab indicator follows the active tab', async open => {
+  const { page } = await open();
+  await ready(page);
+  await page.click('#tabs [data-act="tab:rank"]');
+  await settle(page, '#tabs .tind');
+  const [dx, dw] = await indGap(page, '#tabs .tind', '#tabs [aria-selected="true"]', true);
+  assert(dx <= 2 && dw <= 2, `tab indicator off by ${dx}/${dw}`);
+});
+test('ui: lens indicator follows the active layer', async open => {
+  for (const o of [{}, { mobile: true }]) {
+    const env = await open(o);
+    await ready(env.page);
+    await env.page.evaluate(() => UT.setLens('lst'));
+    await settle(env.page, '#lens .sind');
+    const [dx, dw] = await indGap(env.page, '#lens .sind', '#lens .seg [aria-selected="true"]', false);
+    assert(dx <= 2 && dw <= 2, `lens indicator off by ${dx}/${dw} ${JSON.stringify(o)}`);
+    await env.ctx.close();
+  }
+});
+test('ui: index ring with a counted number', async open => {
+  const { page } = await open();
+  await ready(page);
+  await page.evaluate(() => UT.selectD(0));
+  const r = await page.evaluate(() => { const g = document.querySelector('.score .ring'); return g && { label: g.getAttribute('aria-label'), role: g.getAttribute('role'), idx: Math.round(UT.CITY.ds[0].idx) }; });
+  assert(r && r.role === 'img' && r.label.includes(String(r.idx)), 'ring with label: ' + JSON.stringify(r));
+  await page.waitForTimeout(1000);
+  eq(await page.$eval('.score b', b => b.textContent), String(r.idx), 'number counted up to the index');
+});
+test('ui: content animates only when the view changes', async open => {
+  const { page } = await open();
+  await ready(page);
+  await page.evaluate(() => UT.setLens('pm'));
+  assert(await page.$eval('#pbody', b => b.classList.contains('pin')), 'entry on a layer change');
+  await page.evaluate(() => UT.renderAll());
+  assert(!(await page.$eval('#pbody', b => b.classList.contains('pin'))), 'no entry when nothing changed');
+});
+test('ui: show progress runs and holds on pause', async open => {
+  const { page } = await open({ tts: false });
+  await ready(page);
+  await page.evaluate(() => UT.startShow());
+  await page.waitForTimeout(400);
+  const running = () => page.$eval('#show .shprog i', i => i.getAnimations().filter(a => a.playState === 'running').length);
+  assert(await running() > 0, 'bar runs');
+  await page.click('.shb [data-act="showpause"]');
+  const t1 = await page.$eval('#show .shprog i', i => getComputedStyle(i).transform);
+  await page.waitForTimeout(600);
+  const t2 = await page.$eval('#show .shprog i', i => getComputedStyle(i).transform);
+  eq(t2, t1, 'bar holds while paused');
+  eq(await running(), 0, 'no running animation while paused');
+});
+test('ui: reduced motion keeps indicators still', async open => {
+  const { page } = await open({ reducedMotion: true });
+  await ready(page);
+  eq(await page.$eval('#tabs .tind', i => getComputedStyle(i).transitionDuration), '0s', 'tab indicator');
+  eq(await page.$eval('#lens .sind', i => getComputedStyle(i).transitionDuration), '0s', 'lens indicator');
+});
+
+// ---------- the site outside Claude (GitHub Pages): Open-Meteo instead of Claude's web search, own address in links ----------
+const { BASE } = require('./lib.cjs');
+test('pages: weather and air from Open-Meteo outside Claude', async open => {
+  const { page } = await open({ claude: null, meteo: true });
+  await ready(page);
+  await page.waitForSelector('#pbody .live', { timeout: 15000 });
+  const t = await page.$eval('#pbody .live', s => s.textContent.replace(/\s+/g, ' '));
+  assert(/42/.test(t) && /PM2\.5/.test(t) && /Open-Meteo/.test(t), 'live block: ' + t);
+  assert(!(await page.$('#air')), 'no Claude search block outside Claude');
+});
+test('pages: inside Claude the page does not call Open-Meteo', async open => {
+  const { page, requests } = await open({ meteo: true });
+  await ready(page);
+  await page.waitForTimeout(1500);
+  assert(!requests.some(u => /open-meteo/.test(u)), 'no Open-Meteo request inside Claude');
+  assert(!(await page.$('#pbody .live')), 'no Open-Meteo block inside Claude');
+});
+test('pages: share copies the address of the site itself outside Claude', async open => {
+  const { page } = await open({ claude: null, perms: true });
+  await ready(page);
+  await page.evaluate(() => UT.selectD(3));
+  await page.click('#bShare');
+  await page.waitForTimeout(300);
+  const h = await page.evaluate(() => UT.hash());
+  assert(h.startsWith('oskemen-'), 'district hash: ' + h);
+  eq(await page.evaluate(() => navigator.clipboard.readText()), BASE.split('#')[0] + '#' + h, 'clipboard');
+});
+test('pages: the time of the Open-Meteo reading stays on one line', async open => {
+  for (const o of [{}, { mobile: true }]) {
+    const { page } = await open({ claude: null, meteo: true, ...o });
+    await ready(page);
+    await page.waitForSelector('#pbody .live', { timeout: 15000 });
+    const lines = await page.evaluate(() => {
+      const p = document.querySelector('#pbody .live .src'), want = '2026-12-18 14:00';
+      const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) {
+        const i = n.data.indexOf(want);
+        if (i < 0) continue;
+        const r = document.createRange();
+        r.setStart(n, i); r.setEnd(n, i + want.length);
+        return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size;
+      }
+      return -1;
+    });
+    eq(lines, 1, (o.mobile ? 'phone' : 'desktop') + ': lines taken by the reading time');
+  }
+});

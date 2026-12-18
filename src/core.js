@@ -20,7 +20,8 @@ const isPhone = () => innerWidth < 760;
 const W0 = { pm: 0.3, green: 0.2, lst: 0.2, transit: 0.15, dens: 0.15 };
 const S = {
   lang: 'ru', role: null, city: 'almaty', lens: 'idx', sel: -1, hover: -1, tab: 'city',
-  cmp: -1, w: { ...W0 }, cor: { x: 'green', y: 'lst' }, chat: [], aiMode: 'local', sheet: 'peek', chatOpen: false
+  cmp: -1, w: { ...W0 }, cor: { x: 'green', y: 'lst' }, chat: [], aiMode: 'local', sheet: 'peek', chatOpen: false,
+  rk: { k: 'idx', dir: 1 } // ranking sort: column and direction (1 = best first)
 };
 const L = (ru, en) => (S.lang === 'en' ? en : ru);
 const NF = {};
@@ -241,7 +242,10 @@ function ranksDesc(v) {
 const spearman = (a, b) => pearson(ranksDesc(a), ranksDesc(b)).r;
 const rStrength = r => { const a = Math.abs(r); return a >= 0.7 ? L('сильная', 'strong') : a >= 0.4 ? L('умеренная', 'moderate') : a >= 0.2 ? L('слабая', 'weak') : L('нет заметной', 'no clear'); };
 
-// ---------------- LIVE: Open-Meteo (works where the page may reach the internet) ----------------
+// Claude runs the page with window.claude; on the website (GitHub Pages) there is none
+const inClaude = () => !!(window.claude && typeof window.claude.use === 'function');
+
+// ---------------- LIVE: Open-Meteo, on the website only (inside Claude the page may not reach other sites) ----------------
 const LIVE = { st: 'idle', c: {}, t: null };
 const LKEY = 'urbantwin2.live';
 async function getJSON(u) {
@@ -273,6 +277,59 @@ async function loadLive(done) {
 }
 const liveOf = id => (LIVE.st === 'live' || LIVE.st === 'cache' ? LIVE.c[id] || null : null);
 const windName = deg => { if (deg == null) return ''; const ru = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'], en = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']; const k = Math.round((((deg % 360) + 360) % 360) / 45) % 8; return S.lang === 'en' ? en[k] : ru[k]; };
+function liveHTML() {
+  const lv = liveOf(S.city);
+  if (!lv || lv.pm == null) return '';
+  return `<section class="live"><h2>${L('Сейчас в городе', 'Right now')} <i class="tag live">LIVE</i></h2>
+    <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '')} ${nf(lv.pm / WHO, 1)} ${L('раза выше нормы ВОЗ', '× the WHO guideline')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air')}${lv.ws != null ? `<br>${L('ветер', 'wind')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
+    <p class="src">Open-Meteo, CAMS ${L('(модель атмосферы, ~40 км)', '(atmospheric model, ~40 km)')}, <time datetime="${esc(lv.time)}">${esc(lv.time.replace('T', ' '))}</time></p></section>`;
+}
+
+// ---------------- air right now: on request Claude finds a fresh PM2.5 reading on the web ----------------
+// (inside Claude the page itself may not reach other sites, so there live data comes only through Claude's web search)
+const AIR = {};
+let AIRWS = false;
+const AIRBAND = v => (v <= 15 ? 0 : v <= 35 ? 1 : v <= 55 ? 2 : 3); // WHO 24-hour guideline is 15 µg/m³
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return String(u); } };
+function airParse(text) {
+  const m = String(text || '').match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const j = JSON.parse(m[0]), pm = num(j.pm25), note = String(j.note || '').slice(0, 280);
+    if (pm != null && pm > 0 && pm < 1000) return { pm, aqi: num(j.aqi), time: String(j.time || '').slice(0, 60), place: String(j.station || '').slice(0, 80), note };
+    return note ? { note } : null;
+  } catch (e) { return null; }
+}
+async function airNow() {
+  if (!SAMPLE || !AIRWS) return;
+  const id = S.city, cfg = cityById(id), a = (AIR[id] = { st: 'loading' });
+  renderAir();
+  const prompt = `Find the most recent measured PM2.5 concentration for ${cfg.n[1]} (${cfg.n[0]}), Kazakhstan: a reading from today or the last 24 hours from a monitoring network such as IQAir, AQICN/WAQI, Kazhydromet or OpenAQ. Reply with one JSON object and nothing else: {"pm25": number or null, "aqi": number or null, "time": "local date and time of the reading", "station": "station or area name", "note": "one short sentence in ${S.lang === 'en' ? 'English' : 'Russian'} comparing the reading with the WHO 24-hour guideline of 15 µg/m³"}. If there is no reading from the last 48 hours, set pm25 to null and say so in note.`;
+  try {
+    const r = (await SAMPLE(prompt, { webSearch: true, modelTier: 'default', cache: false })) || {};
+    const v = airParse(r.text) || { note: String(r.text || '').replace(/\s+/g, ' ').trim().slice(0, 400) };
+    Object.assign(a, { st: 'ok', at: Date.now(), src: (r.sources || []).filter(x => x && typeof x.url === 'string' && /^https:\/\//i.test(x.url)).slice(0, 3) }, v);
+  } catch (e) {
+    const code = e && e.code;
+    if (code === 'not_granted') { AIRWS = false; delete AIR[id]; }
+    else Object.assign(a, { st: 'err', msg: code === 'rate_limited' ? L('Слишком много запросов. Попробуйте через минуту.', 'Too many requests. Try again in a minute.') : L('Не удалось найти данные. Попробуйте позже.', 'Could not find the data. Try again later.') });
+  }
+  if (S.city === id) renderAir();
+}
+function airHTML() {
+  if (!SAMPLE || !AIRWS) return '';
+  const a = AIR[S.city], band = ['good', 'mid', 'bad', 'vbad'];
+  let body;
+  if (!a) body = `<p class="hint">${L('Claude найдёт в интернете последнее измерение PM2.5 в городе и покажет, откуда оно.', 'Claude will look up the latest PM2.5 reading for the city on the web and show where it comes from.')}</p><button type="button" class="btn" data-act="airnow">${ico('search')}${L('Узнать воздух сейчас', 'Check the air now')}</button>`;
+  else if (a.st === 'loading') body = `<p class="airl" role="status"><i></i>${L('Claude ищет свежие данные…', 'Claude is searching for fresh data…')}</p>`;
+  else if (a.st === 'err') body = `<p class="warn">${esc(a.msg)}</p><button type="button" class="btn" data-act="airnow">${ico('reset')}${L('Повторить', 'Try again')}</button>`;
+  else body = `${a.pm != null ? `<div class="airv ${band[AIRBAND(a.pm)]}"><b>${nf(a.pm, a.pm < 10 ? 1 : 0)}</b><span>PM2.5, ${MET.pm.u()}${a.place || a.time ? `<br>${esc([a.place, a.time].filter(Boolean).join(', '))}` : ''}</span></div>` : ''}
+    ${a.note ? `<p class="airn">${esc(a.note)}</p>` : ''}
+    ${a.src && a.src.length ? `<p class="src">${L('Источники', 'Sources')}: ${a.src.map(x => `<a class="lnk" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(String(x.title || hostOf(x.url)).slice(0, 60))}</a>`).join(', ')}</p>` : ''}
+    <p class="src">${L('Найдено Claude в интернете', 'Found on the web by Claude')}, ${new Date(a.at).toLocaleTimeString(S.lang === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' })} · <button type="button" class="lnk" data-act="airnow">${L('Обновить', 'Refresh')}</button></p>`;
+  return `<section id="air"><h2>${L('Воздух сейчас', 'Air right now')}</h2>${body}</section>`;
+}
+function renderAir() { const el = $('#air'), h = airHTML(); if (el) { if (h) el.outerHTML = h; else el.remove(); } }
 
 // ---------------- uploads ----------------
 function parseCSV(text) {

@@ -3,7 +3,8 @@ const IC = {
   chev: 'M6 9l6 6 6-6', back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', send: 'M5 12h13M13 6l6 6-6 6',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', home: 'M3 11l9-7 9 7M6 9.5V20h12V9.5', tilt: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',
   ask: 'M4 5h16v11H10l-5 4v-4H4z', up: 'M12 15V4M7 9l5-5 5 5M4 20h16', down: 'M12 4v11M7 10l5 5 5-5M4 20h16',
-  copy: 'M9 9h11v11H9zM5 15H4V4h11v1', cam: 'M3 8h4l2-3h6l2 3h4v12H3zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z', reset: 'M4 4v6h6M20 12a8 8 0 10-2.3 5.7'
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2',
+  share: 'M16 6l-4-4-4 4M12 2v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7', spk: 'M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13', spkoff: 'M11 5L6 9H3v6h3l5 4V5zM22 9l-6 6M16 9l6 6', cam: 'M3 8h4l2-3h6l2 3h4v12H3zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z', reset: 'M4 4v6h6M20 12a8 8 0 10-2.3 5.7'
 };
 const ico = (k, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const SRC = { osm: () => L('карта', 'map'), sat: () => L('спутник', 'satellite'), model: () => L('модель', 'model'), csv: () => L('ваш файл', 'your file'), live: () => 'LIVE' };
@@ -24,7 +25,7 @@ const LENS_ENDS = { idx: () => [L('ниже', 'lower'), L('выше', 'higher')]
 
 // ---------------- small helpers ----------------
 let TT = 0;
-function toast(msg, ms = 3600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(TT); TT = setTimeout(() => t.classList.remove('on'), ms); }
+function toast(msg, ms = 3600, sel = false) { const t = $('#toast'); t.textContent = msg; t.classList.toggle('sel', sel); t.classList.add('on'); clearTimeout(TT); TT = setTimeout(() => t.classList.remove('on'), ms); }
 function tipShow(html, x, y) { const t = $('#tip'); t.innerHTML = html; t.hidden = false; moveTip(x, y); }
 function moveTip(x, y) { const t = $('#tip'); if (t.hidden) return; t.style.transform = `translate(${Math.round(Math.min(x + 14, innerWidth - t.offsetWidth - 8))}px,${Math.round(y + 16)}px)`; }
 function tipHide() { $('#tip').hidden = true; }
@@ -78,6 +79,8 @@ function renderTop() {
   $('#showTxt').textContent = L('Показ', 'Present');
   $('#bShow').setAttribute('aria-label', L('Режим показа', 'Presentation mode'));
   $('#bShow').hidden = typeof startShow !== 'function';
+  $('#shareTxt').textContent = L('Поделиться', 'Share');
+  $('#bShare').setAttribute('aria-label', L('Поделиться ссылкой на этот вид', 'Share a link to this view'));
   $('.pmin').setAttribute('aria-label', document.body.classList.contains('panel-min') ? L('Развернуть панель', 'Expand the panel') : L('Свернуть панель', 'Collapse the panel'));
   $('#bNorth').setAttribute('aria-label', L('Повернуть карту на север', 'Turn the map to north'));
   $('#cityBtn').setAttribute('aria-label', L('Выбрать город', 'Choose a city') + ': ' + cn(cityById(S.city)));
@@ -85,7 +88,8 @@ function renderTop() {
 }
 function renderCityMenu() {
   $('#cityMenu').innerHTML = CITIES.map(c => `<button type="button" role="option" aria-selected="${c.id === S.city}" data-act="city:${c.id}">${esc(cn(c))}</button>`).join('')
-    + (isPhone() && typeof startShow === 'function' ? `<button type="button" class="mshow" data-act="show">${L('Режим показа', 'Presentation mode')}</button>` : '');
+    + (isPhone() ? [typeof startShow === 'function' && ['show', L('Режим показа', 'Presentation mode')], ['share', L('Поделиться ссылкой', 'Share a link')]].filter(Boolean)
+      .map(([a, t], j) => `<button type="button" class="mshow${j ? ' mx' : ''}" data-act="${a}">${t}</button>`).join('') : '');
 }
 function toggleCityMenu(on) {
   const m = $('#cityMenu'), open = on == null ? m.hidden : on;
@@ -103,10 +107,36 @@ const LENS_IC = {
   transit: 'M7 4h10a2 2 0 0 1 2 2v10H5V6a2 2 0 0 1 2-2zM5 11h14M8 19v-3M16 19v-3'
 };
 function renderLens() {
-  const k = S.lens;
-  const btns = LENS.map(l => `<button type="button" role="tab" aria-selected="${l.k === k}" data-act="lens:${l.k}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${LENS_IC[l.k]}"/></svg><span>${l.n()}</span></button>`).join('');
-  $('#lens').innerHTML = `<div class="lbox"><div class="seg" role="tablist" aria-label="${L('Что показать на карте', 'What to show on the map')}">${btns}</div>${CITY ? legendHTML(k) : ''}</div>`;
+  const k = S.lens, el = $('#lens');
+  let box = el.querySelector('.lbox'), seg = box && box.querySelector('.seg');
+  if (!seg || seg.querySelectorAll('[role=tab]').length !== LENS.length) {
+    const btns = LENS.map(l => `<button type="button" role="tab" data-act="lens:${l.k}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${LENS_IC[l.k]}"/></svg><span></span></button>`).join('');
+    el.innerHTML = `<div class="lbox"><div class="seg" role="tablist"><i class="sind" aria-hidden="true"></i>${btns}</div></div>`;
+    box = el.querySelector('.lbox'); seg = box.querySelector('.seg');
+  }
+  seg.setAttribute('aria-label', L('Что показать на карте', 'What to show on the map'));
+  const bs = seg.querySelectorAll('[role=tab]');
+  LENS.forEach((l, j) => { const b = bs[j], n = l.n(), sp = b.querySelector('span'); b.setAttribute('aria-selected', String(l.k === k)); b.title = n; if (sp.textContent !== n) sp.textContent = n; });
+  const lg = box.querySelector('.lg'), nh = CITY ? legendHTML(k) : '';
+  if (lg) lg.outerHTML = nh; else if (nh) box.insertAdjacentHTML('beforeend', nh);
   renderPeek();
+  fitLens();
+}
+// the lens bar folds in steps when the space between the card and the chat gets short:
+// l1 puts the legend above the buttons, l2 also shows only icons on the lenses that are not chosen
+let lensRO = null, lensRAF = 0;
+function fitLens() {
+  const el = $('#lens'), box = el && el.querySelector('.lbox'), seg = box && box.querySelector('.seg');
+  if (!box) return;
+  if (!lensRO && typeof ResizeObserver === 'function') { lensRO = new ResizeObserver(() => { cancelAnimationFrame(lensRAF); lensRAF = requestAnimationFrame(fitLens); }); lensRO.observe(el); }
+  el.classList.remove('l1', 'l2', 'l3');
+  if (!isPhone()) {
+    const over = () => box.scrollWidth > box.clientWidth + 1 || seg.scrollWidth > seg.clientWidth + 1;
+    if (over()) el.classList.add('l1');
+    if (over()) el.classList.add('l2');
+    if (over()) el.classList.add('l3');
+  }
+  placeInd(seg.querySelector('.sind'), seg.querySelector('[aria-selected="true"]'), false);
 }
 // phone sheet, folded: the legend and one line about the city or the chosen district
 function renderPeek() {
@@ -127,7 +157,7 @@ function legendHTML(k) {
   else if (k === 'green' && sat) { lo = ''; hi = ''; a = L('нет зелени', 'bare'); b = L('густая зелень', 'dense green'); }
   else if (k === 'idx') { const v = CITY.ds.map(d => d.idx); lo = nf(Math.min(...v), 0); hi = nf(Math.max(...v), 0); }
   else if (k === 'lst') { const [x, y] = CITY.bounds.lst, m = Math.max(Math.abs(x), Math.abs(y), 0.5); lo = sg(-m, 1) + '°'; hi = sg(m, 1) + '°'; }
-  else { const [x, y] = CITY.bounds[k]; lo = nf(x, MET[k].d); hi = nf(y, MET[k].d) + (MET[k].u() === '%' ? '%' : ''); }
+  else { const [x, y] = CITY.bounds[k], pc = MET[k].u() === '%' ? '%' : ''; lo = nf(x, MET[k].d) + pc; hi = nf(y, MET[k].d) + pc; }
   return `<div class="lg" aria-hidden="true"><span>${a}<b>${lo}</b></span><i style="background:linear-gradient(90deg,${st})"></i><span><b>${hi}</b>${b}</span></div>`;
 }
 
@@ -138,8 +168,37 @@ const TABS = [
   { k: 'ana', n: () => L('Анализ', 'Analysis') },
   { k: 'data', n: () => L('Данные', 'Data') }
 ];
+// tabs and lens buttons are updated in place, so keyboard focus stays and the indicator can slide
 function renderTabs() {
-  $('#tabs').innerHTML = TABS.map(t => `<button type="button" role="tab" aria-selected="${S.tab === t.k}" data-act="tab:${t.k}">${t.n()}</button>`).join('');
+  const el = $('#tabs');
+  let bs = el.querySelectorAll('[role=tab]');
+  if (bs.length !== TABS.length) {
+    el.innerHTML = TABS.map(t => `<button type="button" role="tab" data-act="tab:${t.k}"></button>`).join('') + '<i class="tind" aria-hidden="true"></i>';
+    bs = el.querySelectorAll('[role=tab]');
+    if (!tabsRO && typeof ResizeObserver === 'function') { tabsRO = new ResizeObserver(() => placeInd(el.querySelector('.tind'), el.querySelector('[aria-selected="true"]'), true)); tabsRO.observe(el); }
+  }
+  TABS.forEach((t, j) => { const b = bs[j], n = t.n(); b.setAttribute('aria-selected', String(S.tab === t.k)); if (b.textContent !== n) b.textContent = n; });
+  placeInd(el.querySelector('.tind'), el.querySelector('[aria-selected="true"]'), true);
+}
+let tabsRO = null;
+// moves an indicator under button b; inset keeps it inside the button's padding (the tab underline).
+// The first placement, and any after the bar was hidden, jumps instead of sliding in from nowhere.
+function placeInd(ind, b, inset) {
+  if (!ind) return;
+  if (!b || !b.offsetWidth) { ind.style.opacity = '0'; ind._at = 0; return; }
+  const cs = inset ? getComputedStyle(b) : null, pl = inset ? parseFloat(cs.paddingLeft) : 0, pr = inset ? parseFloat(cs.paddingRight) : 0;
+  const x = b.offsetLeft + pl, w = b.offsetWidth - pl - pr, y = inset ? 0 : b.offsetTop, h = b.offsetHeight;
+  const at = `${x}|${w}|${y}|${h}`;
+  if (ind._at === at) return;
+  const jump = !ind._at;
+  if (jump) ind.style.transition = 'none';
+  ind.style.opacity = '';
+  ind.style.width = w + 'px';
+  if (!inset) ind.style.height = h + 'px';
+  ind.style.transform = `translate(${x}px,${y}px)`;
+  if (jump) { void ind.offsetWidth; ind.style.transition = ''; }
+  ind._at = at;
+  if (ind.parentNode) ind.parentNode.classList.add('ok');
 }
 function renderPanel() {
   renderTabs();
@@ -147,10 +206,34 @@ function renderPanel() {
   if (!CITY) { b.innerHTML = `<p class="mu">${L('Загружаю карту…', 'Loading the map…')}</p>`; return; }
   const v = S.tab === 'rank' ? rankView() : S.tab === 'ana' ? anaView() : S.tab === 'data' ? dataView() : S.sel >= 0 ? districtView(S.sel) : cityView();
   b.innerHTML = v;
+  // motion only when the view itself changes: a district card does not depend on the layer
+  const dv = S.tab === 'city' && S.sel >= 0, key = [S.city, S.tab, dv ? S.sel : S.lens].join('|'), fresh = key !== PVIEW;
+  PVIEW = key;
+  b.classList.remove('pin');
+  if (fresh && !reduceMotion()) { void b.offsetWidth; b.classList.add('pin'); if (dv) countUp(b.querySelector('.ring b'), CITY.ds[S.sel].idx, 800); }
+  // the ranking table needs a wider card on laptops; the map margins follow once the width settles
+  const wide = S.tab === 'rank';
+  if (document.body.classList.contains('rank-wide') !== wide) { document.body.classList.toggle('rank-wide', wide); updOff(); }
   if (S.tab === 'ana') drawScatter();
   renderPeek();
 }
 function renderAll() { renderTop(); renderLens(); renderPanel(); if (S.chatOpen) renderChatPanel(); fillLabels(); updOff(); }
+let PVIEW = '';
+// counts a number up from zero in step with the ring; ends on the exact formatted value
+function countUp(el, to, ms = 700) {
+  if (!el) return;
+  const end = nf(to, 0);
+  if (reduceMotion()) { el.textContent = end; return; }
+  const t0 = performance.now(), ease = t => 1 - Math.pow(1 - t, 3);
+  const tick = now => {
+    if (!el.isConnected) return;
+    const t = Math.min(1, (now - t0) / ms);
+    el.textContent = t < 1 ? nf(to * ease(t), 0) : end;
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  el.textContent = nf(0, 0);
+  requestAnimationFrame(tick);
+}
 
 function cityView() {
   const C = E.C || CITY.C, cfg = cityById(S.city), k = S.lens, ds = CITY.ds;
@@ -160,10 +243,7 @@ function cityView() {
   const vals = ds.map(d => lensVal(k, d)), vmax = Math.max(...vals.map(Math.abs), 1e-6), vmin = Math.min(...vals);
   const bar = d => { const v = lensVal(k, d); if (k === 'lst') { const m = Math.max(...vals.map(Math.abs), 0.5); return 50 + 50 * v / m; } return k === 'idx' ? v : 100 * (v - Math.min(0, vmin)) / (vmax - Math.min(0, vmin) || 1); };
   const best = sorted[0], worst = sorted[sorted.length - 1];
-  const lv = liveOf(S.city);
-  const live = lv && lv.pm != null ? `<section class="live"><h2>${L('Сейчас в городе', 'Right now')} <i class="tag live">LIVE</i></h2>
-    <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '')} ${nf(lv.pm / WHO, 1)} ${L('раза выше нормы ВОЗ', '× the WHO guideline')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air')}${lv.ws != null ? `<br>${L('ветер', 'wind')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
-    <p class="src">Open-Meteo, CAMS ${L('(модель атмосферы, ~40 км)', '(atmospheric model, ~40 km)')}, ${esc(lv.time.replace('T', ' '))}</p></section>` : '';
+  const live = liveHTML() + airHTML();
   return `<header class="ph"><h1>${esc(cn(cfg))}</h1><p class="sub">${sub}</p></header>
   <section class="pair"><button type="button" class="pc good" data-act="pick:${best.i}"><span>${k === 'idx' ? L('Комфортнее всего', 'Most comfortable') : L('Лучше всего', 'Best')}</span><b>${esc(dl(best))}</b><em>${esc(lensFmt(k, lensVal(k, best)))}</em></button><button type="button" class="pc bad" data-act="pick:${worst.i}"><span>${k === 'idx' ? L('Больше всего проблем', 'Most problems') : L('Хуже всего', 'Worst')}</span><b>${esc(dl(worst))}</b><em>${esc(lensFmt(k, lensVal(k, worst)))}</em></button></section>
   <section><h2>${lensTitle(k)}</h2><p class="hint">${LENS_HINT[k]()}</p>
@@ -220,7 +300,7 @@ function districtView(i) {
   const cmpI = S.cmp >= 0 && S.cmp !== i ? S.cmp : -1;
   return `<button type="button" class="back" data-act="unsel">${ico('back')}${esc(cn(cityById(S.city)))}</button>
   <header class="ph"><h1>${esc(cap(dn(d)))}</h1></header>
-  <div class="score"><b style="color:${lensInk('idx', d)}">${nf(c, 0)}</b><div><strong>${L('Комфорт', 'Comfort')} ${verdict(c)}</strong><span>${L(`${r}-е место из ${n}`, `#${r} of ${n}`)}</span></div></div>
+  <div class="score"><div class="ring" role="img" aria-label="${L(`Индекс комфорта ${nf(c, 0)} из 100`, `Comfort index ${nf(c, 0)} of 100`)}"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rt" cx="32" cy="32" r="28.5" pathLength="100"/><circle class="ra" cx="32" cy="32" r="28.5" pathLength="100" style="--v:${clamp(c, 0, 100).toFixed(1)};stroke:${inkFor(lensHex('idx', d), '#FFFFFF', 3)}"/></svg><b aria-hidden="true" style="color:${lensInk('idx', d)}" data-to="${c}">${nf(c, 0)}</b></div><div><strong>${L('Комфорт', 'Comfort')} ${verdict(c)}</strong><span>${L(`${r}-е место из ${n}`, `#${r} of ${n}`)}</span></div></div>
   <ul class="mets">${MK.map(row).join('')}</ul>
   <section><h2>${L('Главные проблемы', 'Main problems')}</h2>${dg.length ? `<ul class="probs">${dg.map(x => `<li><b>${PROB[x.k].n(x.s)}</b><span>${PROB[x.k].m()}</span></li>`).join('')}</ul>` : `<p class="mu">${L('По правилам диагностики явных проблем нет.', 'No problems flagged by the diagnostic rules.')}</p>`}</section>
   ${ms.length ? `<section><h2>${L('Что даст больше всего', 'What helps most')}</h2><ol class="meas">${ms.map(x => `<li><span>${x.m.n()}</span><b>+${nf(x.g, 1)}</b></li>`).join('')}</ol><p class="src">${L('Прирост индекса комфорта по коэффициентам модели из статьи. Это ориентир, а не прогноз.', 'Comfort index gain from the paper’s model coefficients. A guide, not a forecast.')}</p></section>` : ''}
@@ -235,11 +315,29 @@ function cmpTable(a, b) {
   return `<table class="cmp"><thead><tr><th></th><th>${esc(dl(A))}</th><th>${esc(dl(B))}</th></tr></thead><tbody>${rows.map(([k, n, x, y, f]) => { const w = win(k, x, y); return `<tr><td>${n}</td><td class="${w === 0 ? 'w' : ''}">${f(x)}</td><td class="${w === 1 ? 'w' : ''}">${f(y)}</td></tr>`; }).join('')}</tbody></table>`;
 }
 
+// ranking order for the chosen column: dir 1 puts the best district first
+function rankRows() {
+  const { k, dir } = S.rk, v = d => (k === 'idx' ? d.idx : d[k]), good = k === 'idx' ? 1 : BAD[k] ? -1 : 1;
+  return CITY.ds.slice().sort((a, b) => (v(b) - v(a)) * good * dir || b.idx - a.idx);
+}
+function rankSort(k) {
+  if (k !== 'idx' && !MK.includes(k)) return;
+  S.rk = S.rk.k === k ? { k, dir: -S.rk.dir } : { k, dir: 1 };
+  renderPanel();
+}
+// light cell tint on the comfort scale: teal where the district does well, brick where it does badly
+const tintOf = (k, d) => { const c = hex2(ramp(RAMP.idx, norm(k, d[k], CITY.bounds))); return rgb2hex(c.map(x => x + (255 - x) * 0.7)); };
+// index chip: the comfort colour with white or dark digits, whichever reads better
+const ixStyle = d => { const c = lensHex('idx', d); return `--c:${c};color:${contrast(c, '#FFFFFF') >= 3 ? '#FFFFFF' : '#121A21'}`; };
+const SHORT = { pm: () => L('Воздух', 'Air'), green: () => L('Зелень', 'Green'), lst: () => L('Жара', 'Heat'), transit: () => L('Трансп.', 'Transit'), dens: () => L('Застр.', 'Built') };
 function rankView() {
-  const A = CITY.ds.slice().sort((a, b) => b.idx - a.idx);
-  return `<header class="ph"><h1>${L('Рейтинг районов', 'District ranking')}</h1><p class="sub">${L('По индексу комфорта. Нажмите на район, чтобы открыть его на карте.', 'By comfort index. Tap a district to open it on the map.')}</p></header>
-  <div class="scroll"><table class="rank"><thead><tr><th>#</th><th>${L('Район', 'District')}</th><th>${L('Индекс', 'Index')}</th>${MK.map(k => `<th title="${esc(MET[k].full())}">${MET[k].n()}<small>${esc(MET[k].u())}</small></th>`).join('')}</tr></thead><tbody>
-  ${A.map((d, r) => `<tr data-act="pick:${d.i}" tabindex="0"><td>${r + 1}</td><td class="nm">${esc(dl(d))}</td><td><b class="ix" style="--c:${lensHex('idx', d)}">${nf(d.idx, 0)}</b></td>${MK.map(k => `<td>${MET[k].rel ? sg(d[k], MET[k].d) : nf(d[k], MET[k].d)}</td>`).join('')}</tr>`).join('')}
+  const A = rankRows(), { k: sk, dir } = S.rk;
+  const aria = k => { if (k !== sk) return 'none'; const good = k === 'idx' ? 1 : BAD[k] ? -1 : 1; return good * dir > 0 ? 'descending' : 'ascending'; };
+  const head = (k, n, u, title) => `<th data-k="${k}" aria-sort="${aria(k)}"${title ? ` title="${esc(title)}"` : ''}><button type="button" data-act="rsort:${k}" class="${k === sk ? 'on' : ''}"><span>${n}${u ? `<small>${esc(u)}</small>` : ''}</span><svg class="i sa" viewBox="0 0 24 24" aria-hidden="true"><path d="${k === sk && aria(k) === 'ascending' ? 'M7 14l5-5 5 5' : 'M7 10l5 5 5-5'}"/></svg></button></th>`;
+  const what = sk === 'idx' ? L('по индексу комфорта', 'by comfort index') : L(`по показателю «${MET[sk].n()}»`, `by ${MET[sk].n().toLowerCase()}`);
+  return `<header class="ph"><h1>${L('Рейтинг районов', 'District ranking')}</h1><p class="sub">${L(`Сейчас ${what}. Нажмите на заголовок столбца, чтобы отсортировать, и на район, чтобы открыть его на карте.`, `Sorted ${what}. Tap a column header to sort and a district to open it on the map.`)}</p></header>
+  <div class="scroll"><table class="rank"><thead><tr><th class="rn">#</th><th class="nm">${L('Район', 'District')}</th>${head('idx', L('Индекс', 'Index'), '', '')}${MK.map(k => head(k, MET[k].n(), MET[k].u(), MET[k].full())).join('')}</tr></thead><tbody>
+  ${A.map((d, r) => `<tr data-act="pick:${d.i}" tabindex="0"><td class="rn">${r + 1}</td><td class="nm" data-r="${r + 1}">${esc(dl(d))}</td><td class="ixc"><b class="ix" style="${ixStyle(d)}">${nf(d.idx, 0)}</b></td>${MK.map(k => `<td class="mv" data-l="${esc(SHORT[k]())}" style="background:${tintOf(k, d)}">${MET[k].rel ? sg(d[k], MET[k].d) : nf(d[k], MET[k].d)}</td>`).join('')}</tr>`).join('')}
   </tbody></table></div>
   <p class="src">${L('Воздух — PM2.5 в мкг/м³ (модель). Жара — отклонение температуры поверхности от среднего по городу, °C (Landsat). Зелень — % площади с растительностью (Landsat). Транспорт и застройка — % по карте OpenStreetMap.', 'Air is PM2.5 in µg/m³ (model). Heat is the surface temperature deviation from the city mean, °C (Landsat). Greenery is % of area with vegetation (Landsat). Transit and built-up land are % from OpenStreetMap.')}</p>`;
 }
@@ -270,31 +368,69 @@ function anaView() {
   <li>${L('<b>Жара</b>: средняя температура поверхности района по 6 безоблачным снимкам Landsat за июнь–август 2025 минус среднее по городу. Снимки выровнены по медиане, чтобы разные дни были сопоставимы.', '<b>Heat</b>: mean land surface temperature of the district from 6 cloud-free Landsat scenes of June–August 2025 minus the city mean. Scenes are aligned by their medians so different days are comparable.')}</li>
   <li>${L('<b>Индекс</b>: показатели приводятся к шкале 0–1 внутри города (для воздуха, жары и застройки шкала обратная) и складываются с весами.', '<b>Index</b>: indicators are scaled 0–1 within the city (reversed for air, heat and built-up land) and summed with the weights.')}</li></ul></section>`;
 }
+// text width and font metrics for chart labels (one shared canvas)
+let MCTX = null;
+function textBox(s, font) {
+  if (!MCTX) MCTX = document.createElement('canvas').getContext('2d');
+  MCTX.font = font;
+  const m = MCTX.measureText(s), asc = m.fontBoundingBoxAscent || 11, desc = m.fontBoundingBoxDescent || 3;
+  return { w: m.width, asc, h: asc + desc };
+}
+// round tick values (1, 2, 2.5 or 5 × 10^k) inside [a, b]: the step whose count is nearest n, never fewer than 3
+function niceTicks(a, b, n = 4) {
+  const e = Math.floor(Math.log10((b - a || 1) / n));
+  let best = null;
+  for (let k = e - 1; k <= e + 1; k++) for (const m of [1, 2, 2.5, 5]) {
+    const st = m * 10 ** k, c = Math.floor(b / st + 1e-9) - Math.ceil(a / st - 1e-9) + 1;
+    if (c >= 3 && (!best || Math.abs(c - n) < best.sc || (Math.abs(c - n) === best.sc && st > best.st))) best = { st, sc: Math.abs(c - n) };
+  }
+  const step = best ? best.st : (b - a) / 2 || 1, out = [];
+  for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(10));
+  let d = 0;
+  while (d < 3 && Math.abs(Math.round(step * 10 ** d) - step * 10 ** d) > 1e-6) d++;
+  return { ticks: out, d };
+}
+let scatRO = null;
 function drawScatter() {
   const svg = $('#scat');
   if (!svg) return;
-  const c = corrStat(S.cor.x, S.cor.y), W = svg.clientWidth || 320, H = Math.round(Math.min(260, W * 0.72)), p = { l: 40, r: 12, t: 12, b: 34 };
+  if (!scatRO && typeof ResizeObserver === 'function') scatRO = new ResizeObserver(es => { const el = es[0].target; if (el.isConnected && Math.abs(el.clientWidth - (+el.dataset.w || 0)) > 2) drawScatter(); });
+  if (scatRO && !svg.dataset.obs) { scatRO.disconnect(); scatRO.observe(svg); svg.dataset.obs = '1'; }
+  const c = corrStat(S.cor.x, S.cor.y), W = svg.clientWidth || 320, H = Math.round(clamp(W * 0.74, 220, 300)), p = { l: 52, r: 14, t: 14, b: 46 };
+  svg.dataset.w = W;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.style.height = H + 'px';
   const xs = c.x, ys = c.y, x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const px = x0 - (x1 - x0) * 0.08 || x0 - 1, qx = x1 + (x1 - x0) * 0.08 || x1 + 1, py = y0 - (y1 - y0) * 0.1 || y0 - 1, qy = y1 + (y1 - y0) * 0.1 || y1 + 1;
   const X = v => p.l + ((v - px) / (qx - px)) * (W - p.l - p.r), Y = v => H - p.b - ((v - py) / (qy - py)) * (H - p.t - p.b);
-  const ticks = (a, b) => { const s = (b - a) / 3; return [a + s * 0.5, a + s * 1.5, a + s * 2.5]; };
-  let h = '';
-  ticks(py, qy).forEach(v => { h += `<line x1="${p.l}" x2="${W - p.r}" y1="${Y(v)}" y2="${Y(v)}" class="gr"/><text x="${p.l - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${nf(v, Math.abs(qy - py) < 6 ? 1 : 0)}</text>`; });
-  ticks(px, qx).forEach(v => { h += `<text x="${X(v)}" y="${H - p.b + 16}" text-anchor="middle" class="ax">${nf(v, Math.abs(qx - px) < 6 ? 1 : 0)}</text>`; });
-  h += `<text x="${W - p.r}" y="${H - 4}" text-anchor="end" class="al">${esc(MET[S.cor.x].n())}${MET[S.cor.x].u() ? ', ' + esc(MET[S.cor.x].u()) : ''}</text>`;
-  h += `<line x1="${X(px)}" y1="${Y(c.icpt + c.slope * px)}" x2="${X(qx)}" y2="${Y(c.icpt + c.slope * qx)}" class="fit"/>`;
-  const placed = [];
-  CITY.ds.forEach((d, i) => {
-    const cx = X(xs[i]), cy = Y(ys[i]);
-    h += `<circle cx="${cx}" cy="${cy}" r="${S.sel === i ? 7 : 5.5}" class="pt${S.sel === i ? ' on' : ''}" data-act="pick:${i}"><title>${esc(dl(d))}</title></circle>`;
-    const lw = Math.min(110, dl(d).length * 6.4);
-    let lx = cx + 9, ly = cy + 4;
-    if (lx + lw > W - p.r) lx = cx - 9 - lw;
-    for (let k = 0; k < 4 && placed.some(r => lx < r[2] && lx + lw > r[0] && ly - 10 < r[3] && ly + 2 > r[1]); k++) ly += 12;
-    placed.push([lx, ly - 10, lx + lw, ly + 2]);
-    h += `<text x="${lx}" y="${ly}" class="pl">${esc(dl(d).length > 17 ? dl(d).slice(0, 16) + '…' : dl(d))}</text>`;
+  const tx = niceTicks(px, qx, W < 360 ? 3 : 4), ty = niceTicks(py, qy, 4), mx = MET[S.cor.x], my = MET[S.cor.y];
+  const fmt = (k, v, d) => (MET[k].rel && Math.abs(v) > 1e-9 ? sg(v, d) : nf(v, d));
+  let h = `<defs><clipPath id="scl"><rect x="${p.l}" y="${p.t}" width="${W - p.l - p.r}" height="${H - p.t - p.b}"/></clipPath></defs>`;
+  ty.ticks.forEach(v => { h += `<line x1="${p.l}" x2="${W - p.r}" y1="${Y(v)}" y2="${Y(v)}" class="gr"/><text x="${p.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${fmt(S.cor.y, v, ty.d)}</text>`; });
+  tx.ticks.forEach(v => { h += `<line x1="${X(v)}" x2="${X(v)}" y1="${p.t}" y2="${H - p.b}" class="gr"/><text x="${X(v)}" y="${H - p.b + 16}" text-anchor="middle" class="ax">${fmt(S.cor.x, v, tx.d)}</text>`; });
+  const axt = m => esc(m.n()) + (m.u() ? ', ' + esc(m.u()) : '');
+  h += `<text x="${p.l + (W - p.l - p.r) / 2}" y="${H - 8}" text-anchor="middle" class="al">${axt(mx)}</text>`;
+  h += `<text transform="rotate(-90)" x="${-(p.t + (H - p.t - p.b) / 2)}" y="14" text-anchor="middle" class="al">${axt(my)}</text>`;
+  h += `<line x1="${X(px)}" y1="${Y(c.icpt + c.slope * px)}" x2="${X(qx)}" y2="${Y(c.icpt + c.slope * qx)}" class="fit" clip-path="url(#scl)"/>`;
+  // dots first (with a larger invisible hit area), then labels placed in clear space around their dot
+  const pts = CITY.ds.map((d, i) => ({ d, i, cx: X(xs[i]), cy: Y(ys[i]), r: S.sel === i ? 7 : 5.5 }));
+  pts.forEach(q => { h += `<circle cx="${q.cx}" cy="${q.cy}" r="${q.r}" class="pt${S.sel === q.i ? ' on' : ''}"/><circle cx="${q.cx}" cy="${q.cy}" r="13" class="hit" data-act="pick:${q.i}" data-i="${q.i}"><title>${esc(dl(q.d))}</title></circle>`; });
+  const font = `500 11.5px Onest, system-ui, sans-serif`, obst = pts.map(q => ({ x: q.cx - q.r - 2, y: q.cy - q.r - 2, w: 2 * q.r + 4, h: 2 * q.r + 4 })), placed = [];
+  const free = b => b.x >= p.l + 2 && b.y >= p.t && b.x + b.w <= W - p.r && b.y + b.h <= H - p.b - 2
+    && !placed.some(o => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h)
+    && !obst.some(o => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h);
+  const cx0 = (p.l + W - p.r) / 2, cy0 = (p.t + H - p.b) / 2;
+  pts.slice().sort((a, b) => (b.i === S.sel) - (a.i === S.sel) || Math.hypot(b.cx - cx0, b.cy - cy0) - Math.hypot(a.cx - cx0, a.cy - cy0)).forEach(q => {
+    const txt = dl(q.d).length > 18 ? dl(q.d).slice(0, 17) + '…' : dl(q.d), m = textBox(txt, font), w = m.w + 1, g = q.r + 4;
+    const cand = [[q.cx + g, q.cy - m.h / 2], [q.cx - g - w, q.cy - m.h / 2], [q.cx - w / 2, q.cy - g - m.h], [q.cx - w / 2, q.cy + g],
+      [q.cx + g - 2, q.cy - g - m.h + 4], [q.cx - g - w + 2, q.cy - g - m.h + 4], [q.cx + g - 2, q.cy + g - 4], [q.cx - g - w + 2, q.cy + g - 4]];
+    for (const [x, y] of cand) {
+      const b = { x, y, w, h: m.h };
+      if (!free(b)) continue;
+      placed.push(b);
+      h += `<text x="${x}" y="${y + m.asc}" class="pl${q.i === S.sel ? ' on' : ''}">${esc(txt)}</text>`;
+      break;
+    }
   });
   svg.innerHTML = h;
 }
@@ -313,7 +449,7 @@ function dataView() {
   ${E.ok ? `<button type="button" class="btn" data-act="shot">${ico('cam')}${L('Снимок карты', 'Map snapshot')}</button>` : ''}</div></section>
   <section><h2>${L('О проекте', 'About')}</h2>
   <p>${L('UrbanTwin — цифровой двойник для семи городов Казахстана. Он показывает, как распределены по районам воздух, летний перегрев, зелень и транспорт, и подсказывает, где меры дадут больше эффекта.', 'UrbanTwin is a digital twin for seven cities of Kazakhstan. It shows how air, summer heat, greenery and transit are distributed across districts and suggests where measures will pay off most.')}</p>
-  <dl class="facts src2"><div><dt>${L('Карта', 'Map')}</dt><dd>© ${L('участники', 'contributors')} OpenStreetMap, ODbL; Overture Maps, ${L('выпуск', 'release')} 2026-12-16</dd></div><div><dt>${L('Спутник', 'Satellite')}</dt><dd>Landsat 8/9 Collection 2 (USGS), ${L('лето 2025', 'summer 2025')}; Microsoft Planetary Computer</dd></div><div><dt>${L('Рельеф', 'Terrain')}</dt><dd>AWS Terrain Tiles (SRTM ${L('и другие', 'and others')})</dd></div><div><dt>${L('Воздух', 'Air')}</dt><dd>IQAir 2025, ${L('норма ВОЗ 2021', 'WHO 2021 guideline')}${LIVE.st === 'live' ? ', Open-Meteo (CAMS)' : ''}</dd></div><div><dt>${L('Модель', 'Model')}</dt><dd>${L('коэффициенты из статьи проекта UrbanTwin, 2026', 'coefficients from the UrbanTwin project paper, 2026')}</dd></div></dl></section>`;
+  <dl class="facts src2"><div><dt>${L('Карта', 'Map')}</dt><dd>© ${L('участники', 'contributors')} OpenStreetMap, ODbL; Overture Maps, ${L('выпуск', 'release')} 2026-12-16</dd></div><div><dt>${L('Спутник', 'Satellite')}</dt><dd>Landsat 8/9 Collection 2 (USGS), ${L('лето 2025', 'summer 2025')}; Microsoft Planetary Computer</dd></div><div><dt>${L('Рельеф', 'Terrain')}</dt><dd>AWS Terrain Tiles (SRTM ${L('и другие', 'and others')})</dd></div><div><dt>${L('Воздух', 'Air')}</dt><dd>IQAir 2025, ${L('норма ВОЗ 2021', 'WHO 2021 guideline')}${AIRWS ? L(', сейчас — веб-поиск Claude', ', right now: Claude web search') : ''}${LIVE.st === 'live' || LIVE.st === 'cache' ? L(', сейчас — Open-Meteo (CAMS)', ', right now: Open-Meteo (CAMS)') : ''}</dd></div><div><dt>${L('Модель', 'Model')}</dt><dd>${L('коэффициенты из статьи проекта UrbanTwin, 2026', 'coefficients from the UrbanTwin project paper, 2026')}</dd></div></dl></section>`;
 }
 
 // ---------------- welcome ----------------
@@ -339,6 +475,38 @@ function setLoading(txt, frac) {
   $('#ltext').textContent = txt;
   $('#lbar').style.width = Math.round(clamp(frac, 0, 1) * 100) + '%';
 }
+// ---------------- intro ----------------
+const INTRO = window.__utIntro || { t0: 0, skip: 0 }, INTRO_MIN = 2100;
+let INTRO_OUT = false, INTRORISE = 0, LASTP = null;
+function introState() { return !$('#intro') ? 'done' : INTRO_OUT ? 'out' : 'on'; }
+function introKill() { const i = $('#intro'); if (i) i.remove(); INTRO_OUT = false; }
+// ends once the map is ready (or the welcome covers it) and the drawing has had its moment
+function introTry() {
+  if (introState() !== 'on') return;
+  const left = INTRO_MIN - (performance.now() - INTRO.t0);
+  if (left > 0) setTimeout(() => introEnd(false), left); else introEnd(false);
+}
+function introEnd(fast) {
+  const i = $('#intro');
+  if (!i || INTRO_OUT) return;
+  INTRO_OUT = true;
+  const lg = i.querySelector('.ilogo'), b = $('.brand img');
+  // the logo lands on the one in the top bar
+  if (!fast && lg && b) {
+    const r = lg.getBoundingClientRect(), t = b.getBoundingClientRect();
+    if (t.width && r.width) lg.style.transform = `translate(${t.left + t.width / 2 - (r.left + r.width / 2)}px,${t.top + t.height / 2 - (r.top + r.height / 2)}px) scale(${t.height / r.height})`;
+  }
+  i.classList.add('out');
+  if (fast) i.classList.add('fast');
+  document.body.classList.add('ui-in');
+  if (INTRORISE) { riseIn(INTRORISE); INTRORISE = 0; }
+  // still loading and no welcome over the map: the usual loading card takes over
+  if (E.ready !== S.city && $('#welcome').hidden && LASTP) setLoading(LASTP[0], LASTP[1]);
+  setTimeout(() => { i.remove(); INTRO_OUT = false; }, fast ? 320 : 780);
+  setTimeout(() => document.body.classList.remove('ui-in'), 1800);
+}
+window.__utIntroEnd = introEnd;
+if (INTRO.skip && $('#intro')) setTimeout(() => introEnd(true), 0);
 function hideLoading() { const l = $('#loading'); l.classList.add('done'); setTimeout(() => { l.hidden = true; l.classList.remove('done'); }, 400); }
 
 // ---------------- map interaction ----------------
@@ -374,18 +542,86 @@ function selectD(i, fly = true) {
   apply3D();
   updOff();
   if (fly && E.ok) flyDistrict(i);
-  saveState();
+  saveState(); syncHash();
 }
 function unselect() {
   S.sel = -1; S.cmp = -1;
   renderPanel(); apply3D();
-  saveState();
+  saveState(); syncHash();
 }
 function setLens(k) {
   if (!LENS.some(l => l.k === k)) return;
   S.lens = k;
   renderLens(); renderPanel(); apply3D(); updOff();
-  saveState();
+  saveState(); syncHash();
+}
+
+// ---------------- links: #city[-district][-layer] ----------------
+const ARTURL = 'https://claude.ai/artifact/FToAs7h3mFDYzfSAdoGpMF';
+let SLUGS = null, HASHSET = null;
+const hashNow = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch (e) { return h; } };
+// ASCII names of the districts, unique within the city; none ends with a layer name, so links parse one way
+function slugs() {
+  if (!CITY) return [];
+  if (SLUGS && SLUGS.city === CITY) return SLUGS.s;
+  const used = new Set();
+  const s = CITY.ds.map(d => {
+    let b = translit(d.en || d.label || d.ru).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'd' + (d.i + 1);
+    if (LENS.some(l => b === l.k || b.endsWith('-' + l.k))) b += '-z';
+    let x = b, n = 1;
+    while (used.has(x)) x = b + '-' + ++n;
+    used.add(x);
+    return x;
+  });
+  SLUGS = { city: CITY, s };
+  return s;
+}
+function hashOf() {
+  const p = [S.city];
+  if (CITY && CITY.id === S.city && S.sel >= 0 && CITY.ds[S.sel]) p.push(slugs()[S.sel]);
+  if (S.lens && S.lens !== 'idx') p.push(S.lens);
+  return p.join('-');
+}
+function syncHash() {
+  const h = hashOf();
+  HASHSET = h;
+  if (hashNow() === h) return;
+  try { location.replace('#' + h); } catch (e) { /* the address cannot change here */ }
+}
+function parseHash(h) {
+  let t;
+  try { t = decodeURIComponent(String(h || '').replace(/^#/, '')).toLowerCase().split('-').filter(Boolean); } catch (e) { return null; }
+  if (!t.length || !CITIES.some(c => c.id === t[0])) return null;
+  const city = t.shift();
+  const lens = t.length && LENS.some(l => l.k === t[t.length - 1]) ? t.pop() : 'idx';
+  return { city, slug: t.join('-'), lens };
+}
+async function applyHash(h) {
+  const p = parseHash(h);
+  if (!p) return false;
+  if (!$('#welcome').hidden) hideWelcome();
+  if (p.city !== S.city || !CITY) {
+    S.lens = p.lens;
+    renderLens();
+    await switchCity(p.city);
+    if (!CITY || CITY.id !== p.city) return false;
+  } else if (S.lens !== p.lens) setLens(p.lens);
+  const i = p.slug ? slugs().indexOf(p.slug) : -1;
+  if (i >= 0) { if (S.sel !== i) selectD(i); } else if (S.sel >= 0) unselect();
+  syncHash();
+  return true;
+}
+function onHashChange() {
+  const h = hashNow();
+  if (h && h !== HASHSET) applyHash(h);
+}
+// Share: Claude's own share panel where it is offered, otherwise copy the link
+// (the artifact's address inside Claude, the page's own address on the website)
+let UI = null, UISH = null, UIST = null;
+function shareLink() {
+  if (UISH && UIST && !isPhone()) { UISH.set({ open: !UIST.open }); return; }
+  const url = (inClaude() ? ARTURL : location.href.split('#')[0]) + '#' + hashOf(), fail = () => toast(url, 8000, true);
+  try { navigator.clipboard.writeText(url).then(() => toast(L('Ссылка скопирована. Она откроет этот город, район и слой.', 'Link copied. It opens this city, district and layer.')), fail); } catch (e) { fail(); }
 }
 
 // ---------------- uploads ----------------

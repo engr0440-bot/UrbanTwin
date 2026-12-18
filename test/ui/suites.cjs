@@ -902,3 +902,117 @@ test('ds: top bar shows which panel is open', async open => {
   eq(on.exp, 'true', 'chat button expanded');
   assert(on.bg !== off.bg, 'pressed chat button looks different: ' + JSON.stringify([off, on]));
 });
+
+// ---------------- UrbanTwin 4: responsive layout ----------------
+const LAYOUTS = [['1920×1080', 1920, 1080, false], ['1366×768', 1366, 768, false], ['768×1024 touch', 768, 1024, true], ['390×844 touch', 390, 844, true], ['360×800 touch', 360, 800, true], ['844×390 touch (phone sideways)', 844, 390, true]];
+// waits until every finite animation and transition has finished, then two frames for the resize observers
+async function calm(page) {
+  await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect.getComputedTiming().endTime === Infinity), null, { timeout: 10000 });
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+// what is wrong on screen right now: sideways scroll, fixed parts that overlap or leave the screen, a cut city name, small touch targets
+function layoutProblems(page, touch) {
+  return page.evaluate(touch => {
+    const out = [], W = innerWidth, H = innerHeight, R = e => e.getBoundingClientRect();
+    const vis = el => { if (!el || !el.getClientRects().length) return false; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false; } return true; };
+    const name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '')) + (e.dataset && e.dataset.act ? `[${e.dataset.act}]` : '');
+    if (document.documentElement.scrollWidth > W + 1 || document.body.scrollWidth > W + 1) out.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${W}`);
+    const groups = {
+      top: [...document.querySelectorAll('#top > *')].filter(e => vis(e) && e.offsetWidth > 0),
+      panel: [document.querySelector('#panel')].filter(vis),
+      lens: [document.querySelector('#lens .lbox')].filter(vis),
+      mapbtns: [...document.querySelectorAll('#mapbtns button')].filter(vis),
+    };
+    const keys = Object.keys(groups);
+    for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) for (const a of groups[keys[i]]) for (const b of groups[keys[j]]) {
+      const A = R(a), B = R(b), x = Math.min(A.right, B.right) - Math.max(A.left, B.left), y = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
+      if (x > 0.5 && y > 0.5) out.push(`${name(a)} overlaps ${name(b)} by ${x.toFixed(0)}×${y.toFixed(0)}`);
+    }
+    // the phone sheet may hang below the screen edge on purpose; nothing else may leave the screen
+    for (const k of keys) for (const e of groups[k]) {
+      const A = R(e);
+      if (A.left < -0.5 || A.right > W + 0.5 || A.top < -0.5 || (k !== 'panel' && A.bottom > H + 0.5)) out.push(`${name(e)} leaves the screen: ${[A.left, A.top, A.right, A.bottom].map(Math.round)}`);
+    }
+    for (const s of ['#top', '#pbody', '#pbody .scroll', '#lens .lbox', '#lens .seg']) { const e = document.querySelector(s); if (e && vis(e) && e.scrollWidth > e.clientWidth + 1) out.push(`${s} scrolls sideways: ${e.scrollWidth} > ${e.clientWidth}`); }
+    const cn = document.querySelector('#cityName');
+    if (cn && vis(cn) && cn.scrollWidth > cn.clientWidth + 1) out.push(`city name cut: ${cn.scrollWidth} > ${cn.clientWidth}`);
+    if (touch) for (const e of document.querySelectorAll('button, a[href], input, select, textarea, [data-act], [tabindex="0"]')) {
+      // map labels are exempt: the district shape under each label picks the same district and is much larger
+      if (e.closest('#labels') || !vis(e)) continue;
+      const A = R(e);
+      if (A.right <= 0 || A.left >= W || A.bottom <= 0 || A.top >= H) continue;
+      // a control under something else (the phone chat, an open menu, the edge of a scrolled list) is not a target right now
+      const t = document.elementFromPoint(Math.min(Math.max((A.left + A.right) / 2, 0), W - 1), Math.min(Math.max((A.top + A.bottom) / 2, 0), H - 1));
+      if (!t || !(t === e || e.contains(t))) continue;
+      if (A.width < 39.5 || A.height < 39.5) out.push(`small touch target ${name(e)} ${A.width.toFixed(0)}×${A.height.toFixed(0)}`);
+    }
+    return out;
+  }, touch);
+}
+// tablets keep the lens names: every label shown in full
+function lensLabelProblems(page) {
+  return page.evaluate(() => [...document.querySelectorAll('#lens .seg button')].flatMap(b => {
+    const s = b.querySelector('span'), r = s.getBoundingClientRect();
+    return r.width > 8 && s.scrollWidth <= s.clientWidth + 1 && b.scrollWidth <= b.clientWidth + 1 ? [] : [`lens label "${s.textContent}" hidden or cut (${Math.round(r.width)} px)`];
+  }));
+}
+for (const [tag, w, h, touch] of LAYOUTS) test(`layout: ${tag} no overflow and no overlap`, async open => {
+  const { page } = await open({ viewport: { width: w, height: h }, touch }); await ready(page);
+  await page.evaluate(() => document.fonts.ready);
+  const phone = w < 760, tablet = w >= 760 && w < 1100 && h > 500, bad = [];
+  const look = async (st, labels) => {
+    await calm(page);
+    (await layoutProblems(page, touch)).forEach(p => bad.push(`${st}: ${p}`));
+    if (labels) (await lensLabelProblems(page)).forEach(p => bad.push(`${st}: ${p}`));
+  };
+  await look('city', tablet);
+  await page.click('#cityBtn'); await look('city menu');
+  await page.keyboard.press('Escape');
+  await page.click('#bSearch'); await page.fill('#sq', 'ул'); await look('search');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => UT.selectD(4)); await look('district', tablet);
+  if (phone) await page.evaluate(() => UT.setSheet('half'));
+  await page.click('[data-act="tab:rank"]'); await look('ranking', tablet);
+  if (phone) await page.evaluate(() => UT.setSheet('full'));
+  await page.click('[data-act="tab:ana"]'); await look('analysis');
+  await page.evaluate(() => UT.toggleChat(true)); await look('chat');
+  eq(bad, [], `layout problems at ${tag}`);
+});
+test('layout: the card is wider on big screens and stays narrow on tablets', async open => {
+  const W = {};
+  for (const [w, h, touch] of [[1920, 1080, false], [1366, 768, false], [1024, 768, true], [768, 1024, true]]) {
+    const env = await open({ viewport: { width: w, height: h }, touch }); await ready(env.page);
+    const pw = () => env.page.$eval('#panel', e => Math.round(e.getBoundingClientRect().width));
+    await calm(env.page); const city = await pw();
+    await env.page.click('[data-act="tab:rank"]'); await calm(env.page);
+    W[w] = { city, rank: await pw() };
+    await env.ctx.close();
+  }
+  assert(W[1920].city > W[1366].city, 'wider card at 1920: ' + JSON.stringify(W));
+  assert(W[768].city < W[1366].city && W[1024].city === W[768].city, 'narrower card on tablets: ' + JSON.stringify(W));
+  assert(W[768].rank === W[768].city && W[1024].rank === W[1024].city, 'the ranking keeps the tablet card: ' + JSON.stringify(W));
+  assert(W[1366].rank > W[1366].city, 'the ranking widens the laptop card: ' + JSON.stringify(W));
+});
+test('layout: the city title stays on one line on tablets and phones', async open => {
+  for (const [w, h] of [[768, 1024], [1024, 768], [390, 844], [360, 800]]) {
+    const env = await open({ viewport: { width: w, height: h }, touch: true }); await ready(env.page);
+    if (w < 760) await env.page.evaluate(() => UT.setSheet('half'));
+    await calm(env.page);
+    const lines = await env.page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('#pbody .ph h1')); return new Set([...r.getClientRects()].map(q => Math.round(q.top))).size; });
+    await env.ctx.close();
+    eq(lines, 1, `title lines at ${w}`);
+  }
+});
+test('rank: a district card highlights as one piece on hover', async open => {
+  const { page } = await openRank(open, { viewport: { width: 900, height: 800 } });
+  await calm(page);
+  await page.hover('.rank tbody tr:nth-child(3) td.nm');
+  await calm(page);
+  const s = await page.evaluate(() => {
+    const tr = document.querySelector('.rank tbody tr:nth-child(3)'), bg = e => getComputedStyle(e).backgroundColor;
+    const hex = c => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
+    return { row: bg(tr), name: bg(tr.querySelector('td.nm')), idx: bg(tr.querySelector('td.ixc')), sunken: hex(getComputedStyle(document.documentElement).getPropertyValue('--sunken')) };
+  });
+  eq(s.row, s.sunken, 'hovered card');
+  eq([s.name, s.idx], ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'], 'cells inside the card stay clear');
+});

@@ -139,6 +139,9 @@ function fitLens() {
     if (over()) el.classList.add('l3');
   }
   placeInd(seg.querySelector('.sind'), seg.querySelector('[aria-selected="true"]'), false);
+  // the lens bar's height decides where the map buttons stand on tablets and how much map stays clear
+  const h = el.offsetHeight;
+  if (h !== fitLens.h) { fitLens.h = h; updOff(); }
 }
 // phone sheet, folded: the legend and one line about the city or the chosen district
 function renderPeek() {
@@ -431,7 +434,9 @@ function drawScatter() {
   h += `<line x1="${X(px)}" y1="${Y(c.icpt + c.slope * px)}" x2="${X(qx)}" y2="${Y(c.icpt + c.slope * qx)}" class="fit" clip-path="url(#scl)"/>`;
   // dots first (with a larger invisible hit area), then labels placed in clear space around their dot
   const pts = CITY.ds.map((d, i) => ({ d, i, cx: X(xs[i]), cy: Y(ys[i]), r: S.sel === i ? 7 : 5.5 }));
-  pts.forEach(q => { h += `<circle cx="${q.cx}" cy="${q.cy}" r="${q.r}" class="pt${S.sel === q.i ? ' on' : ''}"/><circle cx="${q.cx}" cy="${q.cy}" r="13" class="hit" data-act="pick:${q.i}" data-i="${q.i}"><title>${esc(dl(q.d))}</title></circle>`; });
+  // a fingertip needs a 40-px target; a mouse pointer gets a tighter one so near dots stay apart
+  const hitR = matchMedia('(pointer: coarse)').matches ? 20 : 13;
+  pts.forEach(q => { h += `<circle cx="${q.cx}" cy="${q.cy}" r="${q.r}" class="pt${S.sel === q.i ? ' on' : ''}"/><circle cx="${q.cx}" cy="${q.cy}" r="${hitR}" class="hit" data-act="pick:${q.i}" data-i="${q.i}"><title>${esc(dl(q.d))}</title></circle>`; });
   const font = `500 11.5px Onest, system-ui, sans-serif`, obst = pts.map(q => ({ x: q.cx - q.r - 2, y: q.cy - q.r - 2, w: 2 * q.r + 4, h: 2 * q.r + 4 })), placed = [];
   const free = b => b.x >= p.l + 2 && b.y >= p.t && b.x + b.w <= W - p.r && b.y + b.h <= H - p.b - 2
     && !placed.some(o => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h)

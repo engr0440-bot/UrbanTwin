@@ -42,22 +42,27 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#intro .itx{opacity:1!important}}
 
-/* intro: the logo's halves lock together and lines wind out of its corners past every screen edge (src/intro.js) */
+/* intro: the logo's halves lock together, lines leave its corners, build a small city around it and wind out past
+   the screen edges; the city comes alive and the wordmark rises under it (src/intro.js) */
 #intro{position:fixed;inset:0;z-index:100;overflow:hidden}
 #intro .ibg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#FAFBF9 0,var(--bg) 64%);transition:opacity .6s ease}
-#intro .ilines{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity .2s}
+#intro .ilines{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity .45s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
 #intro .ilogo{position:absolute;transform-origin:50% 50%;transition:transform .74s cubic-bezier(.65,0,.25,1),opacity .3s}
 #intro .ilogo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #intro .ilogo path{fill:none;stroke-width:6;stroke-linejoin:miter}
 #intro .ut-c{stroke:var(--b1)}
 #intro .ut-g{stroke:var(--b2)}
-#intro .itx{position:absolute;left:24px;right:24px;display:grid;justify-items:center;gap:10px;font-size:var(--fs3);color:var(--ink2);opacity:0;animation:ifade .4s ease 2s forwards}
+#intro .iwm{position:absolute;left:0;right:0;width:max-content;margin:0 auto;white-space:nowrap;font-weight:700;letter-spacing:-.02em;color:var(--ink);transform-origin:50% 50%;transition:transform .74s cubic-bezier(.65,0,.25,1),opacity .3s}
+#intro .iwm b{font-weight:700;color:var(--acc);background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#intro .itx{position:absolute;left:24px;right:24px;display:grid;justify-items:center;gap:10px;font-size:var(--fs3);color:var(--ink2);opacity:0;animation:ifade .4s ease 3.4s forwards}
 #intro .itx span{background:var(--bg);padding:3px 10px;border-radius:var(--r1);text-align:center}
 #intro .itx i{width:132px;height:2px;border-radius:2px;background:var(--rule);overflow:hidden;box-shadow:0 0 0 5px var(--bg)}
 #intro .itx i::after{content:'';display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--b1),var(--b2));transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .3s}
 @keyframes ifade{to{opacity:1}}
 #intro.out{pointer-events:none}
-#intro.out .ibg,#intro.out .ilines{opacity:0}
+#intro.out .ibg,#intro.out .ilines,#intro.out .iwm.gone{opacity:0}
+/* the drawing dissolves with a slight zoom toward the viewer while the logo and the wordmark fly to the top bar */
+#intro.out .ilines{transform:scale(1.035)}
 #intro.out .itx{opacity:0;animation:none;transition:opacity .2s}
 #intro.fast{opacity:0;transition:opacity .28s}
 /* the interface arrives once the intro steps aside; the plain styles are the final state */
@@ -67,6 +72,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 @keyframes inRight{from{opacity:0;transform:translateX(22px)}}
 @keyframes inSheet{from{transform:translateY(100%)}}
 body.ui-in #top{animation:inTop .55s var(--out) .1s backwards}
+body.brand-wait .brand{opacity:0}
 body.ui-in #panel{animation:inLeft .6s var(--out) .2s backwards}
 body.ui-in #lens{animation:inUp .55s var(--out) .3s backwards}
 body.ui-in #mapbtns{animation:inRight .55s var(--out) .36s backwards}
@@ -92,7 +98,7 @@ body.ui-in #welcome .wcard{animation:inUp .6s var(--out) .18s backwards}
 .brand .lgo{width:26px;height:32px;display:block;flex:none}
 .wm{font-weight:700;font-size:18px;letter-spacing:-.02em;color:var(--ink)}
 .wm b{font-weight:700;color:var(--acc);background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-@media (forced-colors:active){.wm b{background:none;-webkit-text-fill-color:currentColor}}
+@media (forced-colors:active){.wm b,#intro .iwm b{background:none;-webkit-text-fill-color:currentColor}}
 .pill{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:var(--r2);background:var(--paper);box-shadow:var(--e1);white-space:nowrap}
 .pill:hover{background:var(--sunken)}
 .pill[aria-expanded=true]{background:var(--accs);color:var(--acc2)}

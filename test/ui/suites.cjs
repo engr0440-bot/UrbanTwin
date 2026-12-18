@@ -418,22 +418,22 @@ test('intro: lines are curved', async open => {
   const miss = f.heads.filter((h, i) => h[0] > 2 && h[1] > 2 && h[0] < r.W - 2 && h[1] < r.H - 2 && !px.hits[i]);
   eq(miss.length, 0, 'heads not drawn mid-way: ' + JSON.stringify(miss));
 });
-test('intro: lines end outside the viewport', async open => {
-  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
-  const r = await linesInfo(page), m = r.w0;
-  const seen = r.lines.filter(l => l.end.some(p => p[0] > -m && p[0] < r.W + m && p[1] > -m && p[1] < r.H + m));
-  eq(seen.length, 0, 'lines with a part still on screen at the end: ' + JSON.stringify(seen.slice(0, 2).map(l => l.end)));
-  // and nothing of them is drawn in the last frame
-  await page.evaluate(() => { document.querySelectorAll('#intro .ilogo,#intro .itx').forEach(e => { e.style.visibility = 'hidden'; }); });
-  await freeze(page, r.T0 + r.DUR);
-  eq((await pixels(page, [], true)).n, 0, 'line pixels in the last frame');
-});
-test('intro: about 2-3 s', async open => {
+// a line that does not become a building (a ray, the ground or the street) runs out past the screen edge
+const offScreen = (l, r) => l.end.every(p => p[0] <= -r.w0 || p[0] >= r.W + r.w0 || p[1] <= -r.w0 || p[1] >= r.H + r.w0);
+test('intro: lines that do not build the city leave the screen', async open => {
   const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
   const r = await linesInfo(page);
-  const total = r.T0 + r.DUR;
-  assert(total >= 2000 && total <= 3000, 'lines run for ' + total + ' ms');
-  eq(r.end, total, 'the intro lasts as long as its lines');
+  const seen = r.lines.filter(l => l.to !== 'building' && !offScreen(l, r));
+  eq(seen.length, 0, 'lines with a part still on screen at the end: ' + JSON.stringify(seen.slice(0, 2).map(l => l.end)));
+});
+test('intro: lines move for 2-3 s and the whole scene takes under 4 s', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page);
+  const moving = Math.max(r.T0 + r.DUR, ...(r.buildings || []).map(b => b.at));
+  assert(moving >= 2000 && moving <= 3000, 'lines move until ' + moving + ' ms');
+  assert(r.scene >= moving && r.scene <= 3600, 'the scene is complete at ' + r.scene + ' ms');
+  // a short hold on the finished picture, then the app may take over
+  assert(r.end - r.scene >= 200 && r.end - r.scene <= 800 && r.end <= 4000, 'the intro lasts at least ' + r.end + ' ms');
   assert(/^cubic-bezier\(/.test(r.easing), 'a custom progress curve: ' + r.easing);
 });
 test('intro: without a drawing worker the page draws the same lines, then cleans up', async open => {
@@ -496,20 +496,22 @@ test('intro: skip removes everything', async open => {
 });
 test('intro: reduced motion has no lines', async open => {
   const { page } = await open({ intro: true, reducedMotion: true });
-  const r = await page.evaluate(() => ({ lines: document.querySelectorAll('#intro canvas').length, anim: document.getElementById('intro').getAnimations({ subtree: true }).filter(a => a.effect.target.closest('.ilogo')).length, op: [...document.querySelectorAll('#intro .ilogo svg')].map(s => getComputedStyle(s).opacity), text: getComputedStyle(document.querySelector('#intro .itx')).opacity }));
-  eq(r, { lines: 0, anim: 0, op: ['1', '1', '1'], text: '1' }, 'a still, whole logo with its loading line');
+  const r = await page.evaluate(() => ({ lines: document.querySelectorAll('#intro canvas').length, anim: document.getElementById('intro').getAnimations({ subtree: true }).filter(a => a.effect.target.closest('.ilogo,.iwm')).length, op: [...document.querySelectorAll('#intro .ilogo svg,#intro .iwm')].map(s => getComputedStyle(s).opacity), text: getComputedStyle(document.querySelector('#intro .itx')).opacity }));
+  eq(r, { lines: 0, anim: 0, op: ['1', '1', '1', '1'], text: '1' }, 'a still, whole logo and wordmark with the loading line');
+  // nothing to watch, so the page is not held for the animation's length
+  eq(await page.evaluate(() => window.__utIntro.end), 1200, 'shortest intro with reduced motion (ms)');
   await ready(page);
   await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 4000 });
 });
 test('intro: small, wide and landscape screens', async open => {
   for (const vp of [{ width: 360, height: 800, touch: true }, { width: 1920, height: 1080 }, { width: 844, height: 390, touch: true }]) {
     const { page, ctx } = await open({ intro: true, viewport: { width: vp.width, height: vp.height }, touch: vp.touch });
-    const r = await linesInfo(page), m = r.w0;
+    const r = await linesInfo(page);
     assert(r.logo.l >= 0 && r.logo.r <= vp.width && r.logo.t >= 0 && r.logo.b <= vp.height, vp.width + ': logo on screen ' + JSON.stringify(r.logo));
     assert(r.lines.every(l => onLogo(l.first, r.logo)), vp.width + ': lines start on the logo');
-    eq(r.lines.filter(l => l.end.some(p => p[0] > -m && p[0] < r.W + m && p[1] > -m && p[1] < r.H + m)).length, 0, vp.width + ': lines left on screen at the end');
+    eq(r.lines.filter(l => l.to !== 'building' && !offScreen(l, r)).length, 0, vp.width + ': lines left on screen at the end');
     await ready(page);
-    await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 6000 });
+    await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 8000 });
     await ctx.close();
   }
 });
@@ -517,7 +519,7 @@ test('intro: lines leave past every edge (desktop and phone)', async open => {
   for (const o of [{ intro: true }, { intro: true, mobile: true }]) {
     const env = await open({ ...o, hang: /data\/.*\.json/ });
     const { W, H, lines } = await linesInfo(env.page);
-    const heads = lines.map(l => l.end[0]);
+    const heads = lines.filter(l => l.to !== 'building').map(l => l.end[0]);
     assert(heads.some(p => p[0] < 0), 'left edge ' + JSON.stringify(o));
     assert(heads.some(p => p[0] > W), 'right edge ' + JSON.stringify(o));
     assert(heads.some(p => p[1] < 0), 'top edge ' + JSON.stringify(o));
@@ -539,7 +541,158 @@ test('intro: hot reload skips it', async open => {
 });
 test('intro: first visit gets the welcome right after it', async open => {
   const { page } = await open({ intro: true, first: true });
-  await page.waitForFunction(() => !document.getElementById('intro') && !document.getElementById('welcome').hidden, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.getElementById('intro') && !document.getElementById('welcome').hidden, null, { timeout: 8000 });
+});
+
+// ---------- intro, second act (owner's sketch): the lines build a small city, then it comes alive ----------
+// what is drawn near each point: the frame differs from the bare background there (any colour, faint lines too)
+const shot64 = async page => (await page.screenshot()).toString('base64');
+const inked = (page, base, cur, pts) => page.evaluate(async ([base, cur, pts]) => {
+  const load = async b64 => {
+    const bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const bmp = await createImageBitmap(new Blob([u8], { type: 'image/png' }));
+    const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true });
+    c.drawImage(bmp, 0, 0);
+    return { d: c.getImageData(0, 0, bmp.width, bmp.height).data, W: bmp.width, H: bmp.height };
+  };
+  const a = await load(base), b = await load(cur), k = devicePixelRatio;
+  const diff = (x, y) => { const i = (y * a.W + x) * 4; return Math.abs(a.d[i] - b.d[i]) + Math.abs(a.d[i + 1] - b.d[i + 1]) + Math.abs(a.d[i + 2] - b.d[i + 2]); };
+  return pts.map(p => {
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const X = Math.round(p[0] * k + dx), Y = Math.round(p[1] * k + dy);
+      if (X >= 0 && Y >= 0 && X < a.W && Y < a.H && diff(X, Y) > 30) return true;
+    }
+    return false;
+  });
+}, [base, cur, pts]);
+const hideIntroDom = page => page.evaluate(() => { document.querySelectorAll('#intro .ilogo,#intro .iwm,#intro .itx').forEach(e => { e.style.visibility = 'hidden'; }); });
+test('intro: mid-way the lines turn into buildings', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page);
+  const B = r.buildings || [];
+  const left = B.filter(b => b.land[0] < r.logo.l), right = B.filter(b => b.land[0] > r.logo.r);
+  assert(left.length >= 3 && right.length >= 3, 'towers on each side of the logo: ' + left.length + ' + ' + right.length);
+  B.forEach((b, j) => {
+    // the tower is a line that landed on its roof: the line ends there, mid-way through the intro
+    const l = r.lines[b.line];
+    assert(l && l.to === 'building', 'tower ' + j + ' has its line');
+    assert(l.end.every(p => Math.hypot(p[0] - b.land[0], p[1] - b.land[1]) < 1.5), 'line ' + b.line + ' ends on its roof: ' + JSON.stringify([l.end, b.land]));
+    assert(b.at > r.T0 + 300 && b.at < r.scene - 800, 'tower ' + j + ' lands mid-way: ' + b.at);
+    // and the tower stands on the ground
+    const foot = [b.out[0][1], b.out[b.out.length - 1][1]].map(y => Math.round(y));
+    eq(foot, [Math.round(r.ground), Math.round(r.ground)], 'tower ' + j + ' walls reach the ground');
+  });
+  // once its line has poured it out, the whole outline is drawn
+  await hideIntroDom(page);
+  for (const b of B) {
+    await freeze(page, b.t + 20);
+    const px = await pixels(page, b.pts);
+    const miss = b.pts.filter((p, i) => !px.hits[i]);
+    eq(miss.length, 0, 'outline points not drawn (tower landing at ' + b.land.map(Math.round) + '): ' + JSON.stringify(miss.slice(0, 4)));
+  }
+});
+test('intro: then trees, smoke, weather and transit appear', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page);
+  const D = r.details || [];
+  eq([...new Set(D.map(d => d.kind))].sort(), ['bus', 'cloud', 'smoke', 'stop', 'sun', 'tree', 'wind'], 'what comes to life');
+  const built = Math.min(...r.buildings.map(b => b.t));
+  const early = D.filter(d => d.t0 < built - 1 || d.t1 > r.scene);
+  eq(early.map(d => [d.kind, d.t0, d.t1]), [], 'details start after the first tower is drawn and are complete with the scene (' + built + '..' + r.scene + ')');
+  await hideIntroDom(page);
+  await freeze(page, r.T0 - 20);
+  const base = await shot64(page);
+  await freeze(page, r.scene);
+  const cur = await shot64(page);
+  for (const d of D) {
+    const hit = await inked(page, base, cur, d.pts);
+    eq(hit.filter(h => !h).length, 0, d.kind + ' at ' + d.box.l.toFixed(0) + ',' + d.box.t.toFixed(0) + ': points not drawn at the end of ' + d.pts.length);
+  }
+});
+test('intro: the wordmark comes after the city', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page);
+  const wm = () => page.evaluate(() => { const e = document.querySelector('#intro .iwm'); return e && { text: e.textContent, op: +getComputedStyle(e).opacity }; });
+  await freeze(page, Math.min(...r.buildings.map(b => b.t)));
+  const a = await wm();
+  await freeze(page, r.scene);
+  const b = await wm();
+  eq(a && a.text, 'UrbanTwin', 'the wordmark');
+  eq([a.op, b.op], [0, 1], 'hidden while the first tower is drawn, shown with the finished scene');
+});
+test('intro: the city fits every screen and nothing overlaps', async open => {
+  const ov = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+  for (const [tag, w, h, touch] of LAYOUTS) {
+    const { page, ctx } = await open({ intro: true, hang: /data\/.*\.json/, viewport: { width: w, height: h }, touch });
+    const r = await linesInfo(page);
+    await freeze(page, r.scene);
+    const dom = await page.evaluate(() => {
+      const box = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+      return { wm: box('#intro .iwm'), tx: box('#intro .itx') };
+    });
+    const B = (r.buildings || []).map(b => b.box), sky = (r.details || []).filter(d => /^(sun|cloud|wind)$/.test(d.kind)).map(d => ({ k: d.kind, ...d.box }));
+    const inside = b => b && b.l >= 2 && b.t >= 2 && b.r <= w - 2 && b.b <= h - 2, p = [];
+    if (B.filter(b => b.r <= r.logo.l).length < 3 || B.filter(b => b.l >= r.logo.r).length < 3) p.push('fewer than 3 towers a side');
+    B.forEach((b, i) => {
+      if (!inside(b)) p.push('tower ' + i + ' off screen');
+      if (ov(b, r.logo)) p.push('tower ' + i + ' on the logo');
+      B.forEach((c, j) => { if (j > i && ov(b, c)) p.push('towers ' + i + ' and ' + j + ' overlap'); });
+    });
+    (r.details || []).forEach(d => { if (!inside(d.box)) p.push(d.kind + ' off screen'); });
+    sky.forEach((s, i) => {
+      B.forEach((b, j) => { if (ov(s, b)) p.push(s.k + ' over tower ' + j); });
+      if (ov(s, r.logo)) p.push(s.k + ' over the logo');
+      sky.forEach((o, j) => { if (j > i && ov(s, o)) p.push(s.k + ' over ' + o.k); });
+    });
+    if (!inside(dom.wm)) p.push('wordmark off screen');
+    else {
+      if (ov(dom.wm, r.logo)) p.push('wordmark on the logo');
+      B.forEach((b, j) => { if (ov(dom.wm, b)) p.push('wordmark on tower ' + j); });
+      if (dom.wm.t < r.street + 4) p.push('wordmark above the street line');
+    }
+    if (!dom.tx || dom.tx.b > h - 2 || (dom.wm && dom.tx.t < dom.wm.b)) p.push('loading line off screen or on the wordmark');
+    eq(p, [], tag);
+    await ctx.close();
+  }
+});
+// the hand-off: the intro's logo and wordmark fly onto the top bar's own; the bar's pair stays hidden until they land,
+// so the screen never shows two of each
+const handOff = async page => {
+  await linesInfo(page);
+  await page.waitForFunction(() => performance.now() - window.__utIntro.t0 > window.__utIntro.end, null, { timeout: 15000 });
+  await page.evaluate(() => window.__utIntroEnd(false));
+};
+test('intro: the logo and the wordmark land on the top bar', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  await handOff(page);
+  // jump every transition and the bar's entrance to their ends, then compare where things are
+  const r = await page.evaluate(() => {
+    document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* an endless animation */ } });
+    const box = s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; };
+    return { lg: [box('#intro .ilogo'), box('.brand .lgo')], wm: [box('#intro .iwm'), box('.brand .wm')] };
+  });
+  for (const k of ['lg', 'wm']) {
+    const [a, b] = r[k];
+    assert(Math.abs(a[0] - b[0]) < 1.5 && Math.abs(a[1] - b[1]) < 1.5 && Math.abs(a[2] / b[2] - 1) < 0.06, k + ' lands off the bar: ' + JSON.stringify(r[k]));
+  }
+});
+test('intro: the bar shows one logo during the hand-off', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  await handOff(page);
+  await page.waitForTimeout(250);
+  const mid = await page.evaluate(() => getComputedStyle(document.querySelector('.brand')).opacity);
+  await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 3000 });
+  const after = await page.evaluate(() => getComputedStyle(document.querySelector('.brand')).opacity);
+  eq([mid, after], ['0', '1'], "the bar's own logo and wordmark wait under the flying ones");
+});
+test('intro: the scene keeps living while the city loads', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page);
+  await page.waitForFunction(t => performance.now() - window.__utIntro.t0 > t, r.scene + 900, { timeout: 15000 });
+  const fr = await page.evaluate(() => window.__utIntro.frames());
+  assert(fr.some(x => x > r.scene + 400), 'frames drawn after the scene is complete; the last at ' + fr[fr.length - 1]);
+  eq(await page.evaluate(() => window.__utIntro.alive), true, 'still drawing');
 });
 
 // ---------- Task 9: visual refinement and motion ----------

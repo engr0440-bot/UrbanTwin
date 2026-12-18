@@ -498,11 +498,11 @@ function setLoading(txt, frac) {
   $('#lbar').style.transform = `scaleX(${clamp(frac, 0, 1).toFixed(3)})`;
 }
 // ---------------- intro ----------------
-// the intro lasts until its lines are out: INTRO.end ms after it began (src/intro.js)
+// the intro lasts until its city is drawn and held a moment: INTRO.end ms after it began (src/intro.js)
 const INTRO = window.__utIntro || { t0: 0, skip: 0 }, INTRO_MIN = INTRO.end || 2300;
 let INTRO_OUT = false, INTRORISE = 0, LASTP = null;
 function introState() { return !$('#intro') ? 'done' : INTRO_OUT ? 'out' : 'on'; }
-function introKill() { const i = $('#intro'); if (i) i.remove(); INTRO_OUT = false; }
+function introKill() { const i = $('#intro'); if (i) i.remove(); INTRO_OUT = false; document.body.classList.remove('brand-wait'); }
 // ends once the map is ready (or the welcome covers it) and the drawing has had its moment
 function introTry() {
   if (introState() !== 'on') return;
@@ -513,14 +513,23 @@ function introEnd(fast) {
   const i = $('#intro');
   if (!i || INTRO_OUT) return;
   INTRO_OUT = true;
-  const lg = i.querySelector('.ilogo'), b = $('.brand .lgo');
+  const lg = i.querySelector('.ilogo'), b = $('.brand .lgo'), wm = i.querySelector('.iwm'), bw = $('.brand .wm');
   // the logo lands on the one in the top bar
   if (!fast && lg && b) {
     const r = lg.getBoundingClientRect(), t = b.getBoundingClientRect();
     if (t.width && r.width) lg.style.transform = `translate(${t.left + t.width / 2 - (r.left + r.width / 2)}px,${t.top + t.height / 2 - (r.top + r.height / 2)}px) scale(${t.height / r.height})`;
   }
+  // and the wordmark on the bar's wordmark; where the bar shows only the logo (phones), it fades
+  if (!fast && wm) {
+    if (wm.getAnimations) wm.getAnimations().forEach(a => a.cancel());
+    const r = wm.getBoundingClientRect(), t = bw && bw.getBoundingClientRect();
+    if (t && t.width && r.height) wm.style.transform = `translate(${t.left + t.width / 2 - (r.left + r.width / 2)}px,${t.top + t.height / 2 - (r.top + r.height / 2)}px) scale(${parseFloat(getComputedStyle(bw).fontSize) / parseFloat(getComputedStyle(wm).fontSize)})`;
+    else wm.classList.add('gone');
+  }
   i.classList.add('out');
   if (fast) i.classList.add('fast');
+  // the bar's own logo and wordmark wait under the flying ones until they land, so there is never two of each
+  else document.body.classList.add('brand-wait');
   document.body.classList.add('ui-in');
   if (INTRORISE) { riseIn(INTRORISE); INTRORISE = 0; }
   // still loading and no welcome over the map: the usual loading card takes over
@@ -530,6 +539,7 @@ function introEnd(fast) {
     if (i.getAnimations) i.getAnimations({ subtree: true }).forEach(a => a.cancel());
     if (INTRO.kill) INTRO.kill();
     i.remove(); INTRO_OUT = false;
+    document.body.classList.remove('brand-wait');
   }, fast ? 320 : 780);
   setTimeout(() => document.body.classList.remove('ui-in'), 1800);
 }

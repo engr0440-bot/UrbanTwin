@@ -60,6 +60,7 @@ function openSearch() {
     <div id="sres" role="listbox"></div>`;
   el.hidden = false;
   document.body.classList.add('search-on');
+  $('#bSearch').setAttribute('aria-expanded', 'true');
   SR.res = []; SR.act = 0; SR.enter = false;
   searchIndex();
   const inp = $('#sq');
@@ -75,6 +76,7 @@ function openSearch() {
 function closeSearch() {
   $('#search').hidden = true;
   document.body.classList.remove('search-on');
+  $('#bSearch').setAttribute('aria-expanded', 'false');
 }
 function searchInput() {
   const inp = $('#sq');

@@ -125,6 +125,7 @@ function toggleChat(on) {
   const c = $('#chat');
   c.hidden = !S.chatOpen;
   document.body.classList.toggle('chat-open', S.chatOpen);
+  $('#bAsk').setAttribute('aria-expanded', String(S.chatOpen));
   // on narrower laptops the card folds while the chat is open, so the map and the lens bar keep room
   const bc = document.body.classList;
   if (S.chatOpen && !isPhone() && innerWidth < 1200 && !bc.contains('panel-min')) { bc.add('panel-min'); CHATFOLD = true; renderTop(); }

@@ -712,3 +712,193 @@ test('perf: phone dock and map buttons follow the sheet with transform', async o
   const y1 = await page.evaluate(() => ({ lens: document.querySelector('#lens').getBoundingClientRect().bottom, sheet: document.querySelector('#panel').getBoundingClientRect().top }));
   assert(y1.lens < y0 - 100 && Math.abs(y1.lens - (y1.sheet - 10)) <= 2, 'dock sits 10 px above the half sheet: ' + JSON.stringify({ y0, ...y1 }));
 });
+
+// ---------------- UrbanTwin 4: design system and component polish ----------------
+const TOKENS = {
+  colour: ['--bg', '--paper', '--sunken', '--raised', '--ink', '--ink2', '--ink3', '--rule', '--line', '--acc', '--acc2', '--accs', '--b1', '--b2', '--good', '--goods', '--warn', '--warns', '--bad', '--bads'],
+  type: ['--fs1', '--fs2', '--fs3', '--fs4', '--fs5', '--fs6', '--fs7', '--fs8'],
+  space: ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8'],
+  radius: ['--r1', '--r2', '--r3', '--r4'],
+  elevation: ['--e1', '--e2', '--e3'],
+  motion: ['--fast', '--mid', '--slow', '--out', '--io']
+};
+test('ds: tokens exist', async open => {
+  const { page } = await open(); await ready(page);
+  const all = Object.values(TOKENS).flat();
+  const v = await page.evaluate(T => { const cs = getComputedStyle(document.documentElement); return Object.fromEntries(T.map(t => [t, cs.getPropertyValue(t).trim()])); }, all);
+  eq(all.filter(t => !v[t]), [], 'missing tokens');
+  eq(TOKENS.type.map(t => v[t]), ['11px', '12px', '13px', '14px', '15px', '17px', '22px', '30px'], 'type scale');
+  eq(TOKENS.space.map(t => v[t]), ['4px', '8px', '12px', '16px', '20px', '24px', '32px', '40px'], 'spacing on a 4-px scale');
+  eq(TOKENS.radius.map(t => v[t]), ['8px', '12px', '16px', '22px'], 'radii');
+  eq(TOKENS.motion.slice(0, 3).map(t => v[t]), ['140ms', '240ms', '420ms'], 'durations');
+  // every elevation is a hairline ring plus a soft shadow
+  TOKENS.elevation.forEach(t => assert(/^0 0 0 1px rgba\(/.test(v[t]) && v[t].split('),').length >= 3, `${t} is not ring + two shadows: ${v[t]}`));
+});
+// colours, shadows and radii in the stylesheet come from the tokens; the few literal colours left are listed with their reason
+const LITERAL_OK = [
+  /^#intro/, // the intro paints before the app styles matter: its own light radial backdrop
+  /^#welcome$/, // the welcome veil fades the map with the background colour at several alphas
+  /^\.lb\b/ // map labels: a white glow keeps text readable over the 3D city
+];
+test('ds: colours, shadows and radii come from the tokens', async open => {
+  const { page } = await open(); await ready(page);
+  const bad = await page.evaluate(OK => {
+    const ok = OK.map(s => new RegExp(s)), out = [];
+    const lit = /#[0-9a-f]{3,8}\b|rgba?\(/i;
+    const walk = rules => [...rules].forEach(r => {
+      if (r.cssRules && !r.selectorText) return walk(r.cssRules);
+      if (!r.style || r.selectorText === ':root' || /^:root\[/.test(r.selectorText)) return;
+      const sel = r.selectorText;
+      for (const p of r.style) {
+        const val = r.style.getPropertyValue(p);
+        if (/^--/.test(p)) continue;
+        if (/color|background|border|outline|fill|stroke|shadow/.test(p) && lit.test(val.replace(/var\([^)]*\)/g, '')) && !ok.some(x => x.test(sel))) out.push(`${sel} { ${p}: ${val} }`);
+        if (p === 'box-shadow' && val !== 'none' && !/var\(--/.test(val)) out.push(`${sel} { box-shadow: ${val} }`);
+        if (/radius/.test(p) && /\d/.test(val) && !/var\(--|^0|50%|999px|^[1-6]px$/.test(val)) out.push(`${sel} { ${p}: ${val} }`);
+      }
+    });
+    // the font's own stylesheet comes from another site and cannot be read: only the app's rules count
+    [...document.styleSheets].forEach(s => { let rs = null; try { rs = s.cssRules; } catch (e) { return; } walk(rs); });
+    return [...new Set(out)];
+  }, LITERAL_OK.map(r => r.source));
+  eq(bad, [], 'literal values outside the tokens');
+});
+// every control reached with Tab shows a focus ring that no scrolling box clips
+async function tabWalk(page, max) {
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); });
+  const seen = [], bad = [];
+  for (let n = 0; n < max; n++) {
+    await page.keyboard.press('Tab');
+    const r = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      if (!el.__tw) el.__tw = (window.__tw = (window.__tw || 0) + 1);
+      const name = el.__tw + ':' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.dataset.act ? `[${el.dataset.act}]` : el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '');
+      const cs = getComputedStyle(el), w = parseFloat(cs.outlineWidth) || 0, off = parseFloat(cs.outlineOffset) || 0;
+      const ring = cs.outlineStyle !== 'none' && w >= 2 && !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(cs.outlineColor);
+      const b = el.getBoundingClientRect(), e = Math.max(0, off + w);
+      const R = { l: b.left - e, t: b.top - e, r: b.right + e, b: b.bottom + e };
+      let clip = null;
+      for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+        const q = a.getBoundingClientRect(), L = q.left + a.clientLeft, T = q.top + a.clientTop;
+        // an edge counts only where the ring lies inside the box's scrolled view
+        if (R.l < L - 0.5 || R.t < T - 0.5 || R.r > L + a.clientWidth + 0.5 || R.b > T + a.clientHeight + 0.5) { clip = (a.id ? '#' + a.id : '.' + a.className.split(' ')[0]); break; }
+      }
+      return { name, ring, clip, size: b.width > 0 && b.height > 0 };
+    });
+    if (!r) continue;
+    if (seen.includes(r.name)) { if (r.name === seen[0]) break; continue; }
+    seen.push(r.name);
+    if (!r.ring) bad.push(r.name + ': no ring');
+    else if (r.clip) bad.push(r.name + ': ring clipped by ' + r.clip);
+  }
+  return { seen, bad };
+}
+test('ds: focus ring on keyboard focus', async open => {
+  const { page } = await open(); await ready(page);
+  const views = { city: () => {}, rank: () => document.querySelector('[data-act="tab:rank"]').click(), district: () => UT.selectD(2) };
+  for (const [v, go] of Object.entries(views)) {
+    await page.evaluate(go); await page.waitForTimeout(700);
+    const { seen, bad } = await tabWalk(page, 90);
+    assert(seen.length >= 12, `${v}: only ${seen.length} controls reached: ${seen}`);
+    assert(seen.some(s => /cityBtn/.test(s)) && seen.some(s => /lens:/.test(s)), `${v}: pills and lens buttons reached: ${seen}`);
+    eq(bad, [], `${v}: controls without a visible ring`);
+  }
+});
+test('ds: section heads are micro-labels', async open => {
+  const { page } = await open(); await ready(page);
+  const heads = () => page.$$eval('#pbody h2', hs => hs.map(h => { const s = getComputedStyle(h); return { t: h.textContent.trim().slice(0, 30), tt: s.textTransform, ls: parseFloat(s.letterSpacing) || 0, fs: parseFloat(s.fontSize), fw: +s.fontWeight }; }));
+  for (const go of [() => {}, () => UT.selectD(1)]) {
+    await page.evaluate(go); await page.waitForTimeout(500);
+    const hs = await heads();
+    assert(hs.length >= 1, 'no section heads');
+    hs.forEach(h => assert(h.tt === 'uppercase' && h.ls >= 0.5 && h.fs <= 12 && h.fw >= 600, 'not a micro-label: ' + JSON.stringify(h)));
+  }
+});
+test('rank: active column marked and arrow shown', async open => {
+  const { page } = await openRank(open);
+  const st = () => page.evaluate(() => {
+    const on = document.querySelector('.rank th button.on'), k = on && on.closest('th').dataset.k;
+    const ths = [...document.querySelectorAll('.rank th[data-k]')];
+    const arrow = th => +getComputedStyle(th.querySelector('.sa')).opacity;
+    const col = () => [...document.querySelectorAll('.rank tbody tr')].map(tr => [...tr.querySelectorAll('td.mv')].map(td => td.classList.contains('on')));
+    return { k, tint: on && getComputedStyle(on).backgroundColor, arrows: ths.map(th => [th.dataset.k, arrow(th)]), col: col() };
+  });
+  let s = await st();
+  eq(s.k, 'idx', 'index column active by default');
+  assert(s.tint && !/rgba\(0, 0, 0, 0\)|transparent/.test(s.tint), 'active header tinted: ' + s.tint);
+  eq(s.arrows.filter(a => a[1] > 0.9).map(a => a[0]), ['idx'], 'arrow only on the active column');
+  await page.click('[data-act="rsort:green"]'); await page.waitForTimeout(400);
+  s = await st();
+  eq(s.k, 'green', 'green active');
+  eq(s.arrows.filter(a => a[1] > 0.9).map(a => a[0]), ['green'], 'arrow follows');
+  // green is the second metric column: its cells, and only they, are marked in every row
+  s.col.forEach((r, i) => eq(r, [false, true, false, false, false], `row ${i} marked cells`));
+  await page.hover('th[data-k="transit"] button'); await page.waitForTimeout(400);
+  s = await st();
+  assert(s.arrows.find(a => a[0] === 'transit')[1] > 0.3, 'hovered column shows its arrow: ' + JSON.stringify(s.arrows));
+});
+test('rank: row hover highlights the district on the map', async open => {
+  const { page } = await openRank(open);
+  const hov = () => page.evaluate(() => ({ d: UT.E.hoverD, mesh: !!UT.E.hovMesh }));
+  const ids = await page.$$eval('.rank tbody tr', trs => trs.map(tr => +tr.dataset.act.split(':')[1]));
+  for (const i of [ids[0], ids[3]]) {
+    await page.hover(`.rank tr[data-act="pick:${i}"] td.nm`); await page.waitForTimeout(150);
+    eq(await hov(), { d: i, mesh: true }, `row ${i} hovered`);
+  }
+  await page.hover('.ph h1'); await page.waitForTimeout(150);
+  eq(await hov(), { d: -1, mesh: false }, 'left the rows');
+  // the bars on the city card do the same
+  await page.click('[data-act="tab:city"]'); await page.waitForTimeout(500);
+  await page.hover(`.bars button[data-act="pick:${ids[1]}"]`); await page.waitForTimeout(150);
+  eq(await hov(), { d: ids[1], mesh: true }, 'bar hovered');
+});
+test('rank: the chosen district row is marked', async open => {
+  const { page } = await open(); await ready(page);
+  await page.evaluate(() => UT.selectD(4)); await page.waitForTimeout(300);
+  await page.click('[data-act="tab:rank"]'); await page.waitForTimeout(500);
+  eq(await page.$$eval('.rank tr.cur', trs => trs.map(tr => tr.dataset.act)), ['pick:4'], 'marked rows');
+});
+test('ui: district hero shows ring, name, rank and a verdict against the city', async open => {
+  const { page } = await open(); await ready(page);
+  await page.evaluate(() => UT.selectD(1)); await page.waitForTimeout(1000);
+  const h = await page.evaluate(() => {
+    const q = s => document.querySelector('.hero ' + s), d = UT.CITY.ds[1], m = UT.CITY.ds.reduce((s, x) => s + x.idx, 0) / UT.CITY.ds.length;
+    return { ring: !!q('.ring'), name: q('h1') && q('h1').textContent, rank: q('.rk') && q('.rk').textContent, vs: q('.vs') && q('.vs').textContent, delta: Math.round(d.idx - m) };
+  });
+  assert(h.ring && h.name && /из 7/.test(h.rank || ''), 'hero parts: ' + JSON.stringify(h));
+  assert(h.vs && h.vs.includes(String(Math.abs(h.delta))) && /средн/.test(h.vs), 'verdict against the city mean: ' + JSON.stringify(h));
+});
+test('ui: the chosen lens is a raised pill on a sunken track', async open => {
+  const { page } = await open(); await ready(page);
+  const s = await page.evaluate(() => {
+    const seg = getComputedStyle(document.querySelector('#lens .seg')), ind = getComputedStyle(document.querySelector('#lens .sind')), on = getComputedStyle(document.querySelector('#lens .seg [aria-selected="true"]'));
+    const root = getComputedStyle(document.documentElement), hex = c => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
+    return { track: seg.backgroundColor, sunken: hex(root.getPropertyValue('--sunken')), pill: ind.backgroundColor, paper: hex(root.getPropertyValue('--paper')), shadow: ind.boxShadow, weight: +on.fontWeight };
+  });
+  eq(s.track, s.sunken, 'track colour');
+  eq(s.pill, s.paper, 'pill colour');
+  assert(s.shadow !== 'none' && s.weight >= 600, 'raised pill with a strong label: ' + JSON.stringify(s));
+});
+test('ui: tab and lens indicators slide with transform only', async open => {
+  const { page } = await open(); await ready(page);
+  const tp = await page.evaluate(() => ['#tabs .tind', '#lens .sind'].map(s => getComputedStyle(document.querySelector(s)).transitionProperty));
+  tp.forEach(t => assert(!/width|height|left|top/.test(t), 'layout transition: ' + t));
+  await page.evaluate(() => UT.setLens('green'));
+  await settle(page, '#lens .sind');
+  const [dx, dw] = await indGap(page, '#lens .sind', '#lens .seg [aria-selected="true"]', false);
+  assert(dx <= 2 && dw <= 2, `lens indicator off by ${dx}/${dw}`);
+});
+test('ds: top bar shows which panel is open', async open => {
+  const { page } = await open(); await ready(page);
+  const st = () => page.evaluate(() => { const b = document.querySelector('#bAsk'); return { exp: b.getAttribute('aria-expanded'), bg: getComputedStyle(b).backgroundColor }; });
+  const off = await st();
+  eq(off.exp, 'false', 'chat button collapsed');
+  await page.evaluate(() => UT.toggleChat(true));
+  await settle(page, '#bAsk');
+  const on = await st();
+  eq(on.exp, 'true', 'chat button expanded');
+  assert(on.bg !== off.bg, 'pressed chat button looks different: ' + JSON.stringify([off, on]));
+});

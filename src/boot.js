@@ -247,6 +247,11 @@ function bindEvents() {
       else if (S.sel >= 0) unselect();
     } else if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-act]')) act(e.target.dataset.act, e.target, e);
   });
+  // a district hovered with the mouse, or focused from the keyboard, anywhere in the card shows its outline on the map
+  const pickIn = t => { const el = t && t.closest ? t.closest('#pbody [data-act^="pick:"]') : null; return el ? +el.dataset.act.slice(5) : -1; };
+  document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') panelHover(pickIn(e.target)); });
+  document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches(':focus-visible')) panelHover(pickIn(e.target)); });
+  document.addEventListener('focusout', e => { const i = pickIn(e.target); if (i >= 0 && i === PHOV && pickIn(e.relatedTarget) < 0) panelHover(-1); });
   // scatter dots: tooltip with both values
   const scatHit = e => (e.target.closest ? e.target.closest('.scat .hit') : null);
   document.addEventListener('pointerover', e => { const t = scatHit(e); if (!t || !CITY) return; const d = CITY.ds[+t.dataset.i]; if (d) tipShow(`<b>${esc(dl(d))}</b>${esc(fmv(S.cor.x, d[S.cor.x]))} · ${esc(fmv(S.cor.y, d[S.cor.y]))}`, e.clientX, e.clientY); });

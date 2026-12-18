@@ -4,7 +4,7 @@
 // UT_URL points the tests at another address. Only Oskemen data is used; other cities answer 404.
 const { chromium, devices } = require('playwright');
 const BASE = process.env.UT_URL || 'http://127.0.0.1:8765/index.html';
-const OTHER = /data\/(astana|almaty|shymkent|karaganda|aktobe|atyrau)(_names|_sat|_dem)?\.(json|png)$/;
+const OTHER = /data\/(astana|almaty|shymkent|karaganda|aktobe|atyrau)(_names|_sat|_dem)?\.(json|png|webp)$/;
 const tests = [];
 // one current reading per requested city, in the shape the Open-Meteo API returns for several coordinates
 const METEO = u => {
@@ -38,6 +38,8 @@ async function open(o = {}) {
   await page.route(OTHER, r => r.fulfill({ status: 404, body: '' }));
   // o.block: URLs that answer 404, as from a server or browser without them
   if (o.block) await page.route(o.block, r => r.fulfill({ status: 404, body: '' }));
+  // o.hang: URLs that never answer, as on a stalled network
+  if (o.hang) await page.route(o.hang, () => {});
   // Open-Meteo: a fixed answer when asked (o.meteo), otherwise unreachable, as inside Claude
   await page.route(/open-meteo\.com\//, r => (o.meteo ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(METEO(r.request().url())) }) : r.abort()));
   const prefs = { lang: o.lang, city: 'oskemen', lens: 'idx' };

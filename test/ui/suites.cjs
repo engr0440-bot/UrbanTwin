@@ -353,32 +353,161 @@ test('narr: english', async open => {
   assert(/Ust-Kamenogorsk|Oskemen/.test(c.speak[0].text), 'english text: ' + c.speak[0].text);
 });
 
-// ---------- Task 8: intro (logo draws, stripes spread to the screen edges, UI flies in) ----------
-// where the grown stripes reach on screen (animations jumped to their end)
-const stripeBoxes = page => page.evaluate(() => {
-  document.querySelectorAll('#intro *').forEach(el => el.getAnimations().forEach(a => a.finish()));
-  return { W: innerWidth, H: innerHeight, s: [...document.querySelectorAll('#intro .stripe')].map(l => { const r = l.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }) };
-});
+// ---------- intro (UrbanTwin 4): the halves lock, lines wind out of the logo's corners past every edge, UI flies in ----------
+// the lines are drawn on a canvas by a worker (src/intro.js); window.__utIntro tells where they go and can draw any frame
+const linesInfo = page => page.waitForFunction(() => window.__utIntro && window.__utIntro.info, null, { timeout: 15000 }).then(() => page.evaluate(() => {
+  const r = document.querySelector('#intro .ilogo').getBoundingClientRect(), u = window.__utIntro;
+  return { ...u.info, W: innerWidth, H: innerHeight, worker: u.worker, end: u.end, logo: { l: r.left, t: r.top, r: r.right, b: r.bottom } };
+}));
+const onLogo = (p, lg) => p[0] >= lg.l - 1 && p[0] <= lg.r + 1 && p[1] >= lg.t - 1 && p[1] <= lg.b + 1;
+// a screenshot read in the page: whether line colours (cyan or green, not the light background) are near given
+// points, and how many such pixels there are in all (scan)
+const pixels = async (page, pts, scan) => {
+  const b64 = (await page.screenshot()).toString('base64');
+  return page.evaluate(async ([b64, pts, scan]) => {
+    const bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const bmp = await createImageBitmap(new Blob([u8], { type: 'image/png' }));
+    const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true });
+    c.drawImage(bmp, 0, 0);
+    const d = c.getImageData(0, 0, bmp.width, bmp.height).data, W = bmp.width, H = bmp.height, k = devicePixelRatio;
+    const isLine = (x, y) => { const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2]; return g - r > 60 && (b > 150 || g > 150); };
+    const near = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const X = Math.round(x * k + dx), Y = Math.round(y * k + dy); if (X >= 0 && Y >= 0 && X < W && Y < H && isLine(X, Y)) return true; } return false; };
+    let n = 0;
+    if (scan) for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (isLine(x, y)) n++;
+    return { hits: pts.map(p => near(p[0], p[1])), n };
+  }, [b64, pts, scan]);
+};
+const freeze = (page, t) => page.evaluate(async t => {
+  document.getElementById('intro').getAnimations({ subtree: true }).forEach(a => { a.pause(); a.currentTime = t; });
+  return window.__utIntro.seek(t);
+}, t);
 test('intro: plays and ends', async open => {
   const { page, errors } = await open({ intro: true });
-  const r = await page.evaluate(() => { const i = document.getElementById('intro'); return i && { c: i.querySelectorAll('svg .ut-c').length, g: i.querySelectorAll('svg .ut-g').length, s: i.querySelectorAll('.stripe').length }; });
-  assert(r && r.c > 0 && r.g > 0, 'logo strokes in the intro: ' + JSON.stringify(r));
-  assert(r.s >= 12, 'stripes: ' + r.s);
+  const r = await page.evaluate(() => { const i = document.getElementById('intro'); return i && { c: i.querySelectorAll('svg .ut-c').length, g: i.querySelectorAll('svg .ut-g').length, cv: !!i.querySelector('canvas.ilines') }; });
+  assert(r && r.c > 0 && r.g > 0 && r.cv, 'logo strokes and the lines canvas in the intro: ' + JSON.stringify(r));
+  assert((await linesInfo(page)).lines.length >= 12, 'lines');
   await ready(page);
   await page.waitForFunction(() => UT.introState() === 'done' && !document.getElementById('intro'), null, { timeout: 8000 });
   await page.waitForTimeout(1200);
   eq(await page.evaluate(() => [getComputedStyle(document.querySelector('#top')).opacity, getComputedStyle(document.querySelector('#panel')).opacity, getComputedStyle(document.querySelector('#lens')).opacity]), ['1', '1', '1'], 'UI fully in');
   eq(errors, [], 'no errors');
 });
-test('intro: stripes reach every edge (desktop and phone)', async open => {
+test('intro: all lines start together on the logo', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page);
+  assert(r.lines.length >= 12, 'lines: ' + r.lines.length);
+  const off = r.lines.filter(l => !onLogo(l.first, r.logo));
+  assert(!off.length, 'lines that start off the logo: ' + JSON.stringify(off.map(l => l.first)) + ' logo ' + JSON.stringify(r.logo));
+  // one clock for every line: the frame just after they start shows every head, on its corner of the logo
+  await page.evaluate(() => { document.querySelector('#intro .ilogo').style.visibility = 'hidden'; });
+  const before = await freeze(page, r.T0 - 20), f = await freeze(page, r.T0 + 17), px = await pixels(page, f.heads);
+  eq(before.heads.length, 0, 'nothing drawn before the start');
+  eq(f.heads.length, r.lines.length, 'every line drawn at its first frame');
+  const unseen = f.heads.filter((h, i) => !onLogo(h, r.logo) || !px.hits[i]);
+  assert(!unseen.length, 'heads not drawn on the logo at the first frame: ' + JSON.stringify(unseen));
+});
+test('intro: lines are curved', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page);
+  assert(r.lines.every(l => l.turn >= 20), 'heading change along each line (deg): ' + r.lines.map(l => l.turn.toFixed(0)).join(' '));
+  // a wave, not one arc: the heading turns one way and then back along every line
+  assert(r.lines.every(l => l.flips >= 1), 'turns that reverse along each line: ' + r.lines.map(l => l.flips).join(' '));
+  // and the drawing follows: mid-way, every head is drawn where the path says
+  const f = await freeze(page, r.T0 + r.DUR * 0.35), px = await pixels(page, f.heads);
+  const miss = f.heads.filter((h, i) => h[0] > 2 && h[1] > 2 && h[0] < r.W - 2 && h[1] < r.H - 2 && !px.hits[i]);
+  eq(miss.length, 0, 'heads not drawn mid-way: ' + JSON.stringify(miss));
+});
+test('intro: lines end outside the viewport', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page), m = r.w0;
+  const seen = r.lines.filter(l => l.end.some(p => p[0] > -m && p[0] < r.W + m && p[1] > -m && p[1] < r.H + m));
+  eq(seen.length, 0, 'lines with a part still on screen at the end: ' + JSON.stringify(seen.slice(0, 2).map(l => l.end)));
+  // and nothing of them is drawn in the last frame
+  await page.evaluate(() => { document.querySelectorAll('#intro .ilogo,#intro .itx').forEach(e => { e.style.visibility = 'hidden'; }); });
+  await freeze(page, r.T0 + r.DUR);
+  eq((await pixels(page, [], true)).n, 0, 'line pixels in the last frame');
+});
+test('intro: about 2-3 s', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page);
+  const total = r.T0 + r.DUR;
+  assert(total >= 2000 && total <= 3000, 'lines run for ' + total + ' ms');
+  eq(r.end, total, 'the intro lasts as long as its lines');
+  assert(/^cubic-bezier\(/.test(r.easing), 'a custom progress curve: ' + r.easing);
+});
+test('intro: lines are drawn off the main thread and keep moving while it is busy', async open => {
+  const { page } = await open({ intro: true, hang: /data\/.*\.json/ });
+  const r = await linesInfo(page);
+  assert(r.worker, 'a worker draws the lines');
+  // hold the page's main thread for 700 ms while the lines move; the worker keeps drawing frames
+  const t = await page.evaluate(async T0 => {
+    const u = window.__utIntro, now = () => performance.now() - u.t0;
+    while (now() < T0 + 100) await new Promise(r => setTimeout(r, 10));
+    const a = now(), end = performance.now() + 700;
+    while (performance.now() < end) { /* busy */ }
+    return [a, now()];
+  }, r.T0);
+  const fr = await page.evaluate(() => window.__utIntro.frames());
+  const inside = fr.filter(x => x > t[0] + 50 && x < t[1] - 50);
+  assert(inside.length >= 3, 'frames drawn while the main thread was busy ' + JSON.stringify(t) + ': ' + inside.length);
+});
+test('intro: only transform and opacity animate', async open => {
+  const { page } = await open({ intro: true });
+  const props = () => page.evaluate(() => {
+    const out = new Set();
+    document.getAnimations().forEach(a => { const t = a.effect && a.effect.target; if (t && t.closest && t.closest('#intro')) a.effect.getKeyframes().forEach(f => Object.keys(f).forEach(k => out.add(k))); });
+    return [...out];
+  });
+  const seen = new Set();
+  for (const ms of [50, 400, 900]) { await page.waitForTimeout(ms === 50 ? 50 : 450); (await props()).forEach(k => seen.add(k)); }
+  await ready(page);
+  await page.waitForFunction(() => UT.introState() !== 'on', null, { timeout: 8000 });
+  (await props()).forEach(k => seen.add(k));
+  const bad = [...seen].filter(k => !['transform', 'opacity', 'offset', 'computedOffset', 'easing', 'composite'].includes(k));
+  eq(bad, [], 'animated properties in the intro (seen: ' + [...seen].join(',') + ')');
+  assert(seen.has('transform') && seen.has('opacity'), 'the intro does animate: ' + [...seen].join(','));
+});
+test('intro: skip removes everything', async open => {
+  for (const how of ['click', 'key']) {
+    const { page, ctx } = await open({ intro: true, hang: /data\/.*\.json/ });
+    await linesInfo(page);
+    await page.evaluate(() => { window.__ia = document.getElementById('intro').getAnimations({ subtree: true }); });
+    if (how === 'click') await page.mouse.click(300, 200); else await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 1500 });
+    const r = await page.evaluate(() => ({ left: window.__ia.filter(a => a.playState === 'running' || a.playState === 'paused').length, n: window.__ia.length, drawing: window.__utIntro.alive }));
+    assert(r.n >= 3 && r.left === 0 && r.drawing === false, how + ': intro still running after the skip: ' + JSON.stringify(r));
+    await ctx.close();
+  }
+});
+test('intro: reduced motion has no lines', async open => {
+  const { page } = await open({ intro: true, reducedMotion: true });
+  const r = await page.evaluate(() => ({ lines: document.querySelectorAll('#intro canvas').length, anim: document.getElementById('intro').getAnimations({ subtree: true }).filter(a => a.effect.target.closest('.ilogo')).length, op: [...document.querySelectorAll('#intro .ilogo svg')].map(s => getComputedStyle(s).opacity), text: getComputedStyle(document.querySelector('#intro .itx')).opacity }));
+  eq(r, { lines: 0, anim: 0, op: ['1', '1', '1'], text: '1' }, 'a still, whole logo with its loading line');
+  await ready(page);
+  await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 4000 });
+});
+test('intro: small, wide and landscape screens', async open => {
+  for (const vp of [{ width: 360, height: 800, touch: true }, { width: 1920, height: 1080 }, { width: 844, height: 390, touch: true }]) {
+    const { page, ctx } = await open({ intro: true, viewport: { width: vp.width, height: vp.height }, touch: vp.touch });
+    const r = await linesInfo(page), m = r.w0;
+    assert(r.logo.l >= 0 && r.logo.r <= vp.width && r.logo.t >= 0 && r.logo.b <= vp.height, vp.width + ': logo on screen ' + JSON.stringify(r.logo));
+    assert(r.lines.every(l => onLogo(l.first, r.logo)), vp.width + ': lines start on the logo');
+    eq(r.lines.filter(l => l.end.some(p => p[0] > -m && p[0] < r.W + m && p[1] > -m && p[1] < r.H + m)).length, 0, vp.width + ': lines left on screen at the end');
+    await ready(page);
+    await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 6000 });
+    await ctx.close();
+  }
+});
+test('intro: lines leave past every edge (desktop and phone)', async open => {
   for (const o of [{ intro: true }, { intro: true, mobile: true }]) {
-    const env = await open(o);
-    const { W, H, s } = await stripeBoxes(env.page);
-    assert(s.length >= 12, 'stripes ' + s.length);
-    assert(s.some(p => p[0] < 0), 'left edge ' + JSON.stringify(o));
-    assert(s.some(p => p[2] > W), 'right edge ' + JSON.stringify(o));
-    assert(s.some(p => p[1] < 0), 'top edge ' + JSON.stringify(o));
-    assert(s.some(p => p[3] > H), 'bottom edge ' + JSON.stringify(o));
+    const env = await open({ ...o, hang: /data\/.*\.json/ });
+    const { W, H, lines } = await linesInfo(env.page);
+    const heads = lines.map(l => l.end[0]);
+    assert(heads.some(p => p[0] < 0), 'left edge ' + JSON.stringify(o));
+    assert(heads.some(p => p[0] > W), 'right edge ' + JSON.stringify(o));
+    assert(heads.some(p => p[1] < 0), 'top edge ' + JSON.stringify(o));
+    assert(heads.some(p => p[1] > H), 'bottom edge ' + JSON.stringify(o));
     await env.ctx.close();
   }
 });
@@ -388,13 +517,6 @@ test('intro: click skips', async open => {
   await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 1500 });
   await ready(page);
   eq(await page.evaluate(() => UT.introState()), 'done', 'state');
-});
-test('intro: reduced motion shows a still logo', async open => {
-  const { page } = await open({ intro: true, reducedMotion: true });
-  const n = await page.evaluate(() => [...document.querySelectorAll('#intro .stripe')].filter(l => getComputedStyle(l).display !== 'none').length);
-  eq(n, 0, 'no stripes');
-  await ready(page);
-  await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 1500 });
 });
 test('intro: hot reload skips it', async open => {
   const { page } = await open({ intro: true, hot: { city: 'oskemen', role: 'skip', lang: 'ru' } });

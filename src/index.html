@@ -18,54 +18,11 @@ __CSS__
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="utlogo" viewBox="0 0 79 96"><g fill="none" stroke-width="6" stroke-linejoin="miter"><path stroke="#04CDF5" d="M32 42.8 L32 24.3 L18.5 16.5 L5 24.3 L5 78.1 L26.5 90.5 L45.5 79.5 L45.5 50 L57 43.3"/><path stroke="#04CDF5" d="M18.5 16.5 L18.5 70.9 L32 78.7"/><path stroke="#05DE78" d="M18.5 64.9 L32 57.1 L32 79 L52 90.5 L74 77.8 L74 13.6 L60 5.5 L46 13.6 L46 34.7"/><path stroke="#05DE78" d="M60 5.5 L60 69.7 L45.5 78"/><path stroke="#05DE78" d="M60 26.6 L18.5 50.6"/><path stroke="#04CDF5" d="M33 86.75 L45.5 79.5 L45.5 70"/><path stroke="#04CDF5" d="M18.5 44 L18.5 70.9 L25 74.65"/></g></symbol></svg>
 <div id="intro" aria-hidden="true">
   <div class="ibg"></div>
-  <div class="ilines"></div>
-  <svg class="ilogo" viewBox="0 0 79 96">
-    <path class="ut-c" pathLength="1" style="--t:0ms;--d:650ms" d="M32 42.8 L32 24.3 L18.5 16.5 L5 24.3 L5 78.1 L26.5 90.5 L45.5 79.5 L45.5 50 L57 43.3"/>
-    <path class="ut-c" pathLength="1" style="--t:140ms;--d:236ms" d="M18.5 16.5 L18.5 70.9 L32 78.7"/>
-    <path class="ut-g" pathLength="1" style="--t:260ms;--d:686ms" d="M18.5 64.9 L32 57.1 L32 79 L52 90.5 L74 77.8 L74 13.6 L60 5.5 L46 13.6 L46 34.7"/>
-    <path class="ut-g" pathLength="1" style="--t:420ms;--d:272ms" d="M60 5.5 L60 69.7 L45.5 78"/>
-    <path class="ut-g" pathLength="1" style="--t:560ms;--d:161ms" d="M60 26.6 L18.5 50.6"/>
-    <path class="ut-c" pathLength="1" style="--t:457ms;--d:81ms" d="M33 86.75 L45.5 79.5 L45.5 70"/>
-    <path class="ut-c" pathLength="1" style="--t:233ms;--d:116ms" d="M18.5 44 L18.5 70.9 L25 74.65"/>
-  </svg>
+  <div class="ilogo"><svg class="lu" viewBox="0 0 79 96"><path class="ut-c" d="M32 42.8 L32 24.3 L18.5 16.5 L5 24.3 L5 78.1 L26.5 90.5 L45.5 79.5 L45.5 50 L57 43.3"/><path class="ut-c" d="M18.5 16.5 L18.5 70.9 L32 78.7"/></svg><svg class="lt" viewBox="0 0 79 96"><path class="ut-g" d="M18.5 64.9 L32 57.1 L32 79 L52 90.5 L74 77.8 L74 13.6 L60 5.5 L46 13.6 L46 34.7"/><path class="ut-g" d="M60 5.5 L60 69.7 L45.5 78"/><path class="ut-g" d="M60 26.6 L18.5 50.6"/></svg><svg class="lu" viewBox="0 0 79 96"><path class="ut-c" d="M33 86.75 L45.5 79.5 L45.5 70"/><path class="ut-c" d="M18.5 44 L18.5 70.9 L25 74.65"/></svg></div>
   <div class="itx"><span id="itxt"></span><i></i></div>
 </div>
 <script>
-/* intro: logo placement and isometric stripes that continue the logo's edges past every screen edge */
-(function () {
-  var I = document.getElementById('intro');
-  if (!I) return;
-  if (window.__UT_NOINTRO) { I.parentNode.removeChild(I); return; }
-  var st = window.__utIntro = { t0: performance.now(), skip: 0 };
-  var W = innerWidth, H = innerHeight, h = Math.max(96, Math.min(168, Math.min(W, H) * 0.2)), k = h / 96, w = 79 * k;
-  var x0 = Math.round((W - w) / 2), y0 = Math.round(H * 0.45 - h / 2), lg = I.querySelector('.ilogo');
-  lg.style.left = x0 + 'px'; lg.style.top = y0 + 'px'; lg.style.width = w + 'px'; lg.style.height = h + 'px';
-  I.querySelector('.itx').style.top = (y0 + h + 32) + 'px';
-  var skip = function () { st.skip = 1; if (window.__utIntroEnd) window.__utIntroEnd(true); };
-  I.addEventListener('click', skip);
-  addEventListener('keydown', function kd(e) {
-    if (!document.getElementById('intro')) { removeEventListener('keydown', kd); return; }
-    if (!/^(Shift|Control|Alt|Meta)$/.test(e.key)) skip();
-  });
-  // safety net: never leave the page covered if the app does not start
-  setTimeout(function () { var i = document.getElementById('intro'); if (i && !window.__utIntroEnd) i.parentNode.removeChild(i); }, 30000);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var c = 0.8660254, D = { u: [0, -1], d: [0, 1], ul: [-c, -0.5], ur: [c, -0.5], dl: [-c, 0.5], dr: [c, 0.5] };
-  var P = [[18.5, 16.5, 'ul', 1], [18.5, 16.5, 'ur', 1], [5, 24.3, 'u', 1], [5, 24.3, 'dl', 1], [5, 78.1, 'ul', 1], [5, 78.1, 'd', 1], [26.5, 90.5, 'd', 1], [26.5, 90.5, 'dl', 1],
-    [60, 5.5, 'u', 0], [60, 5.5, 'ul', 0], [60, 5.5, 'ur', 0], [46, 13.6, 'u', 0], [74, 13.6, 'u', 0], [74, 13.6, 'dr', 0], [74, 77.8, 'ur', 0], [74, 77.8, 'd', 0], [52, 90.5, 'd', 0], [52, 90.5, 'dr', 0]];
-  var L = I.querySelector('.ilines'), M = 40, sw = 2.2 * k, A = { u: -90, d: 90, ul: -150, ur: -30, dl: 150, dr: 30 };
-  P.forEach(function (p, i) {
-    var ox = x0 + p[0] * k, oy = y0 + p[1] * k, d = D[p[2]];
-    var tx = d[0] > 0 ? (W + M - ox) / d[0] : d[0] < 0 ? (-M - ox) / d[0] : 1e9;
-    var ty = d[1] > 0 ? (H + M - oy) / d[1] : d[1] < 0 ? (-M - oy) / d[1] : 1e9;
-    var t = Math.min(tx, ty), col = p[3] ? '4,205,245' : '5,222,120';
-    var e = document.createElement('i');
-    e.className = 'stripe';
-    e.style.cssText = 'left:' + ox.toFixed(1) + 'px;top:' + (oy - sw / 2).toFixed(1) + 'px;width:' + t.toFixed(1) + 'px;height:' + sw.toFixed(1) + 'px;transform:rotate(' + A[p[2]] + 'deg);--t:' + (560 + i * 30) + 'ms;--d:' + Math.round(420 + t * 0.12) + 'ms';
-    e.innerHTML = '<b style="background:linear-gradient(90deg,rgb(' + col + '),rgba(' + col + ',.16))"></b>';
-    L.appendChild(e);
-  });
-})();
+__INTRO__
 </script>
 <div id="stage"></div>
 <div id="labels"></div>

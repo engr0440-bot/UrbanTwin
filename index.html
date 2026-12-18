@@ -22,31 +22,26 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 .i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#intro .itx{opacity:1!important}}
 
-/* intro: the logo draws itself, its edges run on as stripes to the screen edges, then the UI comes in */
+/* intro: the logo's halves lock together and lines wind out of its corners past every screen edge (src/intro.js) */
 #intro{position:fixed;inset:0;z-index:100;overflow:hidden}
 #intro .ibg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#FAFBF9 0,var(--bg) 64%);transition:opacity .6s ease}
-#intro .ilines{position:absolute;inset:0}
-#intro .ilogo{position:absolute;overflow:visible;transform-origin:50% 50%;transition:transform .74s cubic-bezier(.65,0,.25,1),opacity .3s}
-#intro .ilogo path{fill:none;stroke-width:6;stroke-linejoin:miter;stroke-dasharray:1 2;animation:idraw var(--d) linear var(--t) backwards}
+#intro .ilines{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity .2s}
+#intro .ilogo{position:absolute;transform-origin:50% 50%;transition:transform .74s cubic-bezier(.65,0,.25,1),opacity .3s}
+#intro .ilogo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#intro .ilogo path{fill:none;stroke-width:6;stroke-linejoin:miter}
 #intro .ut-c{stroke:var(--b1)}
 #intro .ut-g{stroke:var(--b2)}
-@keyframes idraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-#intro .stripe{position:absolute;transform-origin:0 50%}
-#intro .stripe b{display:block;width:100%;height:100%;border-radius:2px;transform-origin:0 50%;animation:igrow var(--d) cubic-bezier(.25,.75,.3,1) var(--t) backwards}
-@keyframes igrow{from{transform:scaleX(0)}}
 #intro .itx{position:absolute;left:24px;right:24px;display:grid;justify-items:center;gap:10px;font-size:13px;color:var(--ink2);opacity:0;animation:ifade .4s ease 2s forwards}
 #intro .itx span{background:var(--bg);padding:3px 10px;border-radius:9px;text-align:center}
 #intro .itx i{width:132px;height:2px;border-radius:2px;background:var(--rule);overflow:hidden;box-shadow:0 0 0 5px var(--bg)}
 #intro .itx i::after{content:'';display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--b1),var(--b2));transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .3s}
 @keyframes ifade{to{opacity:1}}
 #intro.out{pointer-events:none}
-#intro.out .ibg{opacity:0}
-#intro.out .stripe b{animation:none;transform-origin:100% 50%;transform:scaleX(0);transition:transform .6s cubic-bezier(.55,0,.75,.3)}
+#intro.out .ibg,#intro.out .ilines{opacity:0}
 #intro.out .itx{opacity:0;animation:none;transition:opacity .2s}
 #intro.fast{opacity:0;transition:opacity .28s}
-#intro.fast .stripe b{transform:none;transition:none}
 /* the interface arrives once the intro steps aside; the plain styles are the final state */
 @keyframes inTop{from{opacity:0;transform:translateY(-18px)}}
 @keyframes inLeft{from{opacity:0;transform:translateX(-28px)}}
@@ -557,25 +552,22 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="utlogo" viewBox="0 0 79 96"><g fill="none" stroke-width="6" stroke-linejoin="miter"><path stroke="#04CDF5" d="M32 42.8 L32 24.3 L18.5 16.5 L5 24.3 L5 78.1 L26.5 90.5 L45.5 79.5 L45.5 50 L57 43.3"/><path stroke="#04CDF5" d="M18.5 16.5 L18.5 70.9 L32 78.7"/><path stroke="#05DE78" d="M18.5 64.9 L32 57.1 L32 79 L52 90.5 L74 77.8 L74 13.6 L60 5.5 L46 13.6 L46 34.7"/><path stroke="#05DE78" d="M60 5.5 L60 69.7 L45.5 78"/><path stroke="#05DE78" d="M60 26.6 L18.5 50.6"/><path stroke="#04CDF5" d="M33 86.75 L45.5 79.5 L45.5 70"/><path stroke="#04CDF5" d="M18.5 44 L18.5 70.9 L25 74.65"/></g></symbol></svg>
 <div id="intro" aria-hidden="true">
   <div class="ibg"></div>
-  <div class="ilines"></div>
-  <svg class="ilogo" viewBox="0 0 79 96">
-    <path class="ut-c" pathLength="1" style="--t:0ms;--d:650ms" d="M32 42.8 L32 24.3 L18.5 16.5 L5 24.3 L5 78.1 L26.5 90.5 L45.5 79.5 L45.5 50 L57 43.3"/>
-    <path class="ut-c" pathLength="1" style="--t:140ms;--d:236ms" d="M18.5 16.5 L18.5 70.9 L32 78.7"/>
-    <path class="ut-g" pathLength="1" style="--t:260ms;--d:686ms" d="M18.5 64.9 L32 57.1 L32 79 L52 90.5 L74 77.8 L74 13.6 L60 5.5 L46 13.6 L46 34.7"/>
-    <path class="ut-g" pathLength="1" style="--t:420ms;--d:272ms" d="M60 5.5 L60 69.7 L45.5 78"/>
-    <path class="ut-g" pathLength="1" style="--t:560ms;--d:161ms" d="M60 26.6 L18.5 50.6"/>
-    <path class="ut-c" pathLength="1" style="--t:457ms;--d:81ms" d="M33 86.75 L45.5 79.5 L45.5 70"/>
-    <path class="ut-c" pathLength="1" style="--t:233ms;--d:116ms" d="M18.5 44 L18.5 70.9 L25 74.65"/>
-  </svg>
+  <div class="ilogo"><svg class="lu" viewBox="0 0 79 96"><path class="ut-c" d="M32 42.8 L32 24.3 L18.5 16.5 L5 24.3 L5 78.1 L26.5 90.5 L45.5 79.5 L45.5 50 L57 43.3"/><path class="ut-c" d="M18.5 16.5 L18.5 70.9 L32 78.7"/></svg><svg class="lt" viewBox="0 0 79 96"><path class="ut-g" d="M18.5 64.9 L32 57.1 L32 79 L52 90.5 L74 77.8 L74 13.6 L60 5.5 L46 13.6 L46 34.7"/><path class="ut-g" d="M60 5.5 L60 69.7 L45.5 78"/><path class="ut-g" d="M60 26.6 L18.5 50.6"/></svg><svg class="lu" viewBox="0 0 79 96"><path class="ut-c" d="M33 86.75 L45.5 79.5 L45.5 70"/><path class="ut-c" d="M18.5 44 L18.5 70.9 L25 74.65"/></svg></div>
   <div class="itx"><span id="itxt"></span><i></i></div>
 </div>
 <script>
-/* intro: logo placement and isometric stripes that continue the logo's edges past every screen edge */
+/* intro: the logo's two halves lock together, then 18 lines leave its outer corners at the same moment and wind
+   away past every screen edge. The halves move by transform and opacity on the compositor; the lines are drawn on
+   a canvas by a worker. Neither needs the page's main thread, which is busy compiling the app and decoding the city
+   at that moment, so the motion stays smooth. Without a worker that can draw, the same renderer runs on the page.
+   This script runs before the app, inline in the page; it keeps to ES5. */
 (function () {
   var I = document.getElementById('intro');
   if (!I) return;
   if (window.__UT_NOINTRO) { I.parentNode.removeChild(I); return; }
-  var st = window.__utIntro = { t0: performance.now(), skip: 0 };
+  var T0 = 420, DUR = 1880;
+  // st: shared with the app (ui.js) and the tests; end is when the last line has left the screen
+  var st = window.__utIntro = { t0: performance.now(), skip: 0, end: T0 + DUR, alive: false };
   var W = innerWidth, H = innerHeight, h = Math.max(96, Math.min(168, Math.min(W, H) * 0.2)), k = h / 96, w = 79 * k;
   var x0 = Math.round((W - w) / 2), y0 = Math.round(H * 0.45 - h / 2), lg = I.querySelector('.ilogo');
   lg.style.left = x0 + 'px'; lg.style.top = y0 + 'px'; lg.style.width = w + 'px'; lg.style.height = h + 'px';
@@ -587,24 +579,178 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
     if (!/^(Shift|Control|Alt|Meta)$/.test(e.key)) skip();
   });
   // safety net: never leave the page covered if the app does not start
-  setTimeout(function () { var i = document.getElementById('intro'); if (i && !window.__utIntroEnd) i.parentNode.removeChild(i); }, 30000);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var c = 0.8660254, D = { u: [0, -1], d: [0, 1], ul: [-c, -0.5], ur: [c, -0.5], dl: [-c, 0.5], dr: [c, 0.5] };
-  var P = [[18.5, 16.5, 'ul', 1], [18.5, 16.5, 'ur', 1], [5, 24.3, 'u', 1], [5, 24.3, 'dl', 1], [5, 78.1, 'ul', 1], [5, 78.1, 'd', 1], [26.5, 90.5, 'd', 1], [26.5, 90.5, 'dl', 1],
-    [60, 5.5, 'u', 0], [60, 5.5, 'ul', 0], [60, 5.5, 'ur', 0], [46, 13.6, 'u', 0], [74, 13.6, 'u', 0], [74, 13.6, 'dr', 0], [74, 77.8, 'ur', 0], [74, 77.8, 'd', 0], [52, 90.5, 'd', 0], [52, 90.5, 'dr', 0]];
-  var L = I.querySelector('.ilines'), M = 40, sw = 2.2 * k, A = { u: -90, d: 90, ul: -150, ur: -30, dl: 150, dr: 30 };
-  P.forEach(function (p, i) {
-    var ox = x0 + p[0] * k, oy = y0 + p[1] * k, d = D[p[2]];
-    var tx = d[0] > 0 ? (W + M - ox) / d[0] : d[0] < 0 ? (-M - ox) / d[0] : 1e9;
-    var ty = d[1] > 0 ? (H + M - oy) / d[1] : d[1] < 0 ? (-M - oy) / d[1] : 1e9;
-    var t = Math.min(tx, ty), col = p[3] ? '4,205,245' : '5,222,120';
-    var e = document.createElement('i');
-    e.className = 'stripe';
-    e.style.cssText = 'left:' + ox.toFixed(1) + 'px;top:' + (oy - sw / 2).toFixed(1) + 'px;width:' + t.toFixed(1) + 'px;height:' + sw.toFixed(1) + 'px;transform:rotate(' + A[p[2]] + 'deg);--t:' + (560 + i * 30) + 'ms;--d:' + Math.round(420 + t * 0.12) + 'ms';
-    e.innerHTML = '<b style="background:linear-gradient(90deg,rgb(' + col + '),rgba(' + col + ',.16))"></b>';
-    L.appendChild(e);
+  setTimeout(function () {
+    var i = document.getElementById('intro');
+    if (i && !window.__utIntroEnd) { if (st.kill) st.kill(); i.parentNode.removeChild(i); }
+  }, 30000);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !I.animate) return;
+
+  // the halves slide in along the isometric axis, cyan U from below left, green T from above right, and lock;
+  // they run on the intro's own clock, like the lines, even when the first frame comes late
+  var c = 0.8660254, dj = 0.3 * h;
+  [].forEach.call(lg.children, function (sv) {
+    var sg = sv.getAttribute('class') === 'lt' ? 1 : -1;
+    var a = sv.animate([{ transform: 'translate(' + (sg * c * dj).toFixed(1) + 'px,' + (-sg * 0.5 * dj).toFixed(1) + 'px)', opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: 'translate(0px,0px)', opacity: 1 }],
+      { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'both' });
+    try { a.startTime = st.t0; } catch (e) { /* the browser starts it with the first frame */ }
   });
+
+  // the lines
+  var dpr = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas');
+  cv.className = 'ilines';
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  I.insertBefore(cv, I.querySelector('.itx'));
+  var cfg = { W: W, H: H, dpr: dpr, k: k, x0: x0, y0: y0, T0: T0, DUR: DUR, t0: (performance.timeOrigin || 0) + st.t0 };
+  var got = function (m) {
+    if (m.info) st.info = m.info;
+    if (m.seeked) { var f = st.onseek; st.onseek = null; if (f) f(m.seeked); }
+    if (m.frames) { var g = st.onframes; st.onframes = null; if (g) g(m.frames); }
+    if (m.done) st.alive = false;
+  };
+  // for the tests: draw the frame at t ms (and stay there), and the times of the frames drawn so far
+  st.seek = function (t) { return new Promise(function (r) { st.onseek = r; st.send({ seek: t }); }); };
+  st.frames = function () { return new Promise(function (r) { st.onframes = r; st.send({ frames: 1 }); }); };
+  var onPage = function (canvas) {
+    var hd = utLines(got);
+    st.worker = false; st.alive = true; st.send = hd;
+    st.kill = function () { hd({ stop: 1 }); st.alive = false; };
+    cfg.canvas = canvas;
+    hd(cfg);
+  };
+  var wk = null, url = null;
+  try {
+    if (!cv.transferControlToOffscreen || !window.Worker || !window.Blob) throw 0;
+    url = URL.createObjectURL(new Blob(['var h=(' + utLines + ')(function(m){postMessage(m)});onmessage=function(e){h(e.data)};'], { type: 'text/javascript' }));
+    wk = new Worker(url);
+    var oc = cv.transferControlToOffscreen();
+    wk.onmessage = function (e) { got(e.data); };
+    // a worker that cannot run after all: the page draws instead, on a fresh canvas
+    wk.onerror = function () {
+      wk.terminate();
+      var c2 = cv.cloneNode();
+      if (cv.parentNode) cv.parentNode.replaceChild(c2, cv);
+      cv = c2;
+      onPage(cv);
+    };
+    cfg.canvas = oc;
+    wk.postMessage(cfg, [oc]);
+    st.worker = true; st.alive = true;
+    st.send = function (m) { wk.postMessage(m); };
+    st.kill = function () { wk.terminate(); URL.revokeObjectURL(url); st.alive = false; };
+  } catch (e) {
+    if (wk) wk.terminate();
+    onPage(cv);
+  }
+  st.ms = Math.round(performance.now() - st.t0);
+
+  // the line renderer: geometry and drawing in one self-contained function, so a worker can run its source text
+  function utLines(post) {
+    var C, ctx, L = [], ease, w0, stop = 0, frames = [], ds = 3;
+    var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (f) { return setTimeout(f, 16); };
+    var now = function () { return (performance.timeOrigin || 0) + performance.now(); };
+    // the progress curve cubic-bezier(x1, y1, x2, y2): speeds up out of the logo, travels, slows as it leaves
+    var bez = function (x1, y1, x2, y2) {
+      var cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+      var X = function (t) { return ((ax * t + bx) * t + cx) * t; };
+      return function (x) {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        var lo = 0, hi = 1, t = x, i;
+        for (i = 0; i < 30; i++) { t = (lo + hi) / 2; if (X(t) < x) lo = t; else hi = t; }
+        return ((ay * t + by) * t + cy) * t;
+      };
+    };
+    // where the lines start: the 8 outer corners of the logo (in its 79 x 96 drawing). Each corner sends 2-3 lines
+    // outward, inside the angle its two edges leave open, so no two paths cross; the U sends cyan lines, the T green
+    var P = [[18.5, 16.5, -90, 1], [18.5, 16.5, -112, 1], [5, 24.3, -128, 1], [5, 24.3, -150, 1], [5, 24.3, -172, 1], [5, 78.1, 165, 1], [5, 78.1, 140, 1], [26.5, 90.5, 112, 1], [26.5, 90.5, 90, 1],
+      [52, 90.5, 90, 0], [52, 90.5, 68, 0], [74, 77.8, 52, 0], [74, 77.8, 30, 0], [74, 77.8, 8, 0], [74, 13.6, -15, 0], [74, 13.6, -40, 0], [60, 5.5, -68, 0], [60, 5.5, -90, 0]];
+    // point and heading at arc length s; before the start, back along the first heading
+    var at = function (l, s) {
+      var e = l.xs.length - 1, f, q, r, a;
+      if (s <= 0) return [l.xs[0] + Math.cos(l.a0) * s, l.ys[0] + Math.sin(l.a0) * s, l.a0];
+      f = s / ds; q = Math.floor(f);
+      if (q >= e) { r = s - e * ds; a = l.th[e]; return [l.xs[e] + Math.cos(a) * r, l.ys[e] + Math.sin(a) * r, a]; }
+      f -= q;
+      return [l.xs[q] + (l.xs[q + 1] - l.xs[q]) * f, l.ys[q] + (l.ys[q + 1] - l.ys[q]) * f, l.th[q + 1]];
+    };
+    function build() {
+      var W = C.W, H = C.H, k = C.k, rad = Math.PI / 180, Um = Math.min(W, H);
+      var Ls = Math.max(100, Math.min(192, Um * 0.21));
+      w0 = Math.max(2.6, Math.min(4.4, 2.4 * k));
+      // the swing: every line turns the same way by the same angle at the same distance (a gentle swirl and a damped
+      // wave), so the fan keeps its order and the paths never cross; amplitude and wavelength vary a little per line
+      var lam = Um * 0.45, Aw = 24 * rad, ph = 0.9, R = Um * 0.25, Dw = Um * 0.9, SW = 20 * rad, m = w0 + ds;
+      ease = bez(0.3, 0, 0.5, 0.85);
+      P.forEach(function (p, i) {
+        var ox = C.x0 + p[0] * k, oy = C.y0 + p[1] * k, a0 = p[2] * rad;
+        var Ai = Aw * (0.85 + 0.3 * (((i * 7) % 18) / 17)), li = lam * (0.92 + 0.16 * (((i * 11) % 18) / 17));
+        var xs = [ox], ys = [oy], th = [a0], x = ox, y = oy, lastIn = 0, n, s, t;
+        for (n = 1; n < 6000; n++) {
+          s = n * ds;
+          t = a0 + SW * (1 - Math.exp(-s / R)) + Ai * (Math.sin(2 * Math.PI * s / li + ph) - Math.sin(ph)) * Math.exp(-s / Dw);
+          x += Math.cos(t) * ds; y += Math.sin(t) * ds;
+          xs.push(x); ys.push(y); th.push(t);
+          if (x > -m && x < W + m && y > -m && y < H + m) lastIn = n;
+          else if ((n - lastIn) * ds > Ls + 2 * w0 + 12) break;
+        }
+        // at the end the tail is past the first point of the path that is off screen for good: the whole line has left
+        L.push({ xs: xs, ys: ys, th: th, a0: a0, Ls: Ls, S: (lastIn + 1) * ds + w0 + Ls, col: p[3] ? '4,205,245' : '5,222,120', out: lastIn * ds });
+      });
+      // what the tests check: where each line starts, how much it turns, where it is at the end
+      post({ info: { T0: C.T0, DUR: C.DUR, easing: 'cubic-bezier(.3,0,.5,.85)', w0: w0, lines: L.map(function (l) {
+        var a = l.th.slice(1, Math.round(l.out / ds)).map(function (v) { return v / rad; }), mn = Math.min.apply(null, a), mx = Math.max.apply(null, a), flips = 0, sg = 0, i, d, e = [];
+        for (i = 1; i < a.length; i++) { d = Math.round((a[i] - a[i - 1]) * 100); d = d > 0 ? 1 : d < 0 ? -1 : 0; if (d && sg && d !== sg) flips++; if (d) sg = d; }
+        for (i = 0; i <= 8; i++) e.push(at(l, l.S - l.Ls * i / 8).slice(0, 2));
+        return { first: [l.xs[0], l.ys[0]], turn: mx - mn, flips: flips, end: e };
+      }) } });
+    }
+    // opacity of every line: whole until halfway, then fading to nothing as it leaves
+    var fade = function (p) { return p < 0.5 ? 1 : 1 - Math.pow((p - 0.5) / 0.5, 2.2); };
+    // one frame at t ms after the intro began; returns where the heads are
+    function draw(t) {
+      var p = Math.max(0, Math.min(1, (t - C.T0) / C.DUR)), e = ease(p), heads = [];
+      ctx.setTransform(C.dpr, 0, 0, C.dpr, 0, 0);
+      ctx.clearRect(0, 0, C.W, C.H);
+      if (t < C.T0) return heads;
+      ctx.globalAlpha = fade(p);
+      L.forEach(function (l) {
+        // a ribbon from the head back along the path, tapering to a point, its colour fading towards the tail
+        var sh = l.S * e, vis = Math.min(sh, l.Ls), n = 20, i, s, q, u, hw, nx, ny, lx = [], ly = [], rx = [], ry = [];
+        for (i = 0; i <= n; i++) {
+          s = sh - vis * i / n; u = (sh - s) / l.Ls; q = at(l, s);
+          hw = w0 / 2 * (1 - u * u); nx = -Math.sin(q[2]); ny = Math.cos(q[2]);
+          lx.push(q[0] + nx * hw); ly.push(q[1] + ny * hw); rx.push(q[0] - nx * hw); ry.push(q[1] - ny * hw);
+        }
+        var hd = at(l, sh), tl = at(l, sh - l.Ls), g = ctx.createLinearGradient(hd[0], hd[1], tl[0], tl[1]);
+        g.addColorStop(0, 'rgba(' + l.col + ',1)'); g.addColorStop(0.4, 'rgba(' + l.col + ',.8)'); g.addColorStop(1, 'rgba(' + l.col + ',0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(rx[0], ry[0]);
+        ctx.arc(hd[0], hd[1], w0 / 2, hd[2] - Math.PI / 2, hd[2] + Math.PI / 2);
+        for (i = 1; i <= n; i++) ctx.lineTo(lx[i], ly[i]);
+        for (i = n; i >= 1; i--) ctx.lineTo(rx[i], ry[i]);
+        ctx.closePath();
+        ctx.fill();
+        heads.push([hd[0], hd[1]]);
+      });
+      return heads;
+    }
+    function frame() {
+      if (stop) return;
+      var t = now() - C.t0;
+      draw(t);
+      if (frames.length < 400) frames.push(Math.round(t));
+      if (t < C.T0 + C.DUR + 100) raf(frame); else post({ done: 1 });
+    }
+    return function (m) {
+      if (m.canvas) { C = m; ctx = m.canvas.getContext('2d'); build(); raf(frame); }
+      else if (m.seek != null) { stop = 1; post({ seeked: { t: m.seek, heads: draw(m.seek) } }); }
+      else if (m.frames) post({ frames: frames.slice() });
+      else if (m.stop) stop = 1;
+    };
+  }
 })();
+
 </script>
 <div id="stage"></div>
 <div id="labels"></div>
@@ -7391,7 +7537,8 @@ function setLoading(txt, frac) {
   $('#lbar').style.transform = `scaleX(${clamp(frac, 0, 1).toFixed(3)})`;
 }
 // ---------------- intro ----------------
-const INTRO = window.__utIntro || { t0: 0, skip: 0 }, INTRO_MIN = 2100;
+// the intro lasts until its lines are out: INTRO.end ms after it began (src/intro.js)
+const INTRO = window.__utIntro || { t0: 0, skip: 0 }, INTRO_MIN = INTRO.end || 2300;
 let INTRO_OUT = false, INTRORISE = 0, LASTP = null;
 function introState() { return !$('#intro') ? 'done' : INTRO_OUT ? 'out' : 'on'; }
 function introKill() { const i = $('#intro'); if (i) i.remove(); INTRO_OUT = false; }
@@ -7417,7 +7564,12 @@ function introEnd(fast) {
   if (INTRORISE) { riseIn(INTRORISE); INTRORISE = 0; }
   // still loading and no welcome over the map: the usual loading card takes over
   if (E.ready !== S.city && $('#welcome').hidden && LASTP) setLoading(LASTP[0], LASTP[1]);
-  setTimeout(() => { i.remove(); INTRO_OUT = false; }, fast ? 320 : 780);
+  setTimeout(() => {
+    // nothing of the intro keeps running once it is gone: its animations and the worker that draws the lines
+    if (i.getAnimations) i.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    if (INTRO.kill) INTRO.kill();
+    i.remove(); INTRO_OUT = false;
+  }, fast ? 320 : 780);
   setTimeout(() => document.body.classList.remove('ui-in'), 1800);
 }
 window.__utIntroEnd = introEnd;

@@ -16,7 +16,7 @@ const three = '/* three.js r170 (MIT) and earcut (ISC) — bundled subset */\n' 
 const logoSvg = 'data:image/svg+xml,' + encodeURIComponent(src('logo.svg').trim());
 const favicon = 'data:image/png;base64,' + src('favicon_b64.txt').trim();
 const app = ("(() => {\n'use strict';\n" + body + '\n})();').replace(/<\/script/gi, '<\\/script');
-const html = src('index.html').replace('__CSS__', () => src('style.css')).replace('__THREE__', () => three).replace('__APP__', () => app).replace('__LOGOSVG__', () => logoSvg).replace('__FAVICON__', () => favicon);
+const html = src('index.html').replace('__CSS__', () => src('style.css')).replace('__THREE__', () => three).replace('__INTRO__', () => src('intro.js')).replace('__APP__', () => app).replace('__LOGOSVG__', () => logoSvg).replace('__FAVICON__', () => favicon);
 writeFileSync(here('./dist/index.html'), html);
 if (process.argv.includes('--root')) writeFileSync(here('./index.html'), html);
 let n = 0;

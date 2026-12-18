@@ -9,31 +9,26 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 .i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#intro .itx{opacity:1!important}}
 
-/* intro: the logo draws itself, its edges run on as stripes to the screen edges, then the UI comes in */
+/* intro: the logo's halves lock together and lines wind out of its corners past every screen edge (src/intro.js) */
 #intro{position:fixed;inset:0;z-index:100;overflow:hidden}
 #intro .ibg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#FAFBF9 0,var(--bg) 64%);transition:opacity .6s ease}
-#intro .ilines{position:absolute;inset:0}
-#intro .ilogo{position:absolute;overflow:visible;transform-origin:50% 50%;transition:transform .74s cubic-bezier(.65,0,.25,1),opacity .3s}
-#intro .ilogo path{fill:none;stroke-width:6;stroke-linejoin:miter;stroke-dasharray:1 2;animation:idraw var(--d) linear var(--t) backwards}
+#intro .ilines{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity .2s}
+#intro .ilogo{position:absolute;transform-origin:50% 50%;transition:transform .74s cubic-bezier(.65,0,.25,1),opacity .3s}
+#intro .ilogo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#intro .ilogo path{fill:none;stroke-width:6;stroke-linejoin:miter}
 #intro .ut-c{stroke:var(--b1)}
 #intro .ut-g{stroke:var(--b2)}
-@keyframes idraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-#intro .stripe{position:absolute;transform-origin:0 50%}
-#intro .stripe b{display:block;width:100%;height:100%;border-radius:2px;transform-origin:0 50%;animation:igrow var(--d) cubic-bezier(.25,.75,.3,1) var(--t) backwards}
-@keyframes igrow{from{transform:scaleX(0)}}
 #intro .itx{position:absolute;left:24px;right:24px;display:grid;justify-items:center;gap:10px;font-size:13px;color:var(--ink2);opacity:0;animation:ifade .4s ease 2s forwards}
 #intro .itx span{background:var(--bg);padding:3px 10px;border-radius:9px;text-align:center}
 #intro .itx i{width:132px;height:2px;border-radius:2px;background:var(--rule);overflow:hidden;box-shadow:0 0 0 5px var(--bg)}
 #intro .itx i::after{content:'';display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--b1),var(--b2));transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .3s}
 @keyframes ifade{to{opacity:1}}
 #intro.out{pointer-events:none}
-#intro.out .ibg{opacity:0}
-#intro.out .stripe b{animation:none;transform-origin:100% 50%;transform:scaleX(0);transition:transform .6s cubic-bezier(.55,0,.75,.3)}
+#intro.out .ibg,#intro.out .ilines{opacity:0}
 #intro.out .itx{opacity:0;animation:none;transition:opacity .2s}
 #intro.fast{opacity:0;transition:opacity .28s}
-#intro.fast .stripe b{transform:none;transition:none}
 /* the interface arrives once the intro steps aside; the plain styles are the final state */
 @keyframes inTop{from{opacity:0;transform:translateY(-18px)}}
 @keyframes inLeft{from{opacity:0;transform:translateX(-28px)}}

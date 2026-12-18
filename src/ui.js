@@ -476,7 +476,8 @@ function setLoading(txt, frac) {
   $('#lbar').style.transform = `scaleX(${clamp(frac, 0, 1).toFixed(3)})`;
 }
 // ---------------- intro ----------------
-const INTRO = window.__utIntro || { t0: 0, skip: 0 }, INTRO_MIN = 2100;
+// the intro lasts until its lines are out: INTRO.end ms after it began (src/intro.js)
+const INTRO = window.__utIntro || { t0: 0, skip: 0 }, INTRO_MIN = INTRO.end || 2300;
 let INTRO_OUT = false, INTRORISE = 0, LASTP = null;
 function introState() { return !$('#intro') ? 'done' : INTRO_OUT ? 'out' : 'on'; }
 function introKill() { const i = $('#intro'); if (i) i.remove(); INTRO_OUT = false; }
@@ -502,7 +503,12 @@ function introEnd(fast) {
   if (INTRORISE) { riseIn(INTRORISE); INTRORISE = 0; }
   // still loading and no welcome over the map: the usual loading card takes over
   if (E.ready !== S.city && $('#welcome').hidden && LASTP) setLoading(LASTP[0], LASTP[1]);
-  setTimeout(() => { i.remove(); INTRO_OUT = false; }, fast ? 320 : 780);
+  setTimeout(() => {
+    // nothing of the intro keeps running once it is gone: its animations and the worker that draws the lines
+    if (i.getAnimations) i.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    if (INTRO.kill) INTRO.kill();
+    i.remove(); INTRO_OUT = false;
+  }, fast ? 320 : 780);
   setTimeout(() => document.body.classList.remove('ui-in'), 1800);
 }
 window.__utIntroEnd = introEnd;

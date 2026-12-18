@@ -36,6 +36,8 @@ async function open(o = {}) {
   page.on('console', m => { if (m.type() === 'error' && !/GL_|WebGL|GPU|Failed to load resource|open-meteo/i.test(m.text())) errors.push('console: ' + m.text()); });
   page.on('request', r => requests.push(r.url()));
   await page.route(OTHER, r => r.fulfill({ status: 404, body: '' }));
+  // o.block: URLs that answer 404, as from a server or browser without them
+  if (o.block) await page.route(o.block, r => r.fulfill({ status: 404, body: '' }));
   // Open-Meteo: a fixed answer when asked (o.meteo), otherwise unreachable, as inside Claude
   await page.route(/open-meteo\.com\//, r => (o.meteo ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(METEO(r.request().url())) }) : r.abort()));
   const prefs = { lang: o.lang, city: 'oskemen', lens: 'idx' };

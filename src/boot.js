@@ -21,8 +21,8 @@ function loadState() {
 function progress(txt, f) {
   LASTP = [txt, f];
   const intro = introState() === 'on';
-  if (intro) { const t = $('#itxt'); if (t) { t.textContent = txt; $('#intro').style.setProperty('--p', Math.round(clamp(f, 0, 1) * 100) + '%'); } }
-  if (!$('#welcome').hidden) { const w = $('#wload'); if (w) { w.textContent = txt; w.style.setProperty('--p', Math.round(f * 100) + '%'); } }
+  if (intro) { const t = $('#itxt'); if (t) { t.textContent = txt; $('#intro').style.setProperty('--p', clamp(f, 0, 1).toFixed(3)); } }
+  if (!$('#welcome').hidden) { const w = $('#wload'); if (w) { w.textContent = txt; w.style.setProperty('--p', clamp(f, 0, 1).toFixed(3)); } }
   else if (!intro) setLoading(txt, f);
 }
 async function switchCity(id, first = false) {
@@ -90,7 +90,7 @@ async function rebuildCity(zonesOnly, seq, first) {
     if (introState() === 'on') INTRORISE = first ? 2600 : 1800; else riseIn(first ? 2600 : 1800);
   } else draw2D();
   hideLoading();
-  const w = $('#wload'); if (w) { w.textContent = L('Карта готова', 'The map is ready'); w.style.setProperty('--p', '100%'); }
+  const w = $('#wload'); if (w) { w.textContent = L('Карта готова', 'The map is ready'); w.style.setProperty('--p', '1'); }
   updOff();
   E.ready = S.city;
   syncHash();

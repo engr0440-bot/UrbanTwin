@@ -1,6 +1,5 @@
 // ============ UrbanTwin 2 · core: utilities, state, cities, model, live data ============
 const THREE = window.THREE;
-const LOGO = '__LOGO__';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);

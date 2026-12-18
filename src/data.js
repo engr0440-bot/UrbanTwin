@@ -20,7 +20,11 @@ async function fetchProgress(url, onProgress) {
   for (const p of parts) { all.set(p, o); o += p.length; }
   return all;
 }
-async function loadRaster(url) {
+// rasters are served as lossless WebP (a quarter smaller); a browser that cannot fetch or decode it gets the PNG
+async function loadRaster(base) {
+  try { return await loadRaster1(base + '.webp'); } catch (e) { return loadRaster1(base + '.png'); }
+}
+async function loadRaster1(url) {
   const res = await fetch(url, { cache: 'force-cache' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const blob = await res.blob();
@@ -41,8 +45,8 @@ async function fetchCity(id, onProgress) {
   ]);
   SATMETA = metaS; DEMMETA = metaD;
   const pMap = fetchProgress('data/' + id + '.json', (g, t) => onProgress && onProgress(g, t));
-  const pSat = SATMETA[id] ? loadRaster('data/' + id + '_sat.png').catch(() => null) : Promise.resolve(null);
-  const pDem = DEMMETA[id] ? loadRaster('data/' + id + '_dem.png').catch(() => null) : Promise.resolve(null);
+  const pSat = SATMETA[id] ? loadRaster('data/' + id + '_sat').catch(() => null) : Promise.resolve(null);
+  const pDem = DEMMETA[id] ? loadRaster('data/' + id + '_dem').catch(() => null) : Promise.resolve(null);
   const [bytes, sat, dem] = await Promise.all([pMap, pSat, pDem]);
   // one step per task so the page keeps painting and answering input while a big city decodes
   await yieldTask();

@@ -12,11 +12,13 @@ mkdirSync(here('./dist/data'), { recursive: true });
 writeFileSync(here('./dist/three-entry.js'), entry);
 const res = await build({ entryPoints: [here('./dist/three-entry.js')], bundle: true, format: 'iife', globalName: 'THREE', minify: true, write: false, target: 'es2020', legalComments: 'none', absWorkingDir: here('.') });
 const three = '/* three.js r170 (MIT) and earcut (ISC) — bundled subset */\n' + res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-const logo = 'data:image/png;base64,' + readFileSync(here('./src/logo_b64.txt'), 'utf8').trim();
-const app = ("(() => {\n'use strict';\n" + body + '\n})();').replace(/<\/script/gi, '<\\/script').replaceAll('__LOGO__', logo);
-const html = src('index.html').replace('__CSS__', () => src('style.css')).replace('__THREE__', () => three).replace('__APP__', () => app).replaceAll('__LOGO__', logo);
+// the logo lives once in the page as an SVG symbol; the tab icon is the same SVG, with a 32-px PNG for browsers without SVG icons
+const logoSvg = 'data:image/svg+xml,' + encodeURIComponent(src('logo.svg').trim());
+const favicon = 'data:image/png;base64,' + src('favicon_b64.txt').trim();
+const app = ("(() => {\n'use strict';\n" + body + '\n})();').replace(/<\/script/gi, '<\\/script');
+const html = src('index.html').replace('__CSS__', () => src('style.css')).replace('__THREE__', () => three).replace('__APP__', () => app).replace('__LOGOSVG__', () => logoSvg).replace('__FAVICON__', () => favicon);
 writeFileSync(here('./dist/index.html'), html);
 if (process.argv.includes('--root')) writeFileSync(here('./index.html'), html);
 let n = 0;
-if (existsSync(here('./data'))) for (const f of readdirSync(here('./data'))) if (f.endsWith('.json') || f.endsWith('.png')) { copyFileSync(here('./data/' + f), here('./dist/data/' + f)); n++; }
+if (existsSync(here('./data'))) for (const f of readdirSync(here('./data'))) if (/\.(json|png|webp)$/.test(f)) { copyFileSync(here('./data/' + f), here('./dist/data/' + f)); n++; }
 console.log('three members:', used.length, '| three KB:', (three.length / 1024).toFixed(0), '| app KB:', (app.length / 1024).toFixed(0), '| html KB:', (html.length / 1024).toFixed(0), '| data files:', n);

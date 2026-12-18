@@ -456,7 +456,7 @@ function dataView() {
 function showWelcome() {
   const w = $('#welcome');
   w.innerHTML = `<div class="wcard" role="dialog" aria-modal="true" aria-labelledby="wt">
-  <div class="wbrand"><img src="${LOGO}" alt=""><span class="wm">Urban<b>Twin</b></span></div>
+  <div class="wbrand"><svg class="lgo" viewBox="0 0 79 96" aria-hidden="true"><use href="#utlogo"/></svg><span class="wm">Urban<b>Twin</b></span></div>
   <h1 id="wt">${L('Воздух, жара и зелень районов на настоящей карте города', 'Air, heat and greenery of every district on the real city map')}</h1>
   <p>${L('Семь городов Казахстана в 3D: настоящие улицы, здания и рельеф, а жара и зелень — по снимкам спутника Landsat. Выберите, кто вы, и мы начнём с главного для вас.', 'Seven cities of Kazakhstan in 3D with real streets, buildings and terrain, and heat and greenery from Landsat satellite images. Tell us who you are and we will start with what matters to you.')}</p>
   <div class="roles">${ROLES.map(r => `<button type="button" data-act="role:${r.k}"><b>${r.n()}</b><span>${r.d()}</span></button>`).join('')}</div>
@@ -473,7 +473,7 @@ function setLoading(txt, frac) {
   const l = $('#loading');
   l.hidden = false;
   $('#ltext').textContent = txt;
-  $('#lbar').style.width = Math.round(clamp(frac, 0, 1) * 100) + '%';
+  $('#lbar').style.transform = `scaleX(${clamp(frac, 0, 1).toFixed(3)})`;
 }
 // ---------------- intro ----------------
 const INTRO = window.__utIntro || { t0: 0, skip: 0 }, INTRO_MIN = 2100;
@@ -490,7 +490,7 @@ function introEnd(fast) {
   const i = $('#intro');
   if (!i || INTRO_OUT) return;
   INTRO_OUT = true;
-  const lg = i.querySelector('.ilogo'), b = $('.brand img');
+  const lg = i.querySelector('.ilogo'), b = $('.brand .lgo');
   // the logo lands on the one in the top bar
   if (!fast && lg && b) {
     const r = lg.getBoundingClientRect(), t = b.getBoundingClientRect();

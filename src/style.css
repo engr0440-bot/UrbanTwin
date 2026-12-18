@@ -26,7 +26,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 #intro .itx{position:absolute;left:24px;right:24px;display:grid;justify-items:center;gap:10px;font-size:13px;color:var(--ink2);opacity:0;animation:ifade .4s ease 2s forwards}
 #intro .itx span{background:var(--bg);padding:3px 10px;border-radius:9px;text-align:center}
 #intro .itx i{width:132px;height:2px;border-radius:2px;background:var(--rule);overflow:hidden;box-shadow:0 0 0 5px var(--bg)}
-#intro .itx i::after{content:'';display:block;height:100%;width:var(--p,0%);background:linear-gradient(90deg,var(--b1),var(--b2));transition:width .3s}
+#intro .itx i::after{content:'';display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--b1),var(--b2));transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .3s}
 @keyframes ifade{to{opacity:1}}
 #intro.out{pointer-events:none}
 #intro.out .ibg{opacity:0}
@@ -62,7 +62,7 @@ body.ui-in #welcome .wcard{animation:inUp .6s cubic-bezier(.2,.8,.2,1) .18s back
 #top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:10px;padding:14px 16px;pointer-events:none}
 #top>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:9px;padding:0 6px 0 2px}
-.brand img{width:26px;height:auto;display:block}
+.brand .lgo{width:26px;height:32px;display:block;flex:none}
 .wm{font-weight:700;font-size:18px;letter-spacing:-.02em;color:var(--ink)}
 .wm b{font-weight:700;color:#0A92C6;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 @media (forced-colors:active){.wm b{background:none;-webkit-text-fill-color:currentColor}}
@@ -368,9 +368,9 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
 #loading{position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 48px));background:var(--paper);border-radius:18px;box-shadow:var(--sh);padding:18px 20px;display:grid;gap:10px;transition:opacity .35s}
 #loading.done{opacity:0}
 #loading .lt{display:flex;align-items:center;gap:10px;font-weight:500;font-size:14px}
-#loading img{width:22px}
+#loading .lgo{width:22px;height:27px;flex:none}
 .lbarw{height:4px;border-radius:2px;background:var(--soft);overflow:hidden}
-#lbar{display:block;height:100%;width:0;background:var(--grad);border-radius:2px;transition:width .25s}
+#lbar{display:block;height:100%;width:100%;background:var(--grad);border-radius:2px;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s}
 
 /* chat */
 #chat{position:fixed;z-index:22;right:16px;top:70px;bottom:16px;width:380px;display:flex;flex-direction:column;background:var(--paper);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
@@ -418,7 +418,7 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
 .wcard{width:min(560px,100%);margin:auto 0;flex:none}
 @media (max-height:780px) and (min-width:760px){.wbrand{margin-bottom:14px}.wcard h1{font-size:clamp(28px,3.3vw,40px);margin-bottom:12px}.wcard>p{font-size:15.5px;margin-bottom:16px}.roles button{padding:12px 14px}}
 .wbrand{display:flex;align-items:center;gap:10px;margin-bottom:30px}
-.wbrand img{width:34px}
+.wbrand .lgo{width:34px;height:42px;flex:none}
 .wbrand .wm{font-size:22px}
 .wcard h1{font-size:clamp(32px,4.2vw,50px);line-height:1.05;letter-spacing:-.03em;font-weight:650;margin:0 0 16px}
 .wcard>p{font-size:17px;color:var(--ink2);margin:0 0 26px;max-width:46ch}
@@ -429,14 +429,14 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
 .roles span{font-size:13.5px;color:var(--ink2);line-height:1.35}
 #wload{display:block;margin-top:22px;font-size:13px;color:var(--ink3);position:relative;padding-top:10px;max-width:320px}
 #wload::before{content:'';position:absolute;left:0;top:0;height:3px;width:100%;border-radius:2px;background:#DDE1DC}
-#wload::after{content:'';position:absolute;left:0;top:0;height:3px;width:var(--p,0%);border-radius:2px;background:var(--grad);transition:width .3s}
+#wload::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;border-radius:2px;background:var(--grad);transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .3s}
 
 /* phones */
 @media (max-width:759px){
   #top{padding:10px 12px;gap:8px}
   .brand .wm{display:none}
   .brand{padding:0}
-  .brand img{width:24px}
+  .brand .lgo{width:24px;height:29px}
   .pill{height:40px;border-radius:13px}
   #cityBtn{font-size:15px;padding:0 10px 0 13px;max-width:52vw}
   #cityName{overflow:hidden;text-overflow:ellipsis}
@@ -446,7 +446,8 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   #cityMenu{top:56px;left:12px;right:12px;width:auto}
   #search{top:8px;left:8px;right:8px;width:auto;max-height:calc(100dvh - var(--sheet) - var(--dock) - 30px)}
   /* layer dock above the sheet: five equal columns, icon over label */
-  #lens{top:auto;bottom:calc(var(--sheet) + 10px);left:12px;right:12px;justify-content:stretch;transition:bottom .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
+  /* dock and map buttons ride with the sheet by transform: placed for the peek sheet, shifted by the sheet's extra height */
+  #lens{top:auto;bottom:calc(var(--peek) + 10px);left:12px;right:12px;justify-content:stretch;transform:translateY(calc(var(--peek) - var(--sheet)));transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
   .lbox{width:100%;padding:4px;border-radius:18px}
   .lbox .lg{display:none}
   .seg{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;width:100%}
@@ -475,7 +476,7 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   .tabs button{padding:8px 9px 11px;font-size:14px}
   #pbody{padding:16px 18px calc(28px + env(safe-area-inset-bottom))}
   .ph h1{font-size:30px}
-  #mapbtns{right:12px;bottom:calc(var(--sheet) + var(--dock) + 22px);transition:bottom .32s,opacity .2s,visibility .2s}
+  #mapbtns{right:12px;bottom:calc(var(--peek) + var(--dock) + 22px);transform:translateY(calc(var(--peek) - var(--sheet)));transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .2s}
   #mapbtns .z,#mapbtns .dk{display:none}
   #chat{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0}
   #chat:not([hidden]){animation:chatUp .28s cubic-bezier(.2,.8,.2,1)}

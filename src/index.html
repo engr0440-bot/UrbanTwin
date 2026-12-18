@@ -7,7 +7,7 @@
 <meta name="claude:search" content="UrbanTwin — светлая объёмная 3D-модель семи городов Казахстана по реальным улицам и зданиям OpenStreetMap. Город и район, слои комфорта, воздуха PM2.5, летней жары, зелени и доступности остановок, рейтинг районов по пяти показателям, связи показателей и ИИ-аналитик. «Воздух сейчас» — свежие данные через веб-поиск Claude. Режим показа с озвучкой голосом Claude, ссылки на город, район и слой. Цифровой двойник города, экологический атлас, карта качества городской среды.">
 <meta name="description" content="UrbanTwin — цифровой двойник городов Казахстана: воздух, жара, зелень и транспорт районов на реальной 3D-карте.">
 <meta name="theme-color" content="#EEF0EC">
-<link rel="icon" href="__LOGO__">
+<link rel="icon" type="image/svg+xml" href="__LOGOSVG__"><link rel="icon" type="image/png" sizes="32x32" href="__FAVICON__">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;650;700&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +15,7 @@ __CSS__
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="utlogo" viewBox="0 0 79 96"><g fill="none" stroke-width="6" stroke-linejoin="miter"><path stroke="#04CDF5" d="M32 42.8 L32 24.3 L18.5 16.5 L5 24.3 L5 78.1 L26.5 90.5 L45.5 79.5 L45.5 50 L57 43.3"/><path stroke="#04CDF5" d="M18.5 16.5 L18.5 70.9 L32 78.7"/><path stroke="#05DE78" d="M18.5 64.9 L32 57.1 L32 79 L52 90.5 L74 77.8 L74 13.6 L60 5.5 L46 13.6 L46 34.7"/><path stroke="#05DE78" d="M60 5.5 L60 69.7 L45.5 78"/><path stroke="#05DE78" d="M60 26.6 L18.5 50.6"/><path stroke="#04CDF5" d="M33 86.75 L45.5 79.5 L45.5 70"/><path stroke="#04CDF5" d="M18.5 44 L18.5 70.9 L25 74.65"/></g></symbol></svg>
 <div id="intro" aria-hidden="true">
   <div class="ibg"></div>
   <div class="ilines"></div>
@@ -69,7 +70,7 @@ __CSS__
 <div id="stage"></div>
 <div id="labels"></div>
 <header id="top">
-  <div class="brand"><img src="__LOGO__" alt=""><span class="wm">Urban<b>Twin</b></span></div>
+  <div class="brand"><svg class="lgo" viewBox="0 0 79 96" aria-hidden="true"><use href="#utlogo"/></svg><span class="wm">Urban<b>Twin</b></span></div>
   <button id="cityBtn" class="pill" type="button" data-act="citymenu" aria-haspopup="listbox" aria-expanded="false"><span id="cityName">Алматы</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <span class="sp"></span>
   <button id="bSearch" class="pill" type="button" data-act="search" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2"/></svg><span id="searchTxt">Поиск</span></button>
@@ -99,7 +100,7 @@ __CSS__
 <div id="tip" hidden></div>
 <section id="chat" hidden></section>
 <div id="welcome" hidden></div>
-<div id="loading" hidden><div class="lt"><img src="__LOGO__" alt=""><span id="ltext">Загружаю карту…</span></div><div class="lbarw"><i id="lbar"></i></div></div>
+<div id="loading" hidden><div class="lt"><svg class="lgo" viewBox="0 0 79 96" aria-hidden="true"><use href="#utlogo"/></svg><span id="ltext">Загружаю карту…</span></div><div class="lbarw"><i id="lbar"></i></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 __THREE__

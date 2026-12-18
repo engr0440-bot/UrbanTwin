@@ -519,3 +519,74 @@ test('pages: the time of the Open-Meteo reading stays on one line', async open =
     eq(lines, 1, (o.mobile ? 'phone' : 'desktop') + ': lines taken by the reading time');
   }
 });
+
+// ---------------- UrbanTwin 4: lighter page and rasters ----------------
+test('perf: the page carries the logo once, as a vector', async open => {
+  const { page } = await open();
+  await ready(page);
+  const r = await page.evaluate(async () => {
+    const html = await (await fetch(location.href.split('#')[0])).text();
+    const png = html.match(/data:image\/png;base64,[A-Za-z0-9+/=]+/g) || [];
+    return { png: png.map(s => s.length), sym: !!document.querySelector('svg symbol#utlogo'), brand: !!document.querySelector('#top .brand svg use'), load: !!document.querySelector('#loading svg use') };
+  });
+  assert(r.png.length <= 1 && r.png.every(n => n < 4000), 'raster logos in the page: ' + JSON.stringify(r.png));
+  assert(r.sym && r.brand && r.load, 'logo symbol and its uses: ' + JSON.stringify(r));
+});
+test('perf: terrain and satellite load as WebP', async open => {
+  const { page, requests } = await open();
+  await ready(page);
+  const ras = requests.filter(u => /oskemen_(sat|dem)\./.test(u)).map(u => u.split('/').pop());
+  eq(ras.sort(), ['oskemen_dem.webp', 'oskemen_sat.webp'], 'raster requests');
+});
+test('perf: WebP rasters decode to the same pixels as the PNG', async open => {
+  const { page } = await open();
+  await ready(page);
+  // terrain heights are packed in the DEM's channels, so a single changed value would bend the ground
+  const r = await page.evaluate(async () => {
+    const px = async url => {
+      const bmp = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+      const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true });
+      c.drawImage(bmp, 0, 0);
+      return c.getImageData(0, 0, bmp.width, bmp.height).data;
+    };
+    const out = {};
+    for (const k of ['dem', 'sat']) {
+      const [a, b] = await Promise.all([px('data/oskemen_' + k + '.webp'), px('data/oskemen_' + k + '.png')]);
+      let diff = a.length === b.length ? 0 : -1;
+      if (!diff) for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++;
+      out[k] = { n: a.length, diff };
+    }
+    return out;
+  });
+  assert(r.dem.n > 0 && r.dem.diff === 0 && r.sat.diff === 0, 'pixel differences: ' + JSON.stringify(r));
+});
+test('perf: PNG fallback when WebP is missing', async open => {
+  const { page, requests } = await open({ block: /\.webp$/ });
+  await ready(page);
+  assert(requests.some(u => /oskemen_sat\.png$/.test(u)) && requests.some(u => /oskemen_dem\.png$/.test(u)), 'PNG requested after WebP failed');
+  await page.evaluate(() => UT.setLens('lst'));
+  const r = await page.evaluate(() => ({ sat: !!UT.E.C.sat, dem: !!UT.E.C.dem, on: UT.E.U.satOn.value }));
+  eq(r, { sat: true, dem: true, on: 1 }, 'satellite and terrain from PNG');
+});
+test('perf: progress bars animate transform, not width', async open => {
+  const { page } = await open({ intro: true });
+  const st = await page.evaluate(() => {
+    const tp = (el, pseudo) => (el ? getComputedStyle(el, pseudo).transitionProperty : 'missing');
+    return { lbar: tp(document.querySelector('#lbar')), intro: tp(document.querySelector('#intro .itx i'), '::after') };
+  });
+  await ready(page);
+  const after = await page.evaluate(() => ({ w: document.querySelector('#lbar').style.width }));
+  assert(!/width/.test(st.lbar) && !/width/.test(st.intro), 'transition properties: ' + JSON.stringify(st));
+  eq(after.w, '', 'the loading bar is not sized by width');
+});
+test('perf: phone dock and map buttons follow the sheet with transform', async open => {
+  const { page } = await open({ mobile: true });
+  await ready(page);
+  const tp = await page.evaluate(() => [getComputedStyle(document.querySelector('#lens')).transitionProperty, getComputedStyle(document.querySelector('#mapbtns')).transitionProperty]);
+  assert(tp.every(t => !/bottom/.test(t)), 'transitions: ' + JSON.stringify(tp));
+  const y0 = await page.evaluate(() => document.querySelector('#lens').getBoundingClientRect().bottom);
+  await page.evaluate(() => UT.setSheet('half'));
+  await page.waitForTimeout(600);
+  const y1 = await page.evaluate(() => ({ lens: document.querySelector('#lens').getBoundingClientRect().bottom, sheet: document.querySelector('#panel').getBoundingClientRect().top }));
+  assert(y1.lens < y0 - 100 && Math.abs(y1.lens - (y1.sheet - 10)) <= 2, 'dock sits 10 px above the half sheet: ' + JSON.stringify({ y0, ...y1 }));
+});

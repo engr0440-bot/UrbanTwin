@@ -25,7 +25,9 @@ async function open(o = {}) {
   const browser = B.browser;
   o = { claude: 'fake', webSearch: true, tts: true, ui: true, hot: null, hash: '', mobile: false, reducedMotion: false, intro: false, first: false,
     sampleReply: null, sampleError: null, ttsMs: 300, lang: 'ru', viewport: null, perms: false, meteo: false, ...o };
-  const ctx = await browser.newContext(o.mobile ? { ...devices['iPhone 13'] } : { viewport: o.viewport || { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  // o.touch: a phone or tablet of the given viewport (touch, mobile layout rules), o.dpr: its pixel ratio
+  const ctx = await browser.newContext(o.mobile ? { ...devices['iPhone 13'] }
+    : { viewport: o.viewport || { width: 1440, height: 900 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.touch, hasTouch: !!o.touch });
   if (o.perms) await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
   const page = await ctx.newPage();
   if (o.reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' });

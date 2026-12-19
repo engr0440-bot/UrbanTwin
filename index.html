@@ -6874,7 +6874,13 @@ function focusField(G, zones) {
   const fall = clamp((0.34 * Math.hypot(x1 - x0, z1 - z0)) / 2, 2500, 7000);
   const k = 8, cs = G.cs * k, m = Math.ceil((fall * 1.4) / cs);
   const w = Math.ceil(G.W / k) + 2 * m, h = Math.ceil(G.H / k) + 2 * m, d = new Float32Array(w * h).fill(1e9), g = G.g;
-  for (let r = 0; r < G.H; r++) { const row = (((r / k) | 0) + m) * w + m; for (let c = 0; c < G.W; c++) if (g[r * G.W + c] <= 250) d[row + ((c / k) | 0)] = 0; }
+  // four cells of every 8×8 block decide whether the block is city: enough for a soft edge, and a 16th of the work
+  // of reading the whole fine grid (millions of cells for Almaty, a long task while the city loads)
+  const bw = Math.ceil(G.W / k), bh = Math.ceil(G.H / k), q = k >> 1;
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+    const r0 = by * k, c0 = bx * k, r1 = Math.min(r0 + q, G.H - 1), c1 = Math.min(c0 + q, G.W - 1);
+    if (g[r0 * G.W + c0] <= 250 || g[r0 * G.W + c1] <= 250 || g[r1 * G.W + c0] <= 250 || g[r1 * G.W + c1] <= 250) d[(by + m) * w + bx + m] = 0;
+  }
   const D = Math.SQRT2;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x; let v = d[i];

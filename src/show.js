@@ -86,22 +86,22 @@ function showGo(n) {
 // narration: Claude reads each step aloud and the show moves on once the words are spoken
 function narrText(st) {
   const N = CITY.ds.length, city = cn(cityById(S.city));
-  if (st.t === 'intro') return L(`${city}. ${N} ${CITY.zones ? plural(N, 'зона', 'зоны', 'зон') : plural(N, 'район', 'района', 'районов')}. Идём от самого комфортного к самому проблемному.`, `${city}. ${N} ${CITY.zones ? 'zones' : 'districts'}, from the most comfortable to the most troubled.`);
+  if (st.t === 'intro') return L(`${city}. ${N} ${CITY.zones ? plural(N, 'зона', 'зоны', 'зон') : plural(N, 'район', 'района', 'районов')}. Идём от самого комфортного к самому проблемному.`, `${city}. ${N} ${CITY.zones ? 'zones' : 'districts'}, from the most comfortable to the most troubled.`, `${city}. ${N} ${CITY.zones ? 'аймақ' : 'аудан'}. Ең жайлысынан бастап ең мәселелісіне дейін көреміз.`);
   if (st.t === 'd') {
     const d = CITY.ds[st.i], pr = diagnose(d)[0], best = rankMeasures(st.i)[0], r = rankOf(st.i);
-    return [L(`${dn(d)}. Индекс комфорта ${nf(d.idx, 0)}, ${r}-е место из ${N}.`, `${dn(d)}. Comfort index ${nf(d.idx, 0)}, number ${r} of ${N}.`),
-      pr ? L(`Главная проблема: ${PROB[pr.k].n(pr.s)}.`, `Main problem: ${PROB[pr.k].n(pr.s)}.`) : L('Острых проблем нет.', 'No pressing problems.'),
-      best && best.g > 0.05 ? L(`Больше всего даст: ${best.m.n()}, плюс ${nf(best.g, 1)} балла к индексу.`, `Biggest gain: ${best.m.n()}, plus ${nf(best.g, 1)} points.`) : ''].filter(Boolean).join(' ');
+    return [L(`${dn(d)}. Индекс комфорта ${nf(d.idx, 0)}, ${r}-е место из ${N}.`, `${dn(d)}. Comfort index ${nf(d.idx, 0)}, number ${r} of ${N}.`, `${dn(d)}. Жайлылық индексі ${nf(d.idx, 0)}, ${N} ішінен ${r}-орын.`),
+      pr ? L(`Главная проблема: ${PROB[pr.k].n(pr.s)}.`, `Main problem: ${PROB[pr.k].n(pr.s)}.`, `Басты мәселе: ${PROB[pr.k].n(pr.s)}.`) : L('Острых проблем нет.', 'No pressing problems.', 'Өткір мәселе жоқ.'),
+      best && best.g > 0.05 ? L(`Больше всего даст: ${best.m.n()}, плюс ${nf(best.g, 1)} балла к индексу.`, `Biggest gain: ${best.m.n()}, plus ${nf(best.g, 1)} points.`, `Ең көп пайда береді: ${best.m.n()}, индекске қосымша ${nf(best.g, 1)} ұпай.`) : ''].filter(Boolean).join(' ');
   }
   const ds = CITY.ds.slice().sort((a, b) => b.idx - a.idx), a = ds[0], z = ds[ds.length - 1];
-  return L(`Итог. Самый комфортный — ${dn(a)}, индекс ${nf(a.idx, 0)}. Самый проблемный — ${dn(z)}, индекс ${nf(z.idx, 0)}.`, `Summary. The most comfortable is ${dn(a)}, index ${nf(a.idx, 0)}. The most troubled is ${dn(z)}, index ${nf(z.idx, 0)}.`);
+  return L(`Итог. Самый комфортный — ${dn(a)}, индекс ${nf(a.idx, 0)}. Самый проблемный — ${dn(z)}, индекс ${nf(z.idx, 0)}.`, `Summary. The most comfortable is ${dn(a)}, index ${nf(a.idx, 0)}. The most troubled is ${dn(z)}, index ${nf(z.idx, 0)}.`, `Қорытынды. Ең жайлысы — ${dn(a)}, индекс ${nf(a.idx, 0)}. Ең мәселелісі — ${dn(z)}, индекс ${nf(z.idx, 0)}.`);
 }
 function narrate(n) {
   if (!TTS || !SH.narr || !SH.on) return false;
   const my = ++SH.tok;
   SH.speaking = true;
   let p;
-  try { p = TTS.speak(narrText(SH.steps[n]), { language: S.lang === 'en' ? 'en' : 'ru' }); } catch (e) { p = Promise.reject(e); }
+  try { p = TTS.speak(narrText(SH.steps[n]), { language: S.lang }); } catch (e) { p = Promise.reject(e); }
   showBar();
   const after = ms => { if (SH.tok !== my) return; SH.speaking = false; SH.left = SH.total = ms; if (SH.on && SH.n === n && !SH.paused) showArm(ms); else showBar(); };
   Promise.resolve(p).then(() => after(1200), e => {
@@ -145,29 +145,29 @@ function renderShow() {
   let body = '';
   if (st.t === 'intro') {
     const n = CITY.ds.length;
-    body = `<h1>${esc(cn(cityById(S.city)))}</h1><p class="shl">${L(`${n} ${CITY.zones ? plural(n, 'зона', 'зоны', 'зон') : plural(n, 'район', 'района', 'районов')}. Идём от самого комфортного к самому проблемному.`, `${n} ${CITY.zones ? 'zones' : 'districts'}, from the most comfortable to the most troubled.`)}</p>`;
+    body = `<h1>${esc(cn(cityById(S.city)))}</h1><p class="shl">${L(`${n} ${CITY.zones ? plural(n, 'зона', 'зоны', 'зон') : plural(n, 'район', 'района', 'районов')}. Идём от самого комфортного к самому проблемному.`, `${n} ${CITY.zones ? 'zones' : 'districts'}, from the most comfortable to the most troubled.`, `${n} ${CITY.zones ? 'аймақ' : 'аудан'}. Ең жайлысынан бастап ең мәселелісіне дейін көреміз.`)}</p>`;
   } else if (st.t === 'd') {
     const d = CITY.ds[st.i], pr = diagnose(d)[0], best = rankMeasures(st.i)[0];
     body = `<h1>${esc(dn(d))}</h1>
-      <div class="shs"><b style="color:${lensInk('idx', d)}">${nf(d.idx, 0)}</b><span>${L('Индекс комфорта', 'Comfort index')}<br>${L(`${rankOf(st.i)}-е место из ${CITY.ds.length}`, `#${rankOf(st.i)} of ${CITY.ds.length}`)}</span></div>
-      <dl class="shf"><div><dt>${L('Главная проблема', 'Main problem')}</dt><dd>${pr ? esc(PROB[pr.k].n(pr.s)) : L('Острых проблем нет', 'No pressing problems')}</dd></div>
-      ${best && best.g > 0.05 ? `<div><dt>${L('Больше всего даст', 'Biggest gain')}</dt><dd>${esc(best.m.n())} <em>+${nf(best.g, 1)}</em></dd></div>` : ''}</dl>`;
+      <div class="shs"><b style="color:${lensInk('idx', d)}">${nf(d.idx, 0)}</b><span>${L('Индекс комфорта', 'Comfort index', 'Жайлылық индексі')}<br>${L(`${rankOf(st.i)}-е место из ${CITY.ds.length}`, `#${rankOf(st.i)} of ${CITY.ds.length}`, `${CITY.ds.length} ішінен ${rankOf(st.i)}-орын`)}</span></div>
+      <dl class="shf"><div><dt>${L('Главная проблема', 'Main problem', 'Басты мәселе')}</dt><dd>${pr ? esc(PROB[pr.k].n(pr.s)) : L('Острых проблем нет', 'No pressing problems', 'Өткір мәселе жоқ')}</dd></div>
+      ${best && best.g > 0.05 ? `<div><dt>${L('Больше всего даст', 'Biggest gain', 'Ең көп пайда береді')}</dt><dd>${esc(best.m.n())} <em>+${nf(best.g, 1)}</em></dd></div>` : ''}</dl>`;
   } else {
     const ds = CITY.ds.slice().sort((a, b) => b.idx - a.idx);
-    body = `<h1>${L('Итог', 'Summary')}</h1><ol class="shr">${ds.map(d => `<li><span>${esc(dl(d))}</span><b style="color:${lensInk('idx', d)}">${nf(d.idx, 0)}</b></li>`).join('')}</ol>`;
+    body = `<h1>${L('Итог', 'Summary', 'Қорытынды')}</h1><ol class="shr">${ds.map(d => `<li><span>${esc(dl(d))}</span><b style="color:${lensInk('idx', d)}">${nf(d.idx, 0)}</b></li>`).join('')}</ol>`;
   }
   // content slides in only when the step changes, not when pause or the voice re-draws the card
   const enter = SH.rn !== SH.n && !reduceMotion();
   SH.rn = SH.n;
-  el.innerHTML = `<button type="button" class="shnav prev" data-act="showprev" aria-label="${L('Назад', 'Back')}"></button><button type="button" class="shnav next" data-act="shownext" aria-label="${L('Дальше', 'Next')}"></button>
+  el.innerHTML = `<button type="button" class="shnav prev" data-act="showprev" aria-label="${L('Назад', 'Back', 'Артқа')}"></button><button type="button" class="shnav next" data-act="shownext" aria-label="${L('Дальше', 'Next', 'Әрі қарай')}"></button>
     <section class="shc${enter ? ' enter' : ''}${enter && SH.bk ? ' bk' : ''}" aria-live="polite">${body}
       <div class="shprog" aria-hidden="true"><i></i></div>
       <div class="shb"><span class="shp">${SH.n + 1} / ${N}</span>
-        <button type="button" class="ib" data-act="showprev" aria-label="${L('Назад', 'Back')}" ${SH.n === 0 ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button type="button" class="ib" data-act="showpause" aria-label="${SH.paused ? L('Продолжить', 'Resume') : L('Пауза', 'Pause')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${SH.paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14'}"/></svg></button>
-        <button type="button" class="ib" data-act="shownext" aria-label="${L('Дальше', 'Next')}" ${SH.n === N - 1 ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-        ${TTS ? `<button type="button" class="ib spk" data-act="shownarr" aria-pressed="${SH.narr}" aria-label="${L('Озвучка голосом Claude', 'Narration in Claude\'s voice')}" title="${L('Озвучка голосом Claude', 'Narration in Claude\'s voice')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/>${SH.narr ? '<path class="wv" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wv w2" d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M22 9l-6 6M16 9l6 6"/>'}</svg></button>` : ''}
-        <button type="button" class="ib" data-act="showstop" aria-label="${L('Выйти из показа', 'Leave the presentation')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <button type="button" class="ib" data-act="showprev" aria-label="${L('Назад', 'Back', 'Артқа')}" ${SH.n === 0 ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="ib" data-act="showpause" aria-label="${SH.paused ? L('Продолжить', 'Resume', 'Жалғастыру') : L('Пауза', 'Pause', 'Үзіліс')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${SH.paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14'}"/></svg></button>
+        <button type="button" class="ib" data-act="shownext" aria-label="${L('Дальше', 'Next', 'Әрі қарай')}" ${SH.n === N - 1 ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        ${TTS ? `<button type="button" class="ib spk" data-act="shownarr" aria-pressed="${SH.narr}" aria-label="${L('Озвучка голосом Claude', 'Narration in Claude\'s voice', 'Claude дауысымен оқу')}" title="${L('Озвучка голосом Claude', 'Narration in Claude\'s voice', 'Claude дауысымен оқу')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/>${SH.narr ? '<path class="wv" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wv w2" d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M22 9l-6 6M16 9l6 6"/>'}</svg></button>` : ''}
+        <button type="button" class="ib" data-act="showstop" aria-label="${L('Выйти из показа', 'Leave the presentation', 'Көрсетілімнен шығу')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     </section>`;
   if (enter && st.t === 'd') countUp(el.querySelector('.shs b'), CITY.ds[st.i].idx, 900);
   showBar();

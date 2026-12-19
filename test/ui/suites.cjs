@@ -257,6 +257,7 @@ test('link: language switch keeps hash', async open => {
   const h = await hashNow(page);
   eq(h, '#oskemen-ulba-lst', 'before');
   await page.click('#bLang');
+  await page.click('#langMenu [data-act="lang:en"]');
   await page.waitForTimeout(300);
   eq(await hashNow(page), h, 'after language switch');
 });
@@ -1123,8 +1124,8 @@ function lensLabelProblems(page) {
     return r.width > 8 && s.scrollWidth <= s.clientWidth + 1 && b.scrollWidth <= b.clientWidth + 1 ? [] : [`lens label "${s.textContent}" hidden or cut (${Math.round(r.width)} px)`];
   }));
 }
-for (const [tag, w, h, touch] of LAYOUTS) test(`layout: ${tag} no overflow and no overlap`, async open => {
-  const { page } = await open({ viewport: { width: w, height: h }, touch }); await ready(page);
+for (const [tag, w, h, touch] of LAYOUTS) for (const lang of ['ru', 'kk']) test(`layout: ${tag}${lang === 'ru' ? '' : ' in Kazakh'} no overflow and no overlap`, async open => {
+  const { page } = await open({ viewport: { width: w, height: h }, touch, lang }); await ready(page);
   await page.evaluate(() => document.fonts.ready);
   const phone = w < 760, tablet = w >= 760 && w < 1100 && h > 500, bad = [];
   const look = async (st, labels) => {
@@ -1203,4 +1204,98 @@ test('ds: row numbers keep 4.5:1 contrast on the chosen and the hovered row', as
     await env.ctx.close();
     assert(c.cur >= 4.5 && c.hov >= 4.5, `row number contrast at ${vp.width}: ${JSON.stringify(c)}`);
   }
+});
+
+// ---------- Round 3: Kazakh ----------
+const { ruOnly } = require('./i18n.cjs');
+test('lang: the menu switches to Kazakh and remembers it', async open => {
+  const { page, errors } = await open();
+  await ready(page);
+  eq(await page.textContent('#bLang'), 'RU', 'the button shows the current language');
+  await page.click('#bLang');
+  eq(await page.$$eval('#langMenu [role="menuitemradio"]', b => b.map(x => [x.textContent, x.getAttribute('aria-checked'), x.lang])),
+    [['Қазақша', 'false', 'kk'], ['Русский', 'true', 'ru'], ['English', 'false', 'en']], 'menu');
+  eq(await page.getAttribute('#bLang', 'aria-expanded'), 'true', 'expanded');
+  await page.click('#langMenu [data-act="lang:kk"]');
+  await page.waitForTimeout(200);
+  eq(await page.evaluate(() => [document.documentElement.lang, document.querySelector('#bLang').textContent, document.querySelector('#cityName').textContent, document.querySelector('#langMenu').hidden, document.querySelector('#bLang').getAttribute('aria-expanded')]),
+    ['kk', 'KZ', 'Өскемен', true, 'false'], 'Kazakh after the choice');
+  assert((await page.textContent('#tabs')).includes('Қала'), 'tabs in Kazakh');
+  eq(await page.evaluate(() => JSON.parse(localStorage.getItem('urbantwin2.prefs')).lang), 'kk', 'saved');
+  eq(errors, [], 'no errors');
+});
+test('lang: the menu closes with Escape and a click outside', async open => {
+  const { page } = await open();
+  await ready(page);
+  await page.click('#bLang');
+  await page.keyboard.press('Escape');
+  assert(await page.$eval('#langMenu', m => m.hidden), 'Escape closes');
+  await page.click('#bLang');
+  await page.mouse.click(700, 500);
+  assert(await page.$eval('#langMenu', m => m.hidden), 'a click outside closes');
+  eq(await page.evaluate(() => UT.S.lang), 'ru', 'language unchanged');
+});
+test('lang: a browser set to Kazakh opens in Kazakh, a Russian one in Russian', async open => {
+  const a = await open({ lang: null, locale: 'kk-KZ' });
+  await ready(a.page);
+  eq(await a.page.evaluate(() => [UT.S.lang, document.documentElement.lang]), ['kk', 'kk'], 'Kazakh browser');
+  await a.ctx.close();
+  const b = await open({ lang: null, locale: 'ru-RU' });
+  await ready(b.page);
+  eq(await b.page.evaluate(() => UT.S.lang), 'ru', 'Russian browser');
+});
+test('lang: no Russian text is left in Kazakh', async open => {
+  const RU = ruOnly(), bad = new Set();
+  const look = async (page, st) => {
+    await page.waitForTimeout(250);
+    const found = await page.evaluate(RU => {
+      const t = [document.body.innerText];
+      for (const e of document.querySelectorAll('[aria-label],[title],[placeholder]')) if (e.getClientRects().length) t.push(e.getAttribute('aria-label') || '', e.getAttribute('title') || '', e.getAttribute('placeholder') || '');
+      const all = t.join('\n');
+      return RU.filter(r => all.includes(r));
+    }, RU);
+    found.forEach(f => bad.add(`${st}: ${f}`));
+  };
+  const w = await open({ first: true, lang: 'kk' });
+  await w.page.waitForTimeout(1500);
+  await look(w.page, 'welcome');
+  await w.ctx.close();
+  const { page } = await open({ lang: 'kk' });
+  await ready(page);
+  await look(page, 'city');
+  for (const k of ['pm', 'lst', 'green', 'transit']) { await page.evaluate(k => UT.setLens(k), k); await look(page, 'lens ' + k); }
+  await page.evaluate(() => UT.setLens('idx'));
+  await page.evaluate(() => UT.selectD(3)); await look(page, 'district');
+  await page.click('[data-act="tab:rank"]'); await look(page, 'ranking');
+  await page.click('[data-act="tab:ana"]'); await look(page, 'analysis');
+  await page.click('[data-act="tab:data"]'); await look(page, 'data');
+  await page.evaluate(() => UT.toggleChat(true)); await look(page, 'chat');
+  await page.evaluate(() => UT.askAI('Қай жерде ең нашар?')); await page.waitForTimeout(1500); await look(page, 'chat answer');
+  await page.evaluate(() => UT.toggleChat(false));
+  await page.click('#bSearch'); await look(page, 'search');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => UT.startShow()); await page.waitForTimeout(800); await look(page, 'show');
+  eq([...bad], [], 'Russian left in Kazakh');
+});
+test('lang: the local analyst understands Kazakh questions', async open => {
+  const { page } = await open({ lang: 'kk' });
+  await ready(page);
+  const ask = q => page.evaluate(q => UT.aiLocal(q), q);
+  const worst = await ask('Қай жерде ең нашар?'), corr = await ask('Жасыл желек пен ыстық арасында байланыс бар ма?'), plan = await ask('Орталыққа не көмектеседі?');
+  assert(/Мәселе/.test(worst.html || worst.text || ''), 'worst districts answer: ' + JSON.stringify(worst).slice(0, 200));
+  assert(/байланыс/.test(corr.html || corr.text || ''), 'correlation answer: ' + JSON.stringify(corr).slice(0, 200));
+  assert(/Шаралар|шара/.test(plan.html || plan.text || ''), 'plan answer: ' + JSON.stringify(plan).slice(0, 200));
+});
+test('lang: Kazakh numbers use a decimal comma and a space between thousands', async open => {
+  const { page } = await open({ lang: 'kk' });
+  await ready(page);
+  await page.evaluate(() => UT.selectD(0));
+  await page.waitForTimeout(400);
+  const t = await page.evaluate(() => document.querySelector('#pbody').innerText);
+  assert(/\d,\d/.test(t), 'a decimal comma in the card: ' + t.slice(0, 300));
+  assert(!/(?<!PM)\d\.\d/.test(t), 'no decimal point in the card: ' + (t.match(/.{0,20}(?<!PM)\d\.\d.{0,20}/) || [''])[0]);
+  await page.click('[data-act="tab:city"]').catch(() => {});
+  await page.evaluate(() => UT.renderAll());
+  const c = await page.evaluate(() => document.querySelector('#pbody').innerText);
+  assert(!/\d,\d{3}\b/.test(c.replace(/\d,\d(?!\d\d)/g, '')), 'no comma between thousands: ' + (c.match(/.{0,20}\d,\d{3}.{0,20}/) || [''])[0]);
 });

@@ -26,8 +26,9 @@ async function open(o = {}) {
   o = { claude: 'fake', webSearch: true, tts: true, ui: true, hot: null, hash: '', mobile: false, reducedMotion: false, intro: false, first: false,
     sampleReply: null, sampleError: null, ttsMs: 300, lang: 'ru', viewport: null, perms: false, meteo: false, ...o };
   // o.touch: a phone or tablet of the given viewport (touch, mobile layout rules), o.dpr: its pixel ratio
-  const ctx = await browser.newContext(o.mobile ? { ...devices['iPhone 13'] }
-    : { viewport: o.viewport || { width: 1440, height: 900 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.touch, hasTouch: !!o.touch });
+  // o.locale: the browser's language (navigator.language), as a person's own browser settings would give it
+  const ctx = await browser.newContext(o.mobile ? { ...devices['iPhone 13'], locale: o.locale }
+    : { viewport: o.viewport || { width: 1440, height: 900 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.touch, hasTouch: !!o.touch, locale: o.locale });
   if (o.perms) await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
   const page = await ctx.newPage();
   if (o.reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -42,7 +43,9 @@ async function open(o = {}) {
   if (o.hang) await page.route(o.hang, () => {});
   // Open-Meteo: a fixed answer when asked (o.meteo), otherwise unreachable, as inside Claude
   await page.route(/open-meteo\.com\//, r => (o.meteo ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(METEO(r.request().url())) }) : r.abort()));
-  const prefs = { lang: o.lang, city: 'oskemen', lens: 'idx' };
+  // o.lang: null leaves the language unsaved, as on a first visit, so the app picks it from the browser
+  const prefs = { city: 'oskemen', lens: 'idx' };
+  if (o.lang) prefs.lang = o.lang;
   if (!o.first) prefs.role = 'skip';
   await ctx.addInitScript(cfg => {
     try { localStorage.setItem('urbantwin2.prefs', JSON.stringify(cfg.prefs)); } catch (e) { /* none */ }

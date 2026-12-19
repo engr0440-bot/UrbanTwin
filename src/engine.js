@@ -27,7 +27,7 @@ function initEngine(host) {
   R.shadowMap.autoUpdate = false;
   R.setClearColor(COL.bg, 1);
   host.appendChild(R.domElement);
-  R.domElement.setAttribute('aria-label', 'Объёмная модель города');
+  R.domElement.setAttribute('aria-label', L('Объёмная модель города', '3D model of the city', 'Қаланың көлемді моделі'));
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(COL.bg, 20000, 90000);
@@ -78,7 +78,7 @@ function initEngine(host) {
   new ResizeObserver(resize).observe(host);
   resize();
   bindPointer(R.domElement);
-  R.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toast(L('Видеокарта сбросила 3D. Обновите страницу.', 'The GPU reset the 3D view. Reload the page.')); });
+  R.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toast(L('Видеокарта сбросила 3D. Обновите страницу.', 'The GPU reset the 3D view. Reload the page.', 'Бейнекарта 3D көріністі тастап жіберді. Бетті жаңартыңыз.')); });
   E.ok = true;
   requestRender();
   return true;

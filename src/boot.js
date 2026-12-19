@@ -7,8 +7,9 @@ function saveState() {
 function loadState() {
   try {
     const p = JSON.parse(localStorage.getItem(PKEY) || 'null');
+    if (!(p && LANGS.some(l => l.k === p.lang))) S.lang = browserLang(navigator.languages || [navigator.language]) || S.lang;
     if (p) {
-      if (p.lang === 'en' || p.lang === 'ru') S.lang = p.lang;
+      if (LANGS.some(l => l.k === p.lang)) S.lang = p.lang;
       if (p.role) S.role = p.role;
       if (CITIES.some(c => c.id === p.city)) S.city = p.city;
       if (LENS.some(l => l.k === p.lens)) S.lens = p.lens;
@@ -32,15 +33,15 @@ async function switchCity(id, first = false) {
   tipHide();
   renderTop();
   saveState();
-  const msg = L(`Загружаю карту: ${cn(cfg)}`, `Loading the map: ${cn(cfg)}`);
+  const msg = L(`Загружаю карту: ${cn(cfg)}`, `Loading the map: ${cn(cfg)}`, `Карта жүктелуде: ${cn(cfg)}`);
   progress(msg, 0.02);
   if (E.ok && E.city && !first) await sinkOut();
   let C;
   try {
-    C = await fetchCity(id, (got, tot) => { if (seq === LOADSEQ) progress(`${msg}, ${nf(got / 1048576, 1)} ${L('МБ', 'MB')}`, tot ? 0.04 + (0.46 * got) / tot : Math.min(0.48, 0.04 + got / 14e6)); });
+    C = await fetchCity(id, (got, tot) => { if (seq === LOADSEQ) progress(`${msg}, ${nf(got / 1048576, 1)} ${L('МБ', 'MB', 'МБ')}`, tot ? 0.04 + (0.46 * got) / tot : Math.min(0.48, 0.04 + got / 14e6)); });
   } catch (e) {
     if (seq !== LOADSEQ) return;
-    progress(L('Не удалось загрузить карту города. Обновите страницу.', 'Could not load the city map. Reload the page.'), 1);
+    progress(L('Не удалось загрузить карту города. Обновите страницу.', 'Could not load the city map. Reload the page.', 'Қала картасы жүктелмеді. Бетті жаңартыңыз.'), 1);
     introEnd(true);
     return;
   }
@@ -78,7 +79,7 @@ async function rebuildCity(zonesOnly, seq, first) {
   await yieldTask();
   if (stale()) return;
   renderAll();
-  const msg = L(`Строю 3D-модель: ${cn(cityById(S.city))}`, `Building the 3D model: ${cn(cityById(S.city))}`);
+  const msg = L(`Строю 3D-модель: ${cn(cityById(S.city))}`, `Building the 3D model: ${cn(cityById(S.city))}`, `3D-модель құрылуда: ${cn(cityById(S.city))}`);
   await yieldTask();
   if (stale()) return;
   if (E.ok) {
@@ -90,7 +91,7 @@ async function rebuildCity(zonesOnly, seq, first) {
     if (introState() === 'on') INTRORISE = first ? 2600 : 1800; else riseIn(first ? 2600 : 1800);
   } else draw2D();
   hideLoading();
-  const w = $('#wload'); if (w) { w.textContent = L('Карта готова', 'The map is ready'); w.style.setProperty('--p', '1'); }
+  const w = $('#wload'); if (w) { w.textContent = L('Карта готова', 'The map is ready', 'Карта дайын'); w.style.setProperty('--p', '1'); }
   updOff();
   E.ready = S.city;
   syncHash();
@@ -161,6 +162,7 @@ if (typeof window !== 'undefined') {
 // ---------------- events ----------------
 function act(a, el, ev) {
   const [k, v] = a.split(':');
+  if (k !== 'langmenu' && k !== 'lang') toggleLangMenu(false);
   switch (k) {
     case 'city': if (v !== S.city) { CUSTOM[v] = CUSTOM[v]; switchCity(v); } else toggleCityMenu(false); break;
     case 'citymenu': toggleCityMenu(); break;
@@ -175,7 +177,8 @@ function act(a, el, ev) {
     case 'chat': toggleChat(); break;
     case 'ask': askAI(el.dataset.q); break;
     case 'aimode': S.aiMode = v === 'claude' && SAMPLE ? 'claude' : 'local'; renderChatPanel(); break;
-    case 'lang': S.lang = S.lang === 'ru' ? 'en' : 'ru'; saveState(); renderAll(); if (!$('#welcome').hidden) showWelcome(); if (!E.ok) draw2D(); break;
+    case 'langmenu': toggleLangMenu(); break;
+    case 'lang': toggleLangMenu(false); setLang(v); $('#bLang').focus(); break;
     case 'zin': if (E.ok) zoomBy(0.6); break;
     case 'zout': if (E.ok) zoomBy(1.6); break;
     case 'tilt': if (E.ok) tiltToggle(); break;
@@ -191,7 +194,7 @@ function act(a, el, ev) {
     case 'showstop': stopShow(); break;
     case 'shownarr': showNarr(); break;
     case 'home': if (E.ok) { S.sel >= 0 ? flyDistrict(S.sel) : homeView(); } break;
-    case 'orbit': if (E.ok) { const on = orbit(!E.ctl.autoRotate); el.setAttribute('aria-pressed', String(on)); if (on) toast(L('Облёт города. Коснитесь карты, чтобы остановить.', 'Flying around the city. Touch the map to stop.'), 2600); } break;
+    case 'orbit': if (E.ok) { const on = orbit(!E.ctl.autoRotate); el.setAttribute('aria-pressed', String(on)); if (on) toast(L('Облёт города. Коснитесь карты, чтобы остановить.', 'Flying around the city. Touch the map to stop.', 'Қаланы айналып ұшу. Тоқтату үшін картаны түртіңіз.'), 2600); } break;
     case 'lensd': { const [, k2, i2] = a.split(':'); setLens(k2); selectD(+i2); break; }
     case 'sheet': setSheet(S.sheet === 'peek' ? 'half' : S.sheet === 'half' ? 'full' : 'peek'); break;
     case 'tpl': saveFile(`UrbanTwin_${S.city}_template.csv`, '\uFEFF' + csvTemplate(), 'text/csv'); break;
@@ -214,13 +217,14 @@ function chooseRole(k) {
   saveState(); syncHash();
   renderLens(); renderPanel(); apply3D(); updOff();
   if (!$('#loading').hidden && CITY && E.city) hideLoading();
-  else if (!CITY) setLoading($('#wload') ? $('#wload').textContent : L('Загружаю карту…', 'Loading the map…'), 0.3);
+  else if (!CITY) setLoading($('#wload') ? $('#wload').textContent : L('Загружаю карту…', 'Loading the map…', 'Карта жүктелуде…'), 0.3);
 }
 function bindEvents() {
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act]');
     if (el) { act(el.dataset.act, el, e); return; }
     if (!e.target.closest('#cityMenu') && !e.target.closest('#cityBtn')) toggleCityMenu(false);
+    if (!e.target.closest('#langMenu') && !e.target.closest('#bLang')) toggleLangMenu(false);
   });
   document.addEventListener('input', e => {
     const t = e.target;
@@ -242,10 +246,16 @@ function bindEvents() {
   document.addEventListener('submit', e => { if (e.target.id === 'askF') { e.preventDefault(); const q = $('#q'); askAI(q.value); q.value = ''; } });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (!$('#cityMenu').hidden) toggleCityMenu(false);
+      if (!$('#langMenu').hidden) { toggleLangMenu(false); $('#bLang').focus(); }
+      else if (!$('#cityMenu').hidden) toggleCityMenu(false);
       else if (S.chatOpen) toggleChat(false);
       else if (S.sel >= 0) unselect();
     } else if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-act]')) act(e.target.dataset.act, e.target, e);
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.closest && e.target.closest('#langMenu')) {
+      e.preventDefault();
+      const b = [...$('#langMenu').querySelectorAll('button')], i = b.indexOf(e.target);
+      b[(i + (e.key === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus();
+    }
   });
   // a district hovered with the mouse, or focused from the keyboard, anywhere in the card shows its outline on the map
   const pickIn = t => { const el = t && t.closest ? t.closest('#pbody [data-act^="pick:"]') : null; return el ? +el.dataset.act.slice(5) : -1; };

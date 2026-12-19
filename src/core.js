@@ -22,32 +22,56 @@ const S = {
   cmp: -1, w: { ...W0 }, cor: { x: 'green', y: 'lst' }, chat: [], aiMode: 'local', sheet: 'peek', chatOpen: false,
   rk: { k: 'idx', dir: 1 } // ranking sort: column and direction (1 = best first)
 };
-const L = (ru, en) => (S.lang === 'en' ? en : ru);
+// interface languages: Kazakh (the state language) first; s is the short code on the language button
+const LANGS = [{ k: 'kk', n: 'Қазақша', s: 'KZ' }, { k: 'ru', n: 'Русский', s: 'RU' }, { k: 'en', n: 'English', s: 'EN' }];
+// a browser set to Kazakh opens the app in Kazakh on the first visit; otherwise the default (Russian) stays
+const browserLang = list => ((list || []).some(l => /^kk(\b|-|_|$)/i.test(String(l))) ? 'kk' : null);
+const L = (ru, en, kk) => (S.lang === 'en' ? en : S.lang === 'kk' ? (kk ?? ru) : ru);
+// locale for numbers, dates and times. Kazakhstan writes them as Russia does (1 234,5 and 19.12.2026), and browsers
+// lack Kazakh number data (Chromium formats kk-KZ as 1,234.5 and 2026-12-19), so Kazakh uses ru-RU here
+const loc = () => (S.lang === 'en' ? 'en-GB' : 'ru-RU');
 const NF = {};
 const nf = (x, d = 1) => {
   if (x == null || !isFinite(x)) return '—';
   const k = S.lang + d;
-  if (!NF[k]) NF[k] = new Intl.NumberFormat(S.lang === 'en' ? 'en-US' : 'ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
+  if (!NF[k]) NF[k] = new Intl.NumberFormat(S.lang === 'en' ? 'en-US' : loc(), { minimumFractionDigits: d, maximumFractionDigits: d });
   return NF[k].format(x).replace('-', '−');
 };
 const sg = (x, d = 1) => (x > 1e-9 ? '+' : x < -1e-9 ? '−' : '±') + nf(Math.abs(x), d);
-const big = x => (x >= 1e6 ? nf(x / 1e6, 1) + L(' млн', 'M') : x >= 1e4 ? nf(x / 1e3, 0) + L(' тыс.', 'k') : nf(x, 0));
+const big = x => (x >= 1e6 ? nf(x / 1e6, 1) + L(' млн', 'M', ' млн') : x >= 1e4 ? nf(x / 1e3, 0) + L(' тыс.', 'k', ' мың') : nf(x, 0));
 
 // ---------------- cities ----------------
 const CITIES = [
-  { id: 'astana', n: ['Астана', 'Astana'], lat: 51.1605, lon: 71.4704 },
-  { id: 'almaty', n: ['Алматы', 'Almaty'], lat: 43.2380, lon: 76.8829 },
-  { id: 'shymkent', n: ['Шымкент', 'Shymkent'], lat: 42.3155, lon: 69.5869 },
-  { id: 'karaganda', n: ['Караганда', 'Karaganda'], lat: 49.8028, lon: 73.0876 },
-  { id: 'aktobe', n: ['Актобе', 'Aktobe'], lat: 50.2797, lon: 57.2072 },
-  { id: 'atyrau', n: ['Атырау', 'Atyrau'], lat: 47.1067, lon: 51.9036 },
-  { id: 'oskemen', n: ['Усть-Каменогорск', 'Oskemen'], lat: 49.9714, lon: 82.6059 }
+  { id: 'astana', n: ['Астана', 'Astana', 'Астана'], lat: 51.1605, lon: 71.4704 },
+  { id: 'almaty', n: ['Алматы', 'Almaty', 'Алматы'], lat: 43.2380, lon: 76.8829 },
+  { id: 'shymkent', n: ['Шымкент', 'Shymkent', 'Шымкент'], lat: 42.3155, lon: 69.5869 },
+  { id: 'karaganda', n: ['Караганда', 'Karaganda', 'Қарағанды'], lat: 49.8028, lon: 73.0876 },
+  { id: 'aktobe', n: ['Актобе', 'Aktobe', 'Ақтөбе'], lat: 50.2797, lon: 57.2072 },
+  { id: 'atyrau', n: ['Атырау', 'Atyrau', 'Атырау'], lat: 47.1067, lon: 51.9036 },
+  { id: 'oskemen', n: ['Усть-Каменогорск', 'Oskemen', 'Өскемен'], lat: 49.9714, lon: 82.6059 }
 ];
 const cityById = id => CITIES.find(c => c.id === id) || CITIES[0];
-const cn = c => c.n[S.lang === 'en' ? 1 : 0];
+const cn = c => c.n[S.lang === 'en' ? 1 : S.lang === 'kk' ? 2 : 0];
+// Kazakh names of the districts, by their Russian short name: official names of city districts (аудан), and for
+// the informal zones the descriptive words translated and proper names kept
+const KK_D = {
+  'Есиль': 'Есіл', 'Нура': 'Нұра', 'Сарайшык': 'Сарайшық', 'Алматы': 'Алматы', 'Сарыарка': 'Сарыарқа', 'Байконур': 'Байқоңыр',
+  'Бостандыкский': 'Бостандық', 'Наурызбайский': 'Наурызбай', 'Медеуский': 'Медеу', 'Ауэзовский': 'Әуезов', 'Алмалинский': 'Алмалы',
+  'Алатауский': 'Алатау', 'Жетысуский': 'Жетісу', 'Турксибский': 'Түрксіб',
+  'Аль-Фарабийский': 'Әл-Фараби', 'Туран': 'Тұран', 'Енбекшинский': 'Еңбекші', 'Каратауский': 'Қаратау', 'Абайский': 'Абай',
+  'Центр': 'Орталық', 'Юго-Восток': 'Оңтүстік-Шығыс', 'Федоровка': 'Федоровка', 'Узенка': 'Узенка', 'Старый город': 'Ескі қала',
+  'Майкудук': 'Майқұдық', 'Пришахтинск': 'Пришахтинск',
+  'Жарык': 'Жарық', 'Авиагородок': 'Авиақалашық', 'Юго-Запад': 'Оңтүстік-Батыс', 'Жанаконыс': 'Жаңақоныс', 'Каргалинское': 'Қарғалы',
+  'Жилгородок': 'Жилгородок', 'Есет батыр': 'Есет батыр',
+  'Акжайык': 'Ақжайық', 'Сарыкамыс': 'Сарықамыс', 'Нурсая': 'Нұрсая', 'Береке': 'Береке', 'Бирлик': 'Бірлік',
+  'Северная промзона': 'Солтүстік өнеркәсіп аймағы', 'Жулдыз': 'Жұлдыз',
+  'Металлург': 'Металлург', 'Левый берег': 'Сол жағалау', 'Октябрьский': 'Октябрь', 'Защита': 'Защита', 'Новая Гавань': 'Жаңа Гавань', 'Ульба': 'Үлбі'
+};
+const kkName = d => KK_D[d.label || d.ru];
 const enShort = s => String(s || '').replace(/\s+(district|audany|ауданы)$/i, '').replace(/^(district of|район)\s+/i, '').trim();
-const dn = d => (S.lang === 'en' ? (d.en ? d.en : translit(d.ru)) : d.ru);
-const dl = d => (S.lang === 'en' ? (d.en ? enShort(d.en) : translit(d.label || d.ru)) : d.label || d.ru);
+// full name (cards, narration) and short name (labels, lists); the owner's own zones keep their names
+const dn = d => (S.lang === 'en' ? (d.en ? d.en : translit(d.ru)) : S.lang === 'kk' && kkName(d) ? kkName(d) + (/район/i.test(d.ru) ? ' ауданы' : '') : d.ru);
+const dl = d => (S.lang === 'en' ? (d.en ? enShort(d.en) : translit(d.label || d.ru)) : (S.lang === 'kk' && kkName(d)) || d.label || d.ru);
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', ә: 'a', ғ: 'g', қ: 'q', ң: 'n', ө: 'o', ұ: 'u', ү: 'u', һ: 'h', і: 'i' };
 function translit(s) { return String(s || '').split('').map(ch => { const l = ch.toLowerCase(), t = TR[l]; if (t == null) return ch; return ch === l ? t : t.charAt(0).toUpperCase() + t.slice(1); }).join('').replace(/\s+район$/i, ' District').replace(/^район\s+/i, ''); }
 
@@ -56,11 +80,11 @@ function translit(s) { return String(s || '').split('').map(ch => { const l = ch
 const MK = ['pm', 'green', 'lst', 'transit', 'dens'];
 const BAD = { pm: 1, green: 0, lst: 1, transit: 0, dens: 1 };
 const MET = {
-  pm: { n: () => L('Воздух', 'Air'), full: () => L('PM2.5, среднегодовое', 'PM2.5, annual mean'), u: () => L('мкг/м³', 'µg/m³'), d: 1, src: 'model' },
-  green: { n: () => L('Зелень', 'Greenery'), full: () => L('Площадь с живой растительностью по снимку Landsat, лето 2025', 'Area with live vegetation, Landsat summer 2025'), u: () => '%', d: 0, src: 'sat' },
-  lst: { n: () => L('Жара', 'Heat'), full: () => L('Температура поверхности летом по Landsat, к среднему по городу', 'Summer surface temperature from Landsat vs city mean'), u: () => '°C', d: 1, src: 'sat', rel: true },
-  transit: { n: () => L('Транспорт', 'Transit'), full: () => L('Застройка в 400 м от остановки, %', 'Buildings within 400 m of a stop, %'), u: () => '%', d: 0, src: 'osm' },
-  dens: { n: () => L('Застройка', 'Built-up'), full: () => L('Площадь под зданиями, %', 'Land covered by buildings, %'), u: () => '%', d: 0, src: 'osm' }
+  pm: { n: () => L('Воздух', 'Air', 'Ауа'), full: () => L('PM2.5, среднегодовое', 'PM2.5, annual mean', 'PM2.5, жылдық орташа'), u: () => L('мкг/м³', 'µg/m³', 'мкг/м³'), d: 1, src: 'model' },
+  green: { n: () => L('Зелень', 'Greenery', 'Жасыл желек'), full: () => L('Площадь с живой растительностью по снимку Landsat, лето 2025', 'Area with live vegetation, Landsat summer 2025', 'Landsat суреті бойынша тірі өсімдігі бар аумақ, 2025 жылдың жазы'), u: () => '%', d: 0, src: 'sat' },
+  lst: { n: () => L('Жара', 'Heat', 'Ыстық'), full: () => L('Температура поверхности летом по Landsat, к среднему по городу', 'Summer surface temperature from Landsat vs city mean', 'Landsat бойынша жаздағы жер беті температурасы, қала орташасымен салыстырғанда'), u: () => '°C', d: 1, src: 'sat', rel: true },
+  transit: { n: () => L('Транспорт', 'Transit', 'Көлік'), full: () => L('Застройка в 400 м от остановки, %', 'Buildings within 400 m of a stop, %', 'Аялдамадан 400 м радиустағы құрылыс, %'), u: () => '%', d: 0, src: 'osm' },
+  dens: { n: () => L('Застройка', 'Built-up', 'Құрылыс'), full: () => L('Площадь под зданиями, %', 'Land covered by buildings, %', 'Ғимараттар алып жатқан аумақ, %'), u: () => '%', d: 0, src: 'osm' }
 };
 const fmv = (k, v) => (MET[k].rel ? sg(v, MET[k].d) : nf(v, MET[k].d)) + (MET[k].u() ? (MET[k].u() === '%' ? '%' : ' ' + MET[k].u()) : '');
 const WHO = 5;
@@ -68,11 +92,11 @@ const KZ_PM = 23.4; // IQAir 2025, national annual mean
 
 // lenses: one data layer at a time
 const LENS = [
-  { k: 'idx', n: () => L('Комфорт', 'Comfort') },
-  { k: 'pm', n: () => L('Воздух', 'Air') },
-  { k: 'lst', n: () => L('Жара', 'Heat') },
-  { k: 'green', n: () => L('Зелень', 'Green') },
-  { k: 'transit', n: () => L('Транспорт', 'Transit') }
+  { k: 'idx', n: () => L('Комфорт', 'Comfort', 'Жайлылық') },
+  { k: 'pm', n: () => L('Воздух', 'Air', 'Ауа') },
+  { k: 'lst', n: () => L('Жара', 'Heat', 'Ыстық') },
+  { k: 'green', n: () => L('Зелень', 'Green', 'Жасыл') },
+  { k: 'transit', n: () => L('Транспорт', 'Transit', 'Көлік') }
 ];
 // colour ramps: t in [0,1]
 const RAMP = {
@@ -151,7 +175,7 @@ function norm(k, v, B) { const [lo, hi] = B[k]; let x = hi - lo > 1e-9 ? (v - lo
 function comfort(d, w = S.w, B = CITY.bounds) { let s = 0, t = 0; MK.forEach(k => { s += w[k] * norm(k, d[k], B); t += w[k]; }); return (100 * s) / (t || 1); }
 function rankOf(i) { const c = CITY.ds.map(d => d.idx); return 1 + c.filter(v => v > c[i] + 1e-9).length; }
 function refreshIndex() { CITY.ds.forEach(d => { d.idx = comfort(d); }); }
-const verdict = c => (c >= 66 ? L('высокий', 'high') : c >= 40 ? L('средний', 'medium') : L('низкий', 'low'));
+const verdict = c => (c >= 66 ? L('высокий', 'high', 'жоғары') : c >= 40 ? L('средний', 'medium', 'орташа') : L('низкий', 'low', 'төмен'));
 
 // lens value & colour for a district
 function lensVal(k, d) { return k === 'idx' ? d.idx : d[k]; }
@@ -169,11 +193,11 @@ const lensGood = k => (k === 'idx' ? 1 : BAD[k] ? -1 : 1);
 // diagnosis rules (paper, Table 2)
 const THR = { smog: 15, heat: 2 };
 const PROB = {
-  smog: { n: s => (s > 1 ? L('Сильный смог', 'Severe smog') : L('Смог', 'Smog')), m: () => L('газификация частного сектора, контроль котельных, зелёные барьеры', 'gasify private housing, control boilers, green barriers'), rule: () => L('PM2.5 выше 75-го перцентиля по городу или > 15 мкг/м³', 'PM2.5 above the city P75 or > 15 µg/m³') },
-  green: { n: () => L('Мало зелени', 'Green deficit'), m: () => L('скверы, уличные деревья, озеленение дворов', 'pocket parks, street trees, courtyard greening'), rule: () => L('зелень ниже 25-го перцентиля', 'greenery below P25') },
-  heat: { n: () => L('Остров тепла', 'Heat island'), m: () => L('деревья с плотной кроной, светлые покрытия, вода', 'dense-crown trees, light surfaces, water'), rule: () => L('поверхность теплее среднего по городу на 2 °C и более', 'surface ≥ 2 °C above the city mean') },
-  transit: { n: () => L('Слабый транспорт', 'Weak transit'), m: () => L('новые остановки, выделенные полосы', 'new stops, bus lanes'), rule: () => L('охват остановками ниже 25-го перцентиля', 'stop coverage below P25') },
-  dens: { n: () => L('Плотная застройка', 'Dense build-up'), m: () => L('озеленение кровель и фасадов, без уплотнения', 'green roofs and façades, no infill'), rule: () => L('застройка выше 75-го перцентиля при зелени ниже медианы', 'built-up above P75 with greenery below median') }
+  smog: { n: s => (s > 1 ? L('Сильный смог', 'Severe smog', 'Күшті смог') : L('Смог', 'Smog', 'Смог')), m: () => L('газификация частного сектора, контроль котельных, зелёные барьеры', 'gasify private housing, control boilers, green barriers', 'жеке секторды газдандыру, қазандықтарды бақылау, жасыл тосқауылдар'), rule: () => L('PM2.5 выше 75-го перцентиля по городу или > 15 мкг/м³', 'PM2.5 above the city P75 or > 15 µg/m³', 'PM2.5 қаладағы 75-перцентильден жоғары немесе > 15 мкг/м³') },
+  green: { n: () => L('Мало зелени', 'Green deficit', 'Жасыл желек аз'), m: () => L('скверы, уличные деревья, озеленение дворов', 'pocket parks, street trees, courtyard greening', 'скверлер, көше ағаштары, аулаларды көгалдандыру'), rule: () => L('зелень ниже 25-го перцентиля', 'greenery below P25', 'жасыл желек 25-перцентильден төмен') },
+  heat: { n: () => L('Остров тепла', 'Heat island', 'Жылу аралы'), m: () => L('деревья с плотной кроной, светлые покрытия, вода', 'dense-crown trees, light surfaces, water', 'қалың жапырақты ағаштар, ашық түсті жабындар, су'), rule: () => L('поверхность теплее среднего по городу на 2 °C и более', 'surface ≥ 2 °C above the city mean', 'жер беті қала орташасынан 2 °C және одан да көп жылы') },
+  transit: { n: () => L('Слабый транспорт', 'Weak transit', 'Көлік әлсіз'), m: () => L('новые остановки, выделенные полосы', 'new stops, bus lanes', 'жаңа аялдамалар, бөлінген жолақтар'), rule: () => L('охват остановками ниже 25-го перцентиля', 'stop coverage below P25', 'аялдамалармен қамту 25-перцентильден төмен') },
+  dens: { n: () => L('Плотная застройка', 'Dense build-up', 'Тығыз құрылыс'), m: () => L('озеленение кровель и фасадов, без уплотнения', 'green roofs and façades, no infill', 'шатырлар мен қасбеттерді көгалдандыру, тығыздаусыз'), rule: () => L('застройка выше 75-го перцентиля при зелени ниже медианы', 'built-up above P75 with greenery below median', 'құрылыс 75-перцентильден жоғары, ал жасыл желек медианадан төмен') }
 };
 function diagnose(d) {
   const A = CITY.ds, q = (k, p) => pct(A.map(x => x[k]), p), out = [];
@@ -195,10 +219,10 @@ function applyMeasure(d, sc) {
   return { ...d, green: G, transit: T, lst, pm: Math.max(1, pm) };
 }
 const MEAS = [
-  { id: 'gas', n: () => L('Перевести частные дома с угля на газ', 'Switch private houses from coal to gas'), sc: { gas: true } },
-  { id: 'g10', n: () => L('Добавить 10% зелени: скверы и деревья', 'Add 10% greenery: pocket parks and trees'), sc: { dG: 10 } },
-  { id: 't10', n: () => L('Довести остановки до +10% застройки', 'Bring stops within reach of +10% of buildings'), sc: { dT: 10 } },
-  { id: 'roof', n: () => L('Светлые и зелёные кровли', 'Cool and green roofs'), sc: { roofs: true } }
+  { id: 'gas', n: () => L('Перевести частные дома с угля на газ', 'Switch private houses from coal to gas', 'Жеке үйлерді көмірден газға көшіру'), sc: { gas: true } },
+  { id: 'g10', n: () => L('Добавить 10% зелени: скверы и деревья', 'Add 10% greenery: pocket parks and trees', 'Жасыл желекті 10%-ға көбейту: скверлер мен ағаштар'), sc: { dG: 10 } },
+  { id: 't10', n: () => L('Довести остановки до +10% застройки', 'Bring stops within reach of +10% of buildings', 'Аялдамаларды құрылыстың тағы 10%-ына жеткізу'), sc: { dT: 10 } },
+  { id: 'roof', n: () => L('Светлые и зелёные кровли', 'Cool and green roofs', 'Ашық түсті және жасыл шатырлар'), sc: { roofs: true } }
 ];
 function rankMeasures(i) {
   const d = CITY.ds[i], c0 = comfort(d);
@@ -239,7 +263,7 @@ function ranksDesc(v) {
   return r;
 }
 const spearman = (a, b) => pearson(ranksDesc(a), ranksDesc(b)).r;
-const rStrength = r => { const a = Math.abs(r); return a >= 0.7 ? L('сильная', 'strong') : a >= 0.4 ? L('умеренная', 'moderate') : a >= 0.2 ? L('слабая', 'weak') : L('нет заметной', 'no clear'); };
+const rStrength = r => { const a = Math.abs(r); return a >= 0.7 ? L('сильная', 'strong', 'күшті') : a >= 0.4 ? L('умеренная', 'moderate', 'орташа') : a >= 0.2 ? L('слабая', 'weak', 'әлсіз') : L('нет заметной', 'no clear', 'айқын емес'); };
 
 // Claude runs the page with window.claude; on the website (GitHub Pages) there is none
 const inClaude = () => !!(window.claude && typeof window.claude.use === 'function');
@@ -275,13 +299,13 @@ async function loadLive(done) {
   done && done();
 }
 const liveOf = id => (LIVE.st === 'live' || LIVE.st === 'cache' ? LIVE.c[id] || null : null);
-const windName = deg => { if (deg == null) return ''; const ru = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'], en = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']; const k = Math.round((((deg % 360) + 360) % 360) / 45) % 8; return S.lang === 'en' ? en[k] : ru[k]; };
+const windName = deg => { if (deg == null) return ''; const ru = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'], en = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], kk = ['С', 'СШ', 'Ш', 'ОШ', 'О', 'ОБ', 'Б', 'СБ']; const k = Math.round((((deg % 360) + 360) % 360) / 45) % 8; return (S.lang === 'en' ? en : S.lang === 'kk' ? kk : ru)[k]; };
 function liveHTML() {
   const lv = liveOf(S.city);
   if (!lv || lv.pm == null) return '';
-  return `<section class="live"><h2>${L('Сейчас в городе', 'Right now')} <i class="tag live">LIVE</i></h2>
-    <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '')} ${nf(lv.pm / WHO, 1)} ${L('раза выше нормы ВОЗ', '× the WHO guideline')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air')}${lv.ws != null ? `<br>${L('ветер', 'wind')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
-    <p class="src">Open-Meteo, CAMS ${L('(модель атмосферы, ~40 км)', '(atmospheric model, ~40 km)')}, <time datetime="${esc(lv.time)}">${esc(lv.time.replace('T', ' '))}</time></p></section>`;
+  return `<section class="live"><h2>${L('Сейчас в городе', 'Right now', 'Қазір қалада')} <i class="tag live">LIVE</i></h2>
+    <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '', 'ДДСҰ нормасынан')} ${nf(lv.pm / WHO, 1)} ${L('раза выше нормы ВОЗ', '× the WHO guideline', 'есе жоғары')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air', 'ауа')}${lv.ws != null ? `<br>${L('ветер', 'wind', 'жел')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s', 'м/с')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
+    <p class="src">Open-Meteo, CAMS ${L('(модель атмосферы, ~40 км)', '(atmospheric model, ~40 km)', '(атмосфера моделі, ~40 км)')}, <time datetime="${esc(lv.time)}">${esc(lv.time.replace('T', ' '))}</time></p></section>`;
 }
 
 // ---------------- air right now: on request Claude finds a fresh PM2.5 reading on the web ----------------
@@ -303,7 +327,7 @@ async function airNow() {
   if (!SAMPLE || !AIRWS) return;
   const id = S.city, cfg = cityById(id), a = (AIR[id] = { st: 'loading' });
   renderAir();
-  const prompt = `Find the most recent measured PM2.5 concentration for ${cfg.n[1]} (${cfg.n[0]}), Kazakhstan: a reading from today or the last 24 hours from a monitoring network such as IQAir, AQICN/WAQI, Kazhydromet or OpenAQ. Reply with one JSON object and nothing else: {"pm25": number or null, "aqi": number or null, "time": "local date and time of the reading", "station": "station or area name", "note": "one short sentence in ${S.lang === 'en' ? 'English' : 'Russian'} comparing the reading with the WHO 24-hour guideline of 15 µg/m³"}. If there is no reading from the last 48 hours, set pm25 to null and say so in note.`;
+  const prompt = `Find the most recent measured PM2.5 concentration for ${cfg.n[1]} (${cfg.n[0]}), Kazakhstan: a reading from today or the last 24 hours from a monitoring network such as IQAir, AQICN/WAQI, Kazhydromet or OpenAQ. Reply with one JSON object and nothing else: {"pm25": number or null, "aqi": number or null, "time": "local date and time of the reading", "station": "station or area name", "note": "one short sentence in ${S.lang === 'en' ? 'English' : S.lang === 'kk' ? 'Kazakh (Cyrillic script)' : 'Russian'} comparing the reading with the WHO 24-hour guideline of 15 µg/m³"}. If there is no reading from the last 48 hours, set pm25 to null and say so in note.`;
   try {
     const r = (await SAMPLE(prompt, { webSearch: true, modelTier: 'default', cache: false })) || {};
     const v = airParse(r.text) || { note: String(r.text || '').replace(/\s+/g, ' ').trim().slice(0, 400) };
@@ -311,7 +335,7 @@ async function airNow() {
   } catch (e) {
     const code = e && e.code;
     if (code === 'not_granted') { AIRWS = false; delete AIR[id]; }
-    else Object.assign(a, { st: 'err', msg: code === 'rate_limited' ? L('Слишком много запросов. Попробуйте через минуту.', 'Too many requests. Try again in a minute.') : L('Не удалось найти данные. Попробуйте позже.', 'Could not find the data. Try again later.') });
+    else Object.assign(a, { st: 'err', msg: code === 'rate_limited' ? L('Слишком много запросов. Попробуйте через минуту.', 'Too many requests. Try again in a minute.', 'Сұраныс тым көп. Бір минуттан кейін қайталаңыз.') : L('Не удалось найти данные. Попробуйте позже.', 'Could not find the data. Try again later.', 'Деректер табылмады. Кейінірек қайталаңыз.') });
   }
   if (S.city === id) renderAir();
 }
@@ -319,27 +343,27 @@ function airHTML() {
   if (!SAMPLE || !AIRWS) return '';
   const a = AIR[S.city], band = ['good', 'mid', 'bad', 'vbad'];
   let body;
-  if (!a) body = `<p class="hint">${L('Claude найдёт в интернете последнее измерение PM2.5 в городе и покажет, откуда оно.', 'Claude will look up the latest PM2.5 reading for the city on the web and show where it comes from.')}</p><button type="button" class="btn" data-act="airnow">${ico('search')}${L('Узнать воздух сейчас', 'Check the air now')}</button>`;
-  else if (a.st === 'loading') body = `<p class="airl" role="status"><i></i>${L('Claude ищет свежие данные…', 'Claude is searching for fresh data…')}</p>`;
-  else if (a.st === 'err') body = `<p class="warn">${esc(a.msg)}</p><button type="button" class="btn" data-act="airnow">${ico('reset')}${L('Повторить', 'Try again')}</button>`;
+  if (!a) body = `<p class="hint">${L('Claude найдёт в интернете последнее измерение PM2.5 в городе и покажет, откуда оно.', 'Claude will look up the latest PM2.5 reading for the city on the web and show where it comes from.', 'Claude интернеттен қаладағы PM2.5-тің соңғы өлшемін тауып, оның қайдан алынғанын көрсетеді.')}</p><button type="button" class="btn" data-act="airnow">${ico('search')}${L('Узнать воздух сейчас', 'Check the air now', 'Ауаны қазір білу')}</button>`;
+  else if (a.st === 'loading') body = `<p class="airl" role="status"><i></i>${L('Claude ищет свежие данные…', 'Claude is searching for fresh data…', 'Claude жаңа деректерді іздеуде…')}</p>`;
+  else if (a.st === 'err') body = `<p class="warn">${esc(a.msg)}</p><button type="button" class="btn" data-act="airnow">${ico('reset')}${L('Повторить', 'Try again', 'Қайталау')}</button>`;
   else body = `${a.pm != null ? `<div class="airv ${band[AIRBAND(a.pm)]}"><b>${nf(a.pm, a.pm < 10 ? 1 : 0)}</b><span>PM2.5, ${MET.pm.u()}${a.place || a.time ? `<br>${esc([a.place, a.time].filter(Boolean).join(', '))}` : ''}</span></div>` : ''}
     ${a.note ? `<p class="airn">${esc(a.note)}</p>` : ''}
-    ${a.src && a.src.length ? `<p class="src">${L('Источники', 'Sources')}: ${a.src.map(x => `<a class="lnk" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(String(x.title || hostOf(x.url)).slice(0, 60))}</a>`).join(', ')}</p>` : ''}
-    <p class="src">${L('Найдено Claude в интернете', 'Found on the web by Claude')}, ${new Date(a.at).toLocaleTimeString(S.lang === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' })} · <button type="button" class="lnk" data-act="airnow">${L('Обновить', 'Refresh')}</button></p>`;
-  return `<section id="air"><h2>${L('Воздух сейчас', 'Air right now')}</h2>${body}</section>`;
+    ${a.src && a.src.length ? `<p class="src">${L('Источники', 'Sources', 'Дереккөздер')}: ${a.src.map(x => `<a class="lnk" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(String(x.title || hostOf(x.url)).slice(0, 60))}</a>`).join(', ')}</p>` : ''}
+    <p class="src">${L('Найдено Claude в интернете', 'Found on the web by Claude', 'Claude интернеттен тапты')}, ${new Date(a.at).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })} · <button type="button" class="lnk" data-act="airnow">${L('Обновить', 'Refresh', 'Жаңарту')}</button></p>`;
+  return `<section id="air"><h2>${L('Воздух сейчас', 'Air right now', 'Ауа қазір')}</h2>${body}</section>`;
 }
 function renderAir() { const el = $('#air'), h = airHTML(); if (el) { if (h) el.outerHTML = h; else el.remove(); } }
 
 // ---------------- uploads ----------------
 function parseCSV(text) {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
-  if (lines.length < 2) throw new Error(L('В файле нет строк с данными', 'The file has no data rows'));
+  if (lines.length < 2) throw new Error(L('В файле нет строк с данными', 'The file has no data rows', 'Файлда деректері бар жол жоқ'));
   const delim = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : lines[0].includes('\t') ? '\t' : ',';
   const head = lines[0].split(delim).map(h => h.trim().toLowerCase().replace(/["']/g, ''));
   const find = re => head.findIndex(h => re.test(h));
   const ix = { name: find(/^(name|district|район|название|name_ru)$/), pm: find(/^(pm25|pm2\.5|pm2_5|pm)$/), green: find(/^(green|g|озеленение|зелень|greenery)$/), lst: find(/^(lst|temp|температура|жара|t_surface)$/), transit: find(/^(transit|транспорт)$/), dens: find(/^(density|dens|застройка|плотность)$/) };
-  if (ix.name < 0) throw new Error(L('Нужен столбец name с названием района', 'A name column with the district name is required'));
-  if (MK.every(k => ix[k] < 0)) throw new Error(L('Нет ни одного столбца с показателями: pm25, green, lst, transit, density', 'No metric columns found: pm25, green, lst, transit, density'));
+  if (ix.name < 0) throw new Error(L('Нужен столбец name с названием района', 'A name column with the district name is required', 'Аудан атауы бар name бағаны қажет'));
+  if (MK.every(k => ix[k] < 0)) throw new Error(L('Нет ни одного столбца с показателями: pm25, green, lst, transit, density', 'No metric columns found: pm25, green, lst, transit, density', 'Көрсеткіштері бар бірде-бір баған жоқ: pm25, green, lst, transit, density'));
   const rows = [];
   for (const ln of lines.slice(1)) {
     const c = ln.split(delim).map(x => x.trim().replace(/^"|"$/g, ''));
@@ -348,13 +372,13 @@ function parseCSV(text) {
     MK.forEach(k => { r[k] = g(k); });
     if (r.name) rows.push(r);
   }
-  if (!rows.length) throw new Error(L('Не нашлось строк с названием района', 'No rows with a district name'));
+  if (!rows.length) throw new Error(L('Не нашлось строк с названием района', 'No rows with a district name', 'Аудан атауы бар жолдар табылмады'));
   return rows.slice(0, 64);
 }
 function parseGeoJSON(text, meta) {
   const j = JSON.parse(text);
   const feats = (j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : []).filter(f => f && f.geometry && /Polygon/.test(f.geometry.type));
-  if (!feats.length) throw new Error(L('В GeoJSON нет полигонов', 'No polygons in the GeoJSON'));
+  if (!feats.length) throw new Error(L('В GeoJSON нет полигонов', 'No polygons in the GeoJSON', 'GeoJSON-да полигондар жоқ'));
   const P = (lon, lat) => [(lon - meta.lon) * meta.kx, -(lat - meta.lat) * meta.kz];
   return feats.slice(0, 40).map((f, i) => {
     const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
@@ -362,7 +386,7 @@ function parseGeoJSON(text, meta) {
     polys.forEach(pg => pg.forEach((ring, k) => { if (ring && ring.length >= 4) rings.push({ hole: k > 0, pts: ring.map(p => P(p[0], p[1])) }); }));
     const p = f.properties || {}, pick = (...ks) => { for (const k of ks) if (p[k] != null && p[k] !== '') return p[k]; return null; };
     const v = k => { const x = parseFloat(String(k ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
-    return { name: String(pick('name', 'NAME', 'name_ru', 'name:ru', 'district', 'район', 'title') || L('Зона ', 'Zone ') + (i + 1)).slice(0, 60), rings,
+    return { name: String(pick('name', 'NAME', 'name_ru', 'name:ru', 'district', 'район', 'title') || L('Зона ', 'Zone ', 'Аймақ ') + (i + 1)).slice(0, 60), rings,
       vals: { pm: v(pick('pm25', 'pm2_5', 'PM2.5', 'pm')), green: v(pick('green', 'greenery')), lst: v(pick('lst', 'temp')), transit: v(pick('transit')), dens: v(pick('density', 'dens')) } };
   });
 }

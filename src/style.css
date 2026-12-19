@@ -590,9 +590,13 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   body.sheet-up .sum{display:none}
   .phead .pmin{display:none}
   #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(100vh - var(--top,128px));height:calc(100dvh - var(--top,128px));border-radius:var(--r4) var(--r4) 0 0;transition:transform .32s var(--out);box-shadow:var(--eu)}
-  #panel[data-sheet=peek]{transform:translateY(calc(100% - var(--peek)))}
-  #panel[data-sheet=half]{transform:translateY(calc(100% - 50dvh))}
-  #panel[data-sheet=full]{transform:translateY(0)}
+  /* the sheet shows exactly --sheet of itself; the dock and the map buttons hang on the same value, so they always line up */
+  #panel{transform:translateY(calc(100% - var(--sheet)))}
+  /* under a finger everything follows at once; on release it settles with the shared easing */
+  body.sheet-drag #panel,body.sheet-drag #lens,body.sheet-drag #mapbtns{transition:none}
+  /* the sheet's header, the dock and (until the sheet is full) its content move the sheet instead of scrolling */
+  #peek,.phead,#lens{touch-action:none}
+  body:not(.sheet-full) #pbody{touch-action:none}
   body.ui-in #panel{animation-name:inSheet}
   body.sheet-up #mapbtns{opacity:0;visibility:hidden;pointer-events:none}
   .grip{display:block;flex:none;height:40px;margin-bottom:-22px;position:relative;z-index:2;cursor:grab;touch-action:none}

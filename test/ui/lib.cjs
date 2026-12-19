@@ -23,7 +23,7 @@ const B = { browser: null };
 async function launch() { B.browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); return B.browser; }
 async function open(o = {}) {
   const browser = B.browser;
-  o = { claude: 'fake', webSearch: true, tts: true, ui: true, hot: null, hash: '', mobile: false, reducedMotion: false, intro: false, first: false,
+  o = { claude: 'fake', webSearch: true, tts: true, ui: true, hot: null, hash: '', mobile: false, reducedMotion: false, intro: false, first: false, tour: false,
     sampleReply: null, sampleError: null, ttsMs: 300, lang: 'ru', viewport: null, perms: false, meteo: false, ...o };
   // o.touch: a phone or tablet of the given viewport (touch, mobile layout rules), o.dpr: its pixel ratio
   // o.locale: the browser's language (navigator.language), as a person's own browser settings would give it
@@ -50,6 +50,7 @@ async function open(o = {}) {
   await ctx.addInitScript(cfg => {
     try { localStorage.setItem('urbantwin2.prefs', JSON.stringify(cfg.prefs)); } catch (e) { /* none */ }
     if (!cfg.intro) window.__UT_NOINTRO = 1;
+    if (!cfg.tour) window.__UT_NOTOUR = 1;
     window.__calls = { sample: [], speak: [], tts: [], share: [] };
     if (cfg.claude !== 'fake') return;
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -84,7 +85,7 @@ async function open(o = {}) {
     const caps = { sample, tts, ui, downloads: null };
     window.claude = { use: async name => (name in caps ? caps[name] : null) };
     if (cfg.hot) window.claude.hot = { data: cfg.hot, ready(cb) { setTimeout(() => cb(cfg.hot), 0); }, snapshot() {} };
-  }, { prefs, intro: o.intro, claude: o.claude, webSearch: o.webSearch, tts: o.tts, ui: o.ui, hot: o.hot, sampleReply: o.sampleReply, sampleError: o.sampleError, ttsMs: o.ttsMs });
+  }, { prefs, intro: o.intro, tour: o.tour, claude: o.claude, webSearch: o.webSearch, tts: o.tts, ui: o.ui, hot: o.hot, sampleReply: o.sampleReply, sampleError: o.sampleError, ttsMs: o.ttsMs });
   // o.init: a script run before the page's own, e.g. to take a browser feature away
   if (o.init) await ctx.addInitScript(o.init);
   await page.goto(BASE + (o.hash || ''), { waitUntil: 'load' });

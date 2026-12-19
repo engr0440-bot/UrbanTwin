@@ -86,7 +86,8 @@ async function rebuildCity(zonesOnly, seq, first) {
     await buildScene(C, ds, f => { if (seq == null || seq === LOADSEQ) progress(msg, 0.5 + 0.5 * f); });
     if (seq != null && seq !== LOADSEQ) return;
     apply3D();
-    (isPhone() ? startView : homeView)(first ? 1 : 1100);
+    homeView(first ? 1 : 1100);
+    tourReady();
     // buildings rise once the intro steps aside
     if (introState() === 'on') INTRORISE = first ? 2600 : 1800; else riseIn(first ? 2600 : 1800);
   } else draw2D();
@@ -275,30 +276,68 @@ function bindEvents() {
   const p = $('#panel');
   // the card changes width for the ranking: keep the map margins in step once it settles
   p.addEventListener('transitionend', e => { if (e.target === p && e.propertyName === 'width') { updOff(); if (E.ok) requestRender(); } });
-  let drag = null;
-  p.addEventListener('pointerdown', e => {
-    if (!isPhone() || !e.target.closest('.grip, .tabs')) return;
-    drag = { y: e.clientY, h: sheetPx(), id: e.pointerId, moved: false };
-  });
-  window.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dy = e.clientY - drag.y;
-    if (Math.abs(dy) > 6) drag.moved = true;
-    if (!drag.moved) return;
-    const h = clamp(drag.h - dy, PEEK, innerHeight * 0.92);
-    p.style.transition = 'none';
-    p.style.transform = `translateY(${Math.round(innerHeight * 0.92 - h)}px)`;
-  });
-  window.addEventListener('pointerup', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dy = e.clientY - drag.y, moved = drag.moved, h = drag.h - dy;
-    drag = null;
-    p.style.transition = '';
-    if (!moved) return;
-    const opts = [['peek', PEEK], ['half', innerHeight * 0.5], ['full', innerHeight * 0.9]];
-    opts.sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h));
-    setSheet(opts[0][0]);
-  });
+  // The finger moves the sheet 1:1 from its header, from the layer dock above it, and from its content while the content
+  // cannot scroll that way: always in the peek and half states, and in a full sheet when pulled down from the top.
+  // On release it settles where the finger was heading: a quick flick moves one step, a slow drag goes to the nearest state.
+  const pb = $('#pbody'), dock = $('#lens');
+  let sd = null, sdEndAt = 0;
+  const sdFrom = t => (t.closest('.grip, #peek, .phead, #lens') ? 'head' : t.closest('#pbody') ? 'body' : null);
+  // times come from the input events themselves, so a slow frame does not turn a flick into a slow drag
+  const sdStart = (t, y, ts) => {
+    sd = null;
+    if (!isPhone() || SH.on) return;
+    const src = sdFrom(t);
+    if (src) sd = { y0: y, ys: y, t0: ts, h0: sheetPx(), h: sheetPx(), src, moved: false, hist: [[ts, y]] };
+  };
+  // true while this move belongs to the sheet (the caller then keeps the page from scrolling)
+  const sdMove = (y, ts) => {
+    if (!sd) return false;
+    const dy = y - sd.y0;
+    if (!sd.moved) {
+      // a full sheet's content scrolls; it moves the sheet only when pulled down from its very top
+      if (sd.src === 'body' && S.sheet === 'full' && dy !== 0) { if (!(dy > 0 && pb.scrollTop <= 0)) { sd = null; return false; } }
+      if (Math.abs(dy) < 6) return sd.src === 'body' && S.sheet === 'full';
+      // the sheet trails the finger by the 6 px slop only, however the browser batched the first moves
+      sd.moved = true; sd.y0 += Math.sign(dy) * 6;
+      document.body.classList.add('sheet-drag');
+    }
+    const lo = sheetPxOf('peek'), hi = sheetPxOf('full');
+    let h = sd.h0 - (y - sd.y0);
+    if (h > hi) h = hi + (h - hi) * 0.25; else if (h < lo) h = lo - (lo - h) * 0.25;
+    sd.h = h;
+    dragSheet(h);
+    sd.hist.push([ts, y]);
+    while (sd.hist.length > 2 && ts - sd.hist[0][0] > 100) sd.hist.shift();
+    return true;
+  };
+  const sdEnd = ts => {
+    const d = sd;
+    sd = null;
+    if (!d || !d.moved) return false;
+    document.body.classList.remove('sheet-drag');
+    sdEndAt = performance.now();
+    // a flick: fast at the end, or a short quick stroke as a whole; it moves one step in its direction
+    const [t0, y0] = d.hist[0], [t1, y1] = d.hist[d.hist.length - 1], last = d.hist[d.hist.length - 1][1];
+    const v = (y1 - y0) / Math.max(8, t1 - t0), quick = ts - d.t0 < 300 && Math.abs(last - d.ys) > 30;
+    const up = v < -0.35 || (quick && last < d.ys), down = v > 0.35 || (quick && last > d.ys);
+    const order = ['peek', 'half', 'full'], hs = order.map(sheetPxOf), h = d.h;
+    let k = hs.reduce((b, x, i) => (Math.abs(x - h) < Math.abs(hs[b] - h) ? i : b), 0);
+    if (up) { k = hs.findIndex(x => x > h + 1); if (k < 0) k = 2; }
+    else if (down) { k = 0; for (let i = 2; i >= 0; i--) if (hs[i] < h - 1) { k = i; break; } }
+    setSheet(order[k]);
+    return true;
+  };
+  for (const el of [p, dock]) {
+    el.addEventListener('touchstart', e => { if (e.touches.length === 1) sdStart(e.target, e.touches[0].clientY, e.timeStamp); else sd = null; }, { passive: true });
+    el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) sdStart(e.target, e.clientY, e.timeStamp); });
+  }
+  document.addEventListener('touchmove', e => { if (sd && e.touches.length === 1 && sdMove(e.touches[0].clientY, e.timeStamp) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchend', e => sdEnd(e.timeStamp));
+  document.addEventListener('touchcancel', e => sdEnd(e.timeStamp));
+  window.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') sdMove(e.clientY, e.timeStamp); });
+  window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') sdEnd(e.timeStamp); });
+  // a drag that ends on a tab or a button is not a press of it
+  window.addEventListener('click', e => { if (performance.now() - sdEndAt < 60) { e.stopPropagation(); e.preventDefault(); } }, true);
   let wasPhone = isPhone();
   let wasShort = !isPhone() && innerHeight < 500;
   window.addEventListener('resize', () => {
@@ -344,6 +383,7 @@ async function boot(hot) {
   initEngine($('#stage'));
   setSheet(S.sheet);
   bindEvents();
+  initTour();
   initCaps();
   // weather and air from Open-Meteo: on the website only, Claude does not let the page reach other sites
   if (!inClaude()) loadLive(() => { if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });
@@ -371,6 +411,8 @@ function testHooks() {
     showState: () => ({ on: SH.on, n: SH.n, paused: SH.paused, narr: SH.narr, speaking: SH.speaking, tok: SH.tok }),
     camInBox(bb, m) { const t = E.ctl.target; return t.x >= bb[0] - m && t.x <= bb[2] + m && t.z >= bb[1] - m && t.z <= bb[3] + m; },
     camState: () => camState(),
+    // the idle tour's timings (ms) and turning speed, so tests need not wait minutes
+    tourCfg: o => Object.assign(TOUR.cfg, o),
     hT: (x, z) => hT(x, z),
     maxFlatLevel: () => E.lodStat.maxLv,
     // move the view by screen pixels, as a drag would
@@ -384,8 +426,7 @@ function testHooks() {
     },
     view(name) {
       if (!E.ok) return;
-      if (name === 'home' || (name === 'start' && typeof startView !== 'function')) homeView(1);
-      else if (name === 'start') startView(1);
+      if (name === 'home' || name === 'start') homeView(1);
       else if (name === 'mountain') {
         // highest terrain point inside the city boundary
         const C = E.C, rings = C.region.map(p => p[0]), [x0, z0, x1, z1] = ringsBBox(rings);

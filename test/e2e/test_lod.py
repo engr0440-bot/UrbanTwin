@@ -30,8 +30,12 @@ async def main():
         check(s3 == s2 + 1, f'tilting the view refits the shadow map ({s2} → {s3})')
         await set_view(page, 'start')
         check(await page.evaluate('UT.E.tier') == 'mid' and await page.evaluate('UT.E.dpr') <= 1.5, 'phone runs the middle quality tier')
+        # the owner asked for the whole city on opening, north up (it used to open close in on the centre)
         st = await page.evaluate('UT.camState ? UT.camState() : null')
-        check(st is not None and abs(st['p'] - 0.95) < 0.03 and st['d'] < 25000, f'phone start view is close and tilted {st}')
+        out = await page.evaluate('''(() => { const W = innerWidth, top = document.querySelector('#top').getBoundingClientRect().bottom, low = document.querySelector('#lens').getBoundingClientRect().top;
+          return UT.CITY.ds.map(d => { const v = new THREE.Vector3(d.cen[0], UT.hT(d.cen[0], d.cen[1]), d.cen[1]).project(UT.E.cam); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * innerHeight]; })
+            .filter(([x, y]) => x < 0 || x > W || y < top || y > low).map(p => p.map(Math.round)); })()''')
+        check(st is not None and abs(st['a']) < 0.02 and not out, f'phone start view shows the whole city, north up {st}, outside: {out}')
         await page.evaluate('UT.testZonesFile && UT.handleFile(UT.testZonesFile())')
         await wait_rebuild(page)
         check(await page.evaluate('UT.E.zones.length') == 2, 'two uploaded zones')

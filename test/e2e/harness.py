@@ -11,6 +11,7 @@ KINDS = {
     'desktop': dict(viewport={'width': 1440, 'height': 900}, device_scale_factor=1),
 }
 PERF = r"""
+window.__UT_NOTOUR = 1;
 window.__perf = { long: [] };
 try { new PerformanceObserver(l => { for (const e of l.getEntries()) __perf.long.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}
 """

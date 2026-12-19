@@ -603,9 +603,13 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   body.sheet-up .sum{display:none}
   .phead .pmin{display:none}
   #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(100vh - var(--top,128px));height:calc(100dvh - var(--top,128px));border-radius:var(--r4) var(--r4) 0 0;transition:transform .32s var(--out);box-shadow:var(--eu)}
-  #panel[data-sheet=peek]{transform:translateY(calc(100% - var(--peek)))}
-  #panel[data-sheet=half]{transform:translateY(calc(100% - 50dvh))}
-  #panel[data-sheet=full]{transform:translateY(0)}
+  /* the sheet shows exactly --sheet of itself; the dock and the map buttons hang on the same value, so they always line up */
+  #panel{transform:translateY(calc(100% - var(--sheet)))}
+  /* under a finger everything follows at once; on release it settles with the shared easing */
+  body.sheet-drag #panel,body.sheet-drag #lens,body.sheet-drag #mapbtns{transition:none}
+  /* the sheet's header, the dock and (until the sheet is full) its content move the sheet instead of scrolling */
+  #peek,.phead,#lens{touch-action:none}
+  body:not(.sheet-full) #pbody{touch-action:none}
   body.ui-in #panel{animation-name:inSheet}
   body.sheet-up #mapbtns{opacity:0;visibility:hidden;pointer-events:none}
   .grip{display:block;flex:none;height:40px;margin-bottom:-22px;position:relative;z-index:2;cursor:grab;touch-action:none}
@@ -7268,12 +7272,12 @@ function viewShift(d, p, a) {
   const sx = ((off.l - off.r) / 2) * mpp, sy = (((off.b - off.t) / 2) * mpp) / Math.max(0.35, Math.cos(p));
   return { x: -sx * Math.cos(a) + sy * Math.sin(a), z: sx * Math.sin(a) + sy * Math.cos(a) };
 }
+// the usual view of a city, on every screen: all of it inside the map area the bars and the card leave clear, north up
 function homeView(ms = 1400) {
   if (!E.C) return;
   const [x0, z0, x1, z1] = E.C.region.length ? ringsBBox(E.C.region.map(p => p[0])) : E.C.bbox;
-  const p = isPhone() ? 0.8 : 0.9, a = E.C.meta.az != null ? E.C.meta.az : -0.32;
-  const rot = Math.abs(Math.cos(a)) < 0.7 ? [z1 - z0, x1 - x0] : [x1 - x0, z1 - z0];
-  const d = clamp(fitDist(rot[0], rot[1], p), 1200, 60000), sh = viewShift(d, p, a);
+  const p = isPhone() ? 0.8 : 0.9, a = 0;
+  const d = clamp(fitDist(x1 - x0, z1 - z0, p), 1200, 60000), sh = viewShift(d, p, a);
   flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a }, ms);
 }
 // centre of the built-up core: district centroids weighted by their number of buildings
@@ -7281,13 +7285,6 @@ function coreCenter() {
   let sx = 0, sz = 0, sw = 0;
   (E.zones || []).forEach(d => { const w = (d.m && d.m.nb) || 1; sx += d.cen[0] * w; sz += d.cen[1] * w; sw += w; });
   return sw ? [sx / sw, sz / sw] : [0, 0];
-}
-function startView(ms = 1400) {
-  if (!E.C) return;
-  const [x0, z0, x1, z1] = E.C.region.length ? ringsBBox(E.C.region.map(p => p[0])) : E.C.bbox;
-  const c = coreCenter(), p = 0.95, a = E.C.meta.az != null ? E.C.meta.az : -0.32;
-  const d = clamp(0.45 * Math.max(x1 - x0, z1 - z0), 1200, 60000), sh = viewShift(d, p, a);
-  flyTo({ x: c[0] + sh.x, z: c[1] + sh.z, d, p, a }, ms);
 }
 function flyDistrict(i, ms = 1200) {
   if (!E.zones || !E.zones[i]) return;
@@ -7803,14 +7800,27 @@ function updOff() {
   root.setProperty('--sheet', (isPhone() ? sheetPx() : 0) + 'px');
 }
 const PEEK = 88;
-function sheetPx() { const s = S.sheet, top = OFF.t || 70; return s === 'peek' ? PEEK : s === 'half' ? Math.round(innerHeight * 0.5) : innerHeight - top; }
+// visible height of the phone sheet in each state; the sheet, the layer dock and the map buttons all hang on it (--sheet)
+function sheetPxOf(s) {
+  const top = OFF.t || 70, full = Math.min(innerHeight - top, $('#panel').offsetHeight || innerHeight);
+  return s === 'peek' ? PEEK : s === 'half' ? Math.round(innerHeight * 0.5) : full;
+}
+function sheetPx() { return sheetPxOf(S.sheet); }
 function setSheet(s) {
   S.sheet = s;
   const p = $('#panel');
   p.dataset.sheet = s;
   p.style.transform = '';
+  $('#lens').style.opacity = '';
   updOff();
   if (E.ok) requestRender();
+}
+// a finger holds the sheet at height h: everything that hangs on --sheet follows; the dock fades out near full height,
+// where it would run into the top bar
+function dragSheet(h) {
+  document.documentElement.style.setProperty('--sheet', Math.round(h) + 'px');
+  const half = sheetPxOf('half'), full = sheetPxOf('full');
+  $('#lens').style.opacity = String(clamp((full - h) / Math.max(1, (full - half) * 0.4), 0, 1));
 }
 
 // ---------------- top bar & city menu ----------------
@@ -8327,6 +8337,7 @@ function localSat(g) {
   return S.lens === 'lst' ? L(`здесь ≈ ${nf(s.lst, 0)} °C`, `here ≈ ${nf(s.lst, 0)} °C`, `мұнда ≈ ${nf(s.lst, 0)} °C`) : L(`здесь NDVI ${nf(s.ndvi, 2)}`, `here NDVI ${nf(s.ndvi, 2)}`, `мұнда NDVI ${nf(s.ndvi, 2)}`);
 }
 function onMapClick(i, g) {
+  if (tourEatsTap()) return;
   const loc = localSat(g);
   if (loc && isPhone()) toast((i >= 0 ? dl(CITY.ds[i]) + ': ' : '') + loc, 2600);
   if (i < 0) { if (S.sel >= 0) unselect(); return; }
@@ -8366,11 +8377,12 @@ function unselect() {
   renderPanel(); apply3D();
   saveState(); syncHash();
 }
-function setLens(k) {
+// quiet: the idle tour shows a layer without making it the saved choice or the link's
+function setLens(k, quiet) {
   if (!LENS.some(l => l.k === k)) return;
   S.lens = k;
   renderLens(); renderPanel(); apply3D(); updOff();
-  saveState(); syncHash();
+  if (!quiet) { saveState(); syncHash(); }
 }
 
 // ---------------- links: #city[-district][-layer] ----------------
@@ -8809,6 +8821,81 @@ if (typeof window !== 'undefined') window.addEventListener('keydown', e => {
   act();
 }, true);
 
+// ============ tour: while nobody touches the app, the camera circles the whole city and the layers take turns ============
+// It starts a moment after a city opens if nothing has been touched since, and again after a long time untouched (the
+// camera pulls back to the whole city first). Any touch, click, key or wheel stops it at once and puts back the layer
+// that was on. A tap, or a press outside the map, also turns the map back to its usual view: the whole city, north up.
+// The tap that stops the tour only wakes the map: it does not pick the district under it.
+const TOUR = { on: false, last: 0, readyAt: 0, lensAt: 0, back: null, tap: null, eat: false, timer: 0,
+  cfg: { entry: 2500, lens: 7000, long: 180000, speed: 0.45 } };
+const TOUR_LENSES = ['idx', 'pm', 'lst', 'green', 'transit'];
+// a city has opened: the entry tour counts from here
+function tourReady() { TOUR.readyAt = performance.now(); }
+function tourAllowed() {
+  return !window.__UT_NOTOUR && E.ok && !!CITY && E.built && E.U.rise.value > 0.99 && !reduceMotion() && !document.hidden
+    && introState() === 'done' && $('#welcome').hidden && !SH.on && !S.chatOpen && $('#search').hidden;
+}
+function tourStart() {
+  TOUR.on = true;
+  TOUR.back = { lens: S.lens };
+  TOUR.lensAt = performance.now();
+  document.body.classList.add('touring');
+  if (S.sel >= 0) unselect();
+  if (isPhone() && S.sheet !== 'peek') setSheet('peek');
+  homeView(1600);
+}
+function tourStop() {
+  if (!TOUR.on) return;
+  TOUR.on = false;
+  document.body.classList.remove('touring');
+  orbit(false);
+  if (TOUR.back && S.lens !== TOUR.back.lens) setLens(TOUR.back.lens);
+  TOUR.back = null;
+}
+function tourTick() {
+  const now = performance.now();
+  if (TOUR.on) {
+    if (!tourAllowed()) { tourStop(); return; }
+    // circle once the flight to the whole city has landed
+    if (!E.fly && !E.ctl.autoRotate) { orbit(true); E.ctl.autoRotateSpeed = TOUR.cfg.speed; }
+    if (now - TOUR.lensAt >= TOUR.cfg.lens) {
+      TOUR.lensAt = now;
+      setLens(TOUR_LENSES[(TOUR_LENSES.indexOf(S.lens) + 1) % TOUR_LENSES.length], true);
+    }
+    return;
+  }
+  if (!TOUR.readyAt || E.fly || !tourAllowed()) return;
+  const entry = TOUR.last < TOUR.readyAt && now - TOUR.readyAt >= TOUR.cfg.entry;
+  const long = now - Math.max(TOUR.last, TOUR.readyAt) >= TOUR.cfg.long;
+  if (entry || long) tourStart();
+}
+// every press, key or wheel counts as someone using the app
+function tourInput(e) {
+  TOUR.last = performance.now();
+  if (!TOUR.on) return;
+  const onMap = e.type === 'pointerdown' && E.R && e.target === E.R.domElement;
+  tourStop();
+  if (e.type !== 'pointerdown') return;
+  // on the map, wait for the finger to lift: a tap turns the map north, a drag is the person steering it
+  if (onMap) { TOUR.tap = { x: e.clientX, y: e.clientY, id: e.pointerId }; TOUR.eat = true; }
+  else homeView(700);
+}
+function tourUp(e) {
+  const t = TOUR.tap;
+  if (!t || e.pointerId !== t.id) return;
+  TOUR.tap = null;
+  if (Math.hypot(e.clientX - t.x, e.clientY - t.y) < 10) homeView(700);
+  else TOUR.eat = false;
+}
+// the map tap that ended the tour must not also pick a district
+function tourEatsTap() { if (!TOUR.eat) return false; TOUR.eat = false; return true; }
+function initTour() {
+  ['pointerdown', 'keydown', 'wheel'].forEach(t => window.addEventListener(t, tourInput, { capture: true, passive: true }));
+  window.addEventListener('pointerup', tourUp, true);
+  clearInterval(TOUR.timer);
+  TOUR.timer = setInterval(tourTick, 250);
+}
+
 // ============ AI analyst ============
 // Local mode: rule-based intents over the platform's own functions — every number comes from the model.
 // Claude mode (inside Claude): the model calls the same functions as tools and never invents numbers.
@@ -9094,7 +9181,8 @@ async function rebuildCity(zonesOnly, seq, first) {
     await buildScene(C, ds, f => { if (seq == null || seq === LOADSEQ) progress(msg, 0.5 + 0.5 * f); });
     if (seq != null && seq !== LOADSEQ) return;
     apply3D();
-    (isPhone() ? startView : homeView)(first ? 1 : 1100);
+    homeView(first ? 1 : 1100);
+    tourReady();
     // buildings rise once the intro steps aside
     if (introState() === 'on') INTRORISE = first ? 2600 : 1800; else riseIn(first ? 2600 : 1800);
   } else draw2D();
@@ -9283,30 +9371,68 @@ function bindEvents() {
   const p = $('#panel');
   // the card changes width for the ranking: keep the map margins in step once it settles
   p.addEventListener('transitionend', e => { if (e.target === p && e.propertyName === 'width') { updOff(); if (E.ok) requestRender(); } });
-  let drag = null;
-  p.addEventListener('pointerdown', e => {
-    if (!isPhone() || !e.target.closest('.grip, .tabs')) return;
-    drag = { y: e.clientY, h: sheetPx(), id: e.pointerId, moved: false };
-  });
-  window.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dy = e.clientY - drag.y;
-    if (Math.abs(dy) > 6) drag.moved = true;
-    if (!drag.moved) return;
-    const h = clamp(drag.h - dy, PEEK, innerHeight * 0.92);
-    p.style.transition = 'none';
-    p.style.transform = `translateY(${Math.round(innerHeight * 0.92 - h)}px)`;
-  });
-  window.addEventListener('pointerup', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dy = e.clientY - drag.y, moved = drag.moved, h = drag.h - dy;
-    drag = null;
-    p.style.transition = '';
-    if (!moved) return;
-    const opts = [['peek', PEEK], ['half', innerHeight * 0.5], ['full', innerHeight * 0.9]];
-    opts.sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h));
-    setSheet(opts[0][0]);
-  });
+  // The finger moves the sheet 1:1 from its header, from the layer dock above it, and from its content while the content
+  // cannot scroll that way: always in the peek and half states, and in a full sheet when pulled down from the top.
+  // On release it settles where the finger was heading: a quick flick moves one step, a slow drag goes to the nearest state.
+  const pb = $('#pbody'), dock = $('#lens');
+  let sd = null, sdEndAt = 0;
+  const sdFrom = t => (t.closest('.grip, #peek, .phead, #lens') ? 'head' : t.closest('#pbody') ? 'body' : null);
+  // times come from the input events themselves, so a slow frame does not turn a flick into a slow drag
+  const sdStart = (t, y, ts) => {
+    sd = null;
+    if (!isPhone() || SH.on) return;
+    const src = sdFrom(t);
+    if (src) sd = { y0: y, ys: y, t0: ts, h0: sheetPx(), h: sheetPx(), src, moved: false, hist: [[ts, y]] };
+  };
+  // true while this move belongs to the sheet (the caller then keeps the page from scrolling)
+  const sdMove = (y, ts) => {
+    if (!sd) return false;
+    const dy = y - sd.y0;
+    if (!sd.moved) {
+      // a full sheet's content scrolls; it moves the sheet only when pulled down from its very top
+      if (sd.src === 'body' && S.sheet === 'full' && dy !== 0) { if (!(dy > 0 && pb.scrollTop <= 0)) { sd = null; return false; } }
+      if (Math.abs(dy) < 6) return sd.src === 'body' && S.sheet === 'full';
+      // the sheet trails the finger by the 6 px slop only, however the browser batched the first moves
+      sd.moved = true; sd.y0 += Math.sign(dy) * 6;
+      document.body.classList.add('sheet-drag');
+    }
+    const lo = sheetPxOf('peek'), hi = sheetPxOf('full');
+    let h = sd.h0 - (y - sd.y0);
+    if (h > hi) h = hi + (h - hi) * 0.25; else if (h < lo) h = lo - (lo - h) * 0.25;
+    sd.h = h;
+    dragSheet(h);
+    sd.hist.push([ts, y]);
+    while (sd.hist.length > 2 && ts - sd.hist[0][0] > 100) sd.hist.shift();
+    return true;
+  };
+  const sdEnd = ts => {
+    const d = sd;
+    sd = null;
+    if (!d || !d.moved) return false;
+    document.body.classList.remove('sheet-drag');
+    sdEndAt = performance.now();
+    // a flick: fast at the end, or a short quick stroke as a whole; it moves one step in its direction
+    const [t0, y0] = d.hist[0], [t1, y1] = d.hist[d.hist.length - 1], last = d.hist[d.hist.length - 1][1];
+    const v = (y1 - y0) / Math.max(8, t1 - t0), quick = ts - d.t0 < 300 && Math.abs(last - d.ys) > 30;
+    const up = v < -0.35 || (quick && last < d.ys), down = v > 0.35 || (quick && last > d.ys);
+    const order = ['peek', 'half', 'full'], hs = order.map(sheetPxOf), h = d.h;
+    let k = hs.reduce((b, x, i) => (Math.abs(x - h) < Math.abs(hs[b] - h) ? i : b), 0);
+    if (up) { k = hs.findIndex(x => x > h + 1); if (k < 0) k = 2; }
+    else if (down) { k = 0; for (let i = 2; i >= 0; i--) if (hs[i] < h - 1) { k = i; break; } }
+    setSheet(order[k]);
+    return true;
+  };
+  for (const el of [p, dock]) {
+    el.addEventListener('touchstart', e => { if (e.touches.length === 1) sdStart(e.target, e.touches[0].clientY, e.timeStamp); else sd = null; }, { passive: true });
+    el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) sdStart(e.target, e.clientY, e.timeStamp); });
+  }
+  document.addEventListener('touchmove', e => { if (sd && e.touches.length === 1 && sdMove(e.touches[0].clientY, e.timeStamp) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchend', e => sdEnd(e.timeStamp));
+  document.addEventListener('touchcancel', e => sdEnd(e.timeStamp));
+  window.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') sdMove(e.clientY, e.timeStamp); });
+  window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') sdEnd(e.timeStamp); });
+  // a drag that ends on a tab or a button is not a press of it
+  window.addEventListener('click', e => { if (performance.now() - sdEndAt < 60) { e.stopPropagation(); e.preventDefault(); } }, true);
   let wasPhone = isPhone();
   let wasShort = !isPhone() && innerHeight < 500;
   window.addEventListener('resize', () => {
@@ -9352,6 +9478,7 @@ async function boot(hot) {
   initEngine($('#stage'));
   setSheet(S.sheet);
   bindEvents();
+  initTour();
   initCaps();
   // weather and air from Open-Meteo: on the website only, Claude does not let the page reach other sites
   if (!inClaude()) loadLive(() => { if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });
@@ -9379,6 +9506,8 @@ function testHooks() {
     showState: () => ({ on: SH.on, n: SH.n, paused: SH.paused, narr: SH.narr, speaking: SH.speaking, tok: SH.tok }),
     camInBox(bb, m) { const t = E.ctl.target; return t.x >= bb[0] - m && t.x <= bb[2] + m && t.z >= bb[1] - m && t.z <= bb[3] + m; },
     camState: () => camState(),
+    // the idle tour's timings (ms) and turning speed, so tests need not wait minutes
+    tourCfg: o => Object.assign(TOUR.cfg, o),
     hT: (x, z) => hT(x, z),
     maxFlatLevel: () => E.lodStat.maxLv,
     // move the view by screen pixels, as a drag would
@@ -9392,8 +9521,7 @@ function testHooks() {
     },
     view(name) {
       if (!E.ok) return;
-      if (name === 'home' || (name === 'start' && typeof startView !== 'function')) homeView(1);
-      else if (name === 'start') startView(1);
+      if (name === 'home' || name === 'start') homeView(1);
       else if (name === 'mountain') {
         // highest terrain point inside the city boundary
         const C = E.C, rings = C.region.map(p => p[0]), [x0, z0, x1, z1] = ringsBBox(rings);

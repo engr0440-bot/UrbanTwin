@@ -829,12 +829,12 @@ function viewShift(d, p, a) {
   const sx = ((off.l - off.r) / 2) * mpp, sy = (((off.b - off.t) / 2) * mpp) / Math.max(0.35, Math.cos(p));
   return { x: -sx * Math.cos(a) + sy * Math.sin(a), z: sx * Math.sin(a) + sy * Math.cos(a) };
 }
+// the usual view of a city, on every screen: all of it inside the map area the bars and the card leave clear, north up
 function homeView(ms = 1400) {
   if (!E.C) return;
   const [x0, z0, x1, z1] = E.C.region.length ? ringsBBox(E.C.region.map(p => p[0])) : E.C.bbox;
-  const p = isPhone() ? 0.8 : 0.9, a = E.C.meta.az != null ? E.C.meta.az : -0.32;
-  const rot = Math.abs(Math.cos(a)) < 0.7 ? [z1 - z0, x1 - x0] : [x1 - x0, z1 - z0];
-  const d = clamp(fitDist(rot[0], rot[1], p), 1200, 60000), sh = viewShift(d, p, a);
+  const p = isPhone() ? 0.8 : 0.9, a = 0;
+  const d = clamp(fitDist(x1 - x0, z1 - z0, p), 1200, 60000), sh = viewShift(d, p, a);
   flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a }, ms);
 }
 // centre of the built-up core: district centroids weighted by their number of buildings
@@ -842,13 +842,6 @@ function coreCenter() {
   let sx = 0, sz = 0, sw = 0;
   (E.zones || []).forEach(d => { const w = (d.m && d.m.nb) || 1; sx += d.cen[0] * w; sz += d.cen[1] * w; sw += w; });
   return sw ? [sx / sw, sz / sw] : [0, 0];
-}
-function startView(ms = 1400) {
-  if (!E.C) return;
-  const [x0, z0, x1, z1] = E.C.region.length ? ringsBBox(E.C.region.map(p => p[0])) : E.C.bbox;
-  const c = coreCenter(), p = 0.95, a = E.C.meta.az != null ? E.C.meta.az : -0.32;
-  const d = clamp(0.45 * Math.max(x1 - x0, z1 - z0), 1200, 60000), sh = viewShift(d, p, a);
-  flyTo({ x: c[0] + sh.x, z: c[1] + sh.z, d, p, a }, ms);
 }
 function flyDistrict(i, ms = 1200) {
   if (!E.zones || !E.zones[i]) return;

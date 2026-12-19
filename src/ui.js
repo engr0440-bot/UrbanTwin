@@ -56,14 +56,27 @@ function updOff() {
   root.setProperty('--sheet', (isPhone() ? sheetPx() : 0) + 'px');
 }
 const PEEK = 88;
-function sheetPx() { const s = S.sheet, top = OFF.t || 70; return s === 'peek' ? PEEK : s === 'half' ? Math.round(innerHeight * 0.5) : innerHeight - top; }
+// visible height of the phone sheet in each state; the sheet, the layer dock and the map buttons all hang on it (--sheet)
+function sheetPxOf(s) {
+  const top = OFF.t || 70, full = Math.min(innerHeight - top, $('#panel').offsetHeight || innerHeight);
+  return s === 'peek' ? PEEK : s === 'half' ? Math.round(innerHeight * 0.5) : full;
+}
+function sheetPx() { return sheetPxOf(S.sheet); }
 function setSheet(s) {
   S.sheet = s;
   const p = $('#panel');
   p.dataset.sheet = s;
   p.style.transform = '';
+  $('#lens').style.opacity = '';
   updOff();
   if (E.ok) requestRender();
+}
+// a finger holds the sheet at height h: everything that hangs on --sheet follows; the dock fades out near full height,
+// where it would run into the top bar
+function dragSheet(h) {
+  document.documentElement.style.setProperty('--sheet', Math.round(h) + 'px');
+  const half = sheetPxOf('half'), full = sheetPxOf('full');
+  $('#lens').style.opacity = String(clamp((full - h) / Math.max(1, (full - half) * 0.4), 0, 1));
 }
 
 // ---------------- top bar & city menu ----------------
@@ -580,6 +593,7 @@ function localSat(g) {
   return S.lens === 'lst' ? L(`здесь ≈ ${nf(s.lst, 0)} °C`, `here ≈ ${nf(s.lst, 0)} °C`, `мұнда ≈ ${nf(s.lst, 0)} °C`) : L(`здесь NDVI ${nf(s.ndvi, 2)}`, `here NDVI ${nf(s.ndvi, 2)}`, `мұнда NDVI ${nf(s.ndvi, 2)}`);
 }
 function onMapClick(i, g) {
+  if (tourEatsTap()) return;
   const loc = localSat(g);
   if (loc && isPhone()) toast((i >= 0 ? dl(CITY.ds[i]) + ': ' : '') + loc, 2600);
   if (i < 0) { if (S.sel >= 0) unselect(); return; }
@@ -619,11 +633,12 @@ function unselect() {
   renderPanel(); apply3D();
   saveState(); syncHash();
 }
-function setLens(k) {
+// quiet: the idle tour shows a layer without making it the saved choice or the link's
+function setLens(k, quiet) {
   if (!LENS.some(l => l.k === k)) return;
   S.lens = k;
   renderLens(); renderPanel(); apply3D(); updOff();
-  saveState(); syncHash();
+  if (!quiet) { saveState(); syncHash(); }
 }
 
 // ---------------- links: #city[-district][-layer] ----------------

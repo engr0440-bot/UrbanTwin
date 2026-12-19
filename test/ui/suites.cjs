@@ -1387,3 +1387,158 @@ test('design: the welcome card never slides under the top bar', async open => {
   }
   eq(bad, [], 'welcome under the top bar');
 });
+
+// ---------- Round 4: the whole city, the idle tour, the phone sheet ----------
+// where every district centre lands on screen, and the map area left clear by the bars, the card and the sheet
+const cityOnScreen = page => page.evaluate(() => {
+  const E = UT.E, W = innerWidth, H = innerHeight, off = UT.E && window.__off ? window.__off : null;
+  const top = document.querySelector('#top').getBoundingClientRect().bottom, lens = document.querySelector('#lens').getBoundingClientRect();
+  const phone = innerWidth < 760, pr = document.querySelector('#panel').getBoundingClientRect();
+  const area = phone ? { l: 0, r: W, t: top, b: lens.top } : { l: pr.right, r: W, t: top, b: lens.top };
+  const pts = UT.CITY.ds.map(d => { const v = new THREE.Vector3(d.cen[0], UT.hT(d.cen[0], d.cen[1]), d.cen[1]).project(E.cam); return [Math.round((v.x * 0.5 + 0.5) * W), Math.round((-v.y * 0.5 + 0.5) * H)]; });
+  return { area, pts, out: pts.filter(([x, y]) => x < area.l || x > area.r || y < area.t || y > area.b), a: UT.camState().a };
+});
+for (const [tag, o] of [['phone', { mobile: true }], ['laptop', { viewport: { width: 1440, height: 900 } }]]) test(`tour: a city opens with the whole city in view, north up (${tag})`, async open => {
+  const { page } = await open(o);
+  await ready(page);
+  await page.waitForTimeout(1800);
+  // the test server has one city's data (Oskemen); a turned map is brought back with the home button
+  for (const step of ['open', 'home']) {
+    if (step === 'home') { await page.evaluate(() => { const s = UT.camState(); setCam({ ...s, a: 1.2, d: s.d * 0.4 }); }); await page.click('#mapbtns [data-act="home"]').catch(() => page.evaluate(() => UT.homeView(1))); await page.waitForTimeout(1800); }
+    const r = await cityOnScreen(page);
+    eq(r.out, [], `${step}: district centres outside the clear map area ${JSON.stringify(r.area)}`);
+    assert(Math.abs(r.a) < 0.02, `${step}: north up, azimuth ${r.a}`);
+  }
+});
+const tourOpen = async (open, o = {}, cfg = { entry: 300, lens: 900, long: 600000 }) => {
+  const env = await open({ tour: true, ...o });
+  await ready(env.page);
+  await env.page.evaluate(c => UT.tourCfg(c), cfg);
+  return env;
+};
+test('tour: an untouched city circles slowly and the layers take turns', async open => {
+  const { page, errors } = await tourOpen(open);
+  await page.waitForFunction(() => document.body.classList.contains('touring'), null, { timeout: 8000 });
+  const a0 = await page.evaluate(() => UT.camState().a), seen = new Set([await page.evaluate(() => UT.S.lens)]);
+  for (let i = 0; i < 8; i++) { await page.waitForTimeout(400); seen.add(await page.evaluate(() => UT.S.lens)); }
+  const r = await page.evaluate(() => ({ rot: UT.E.ctl.autoRotate, a: UT.camState().a }));
+  assert(r.rot && Math.abs(r.a - a0) > 0.01, `the camera circles: ${JSON.stringify({ a0, ...r })}`);
+  assert(seen.size >= 3, 'layers take turns: ' + [...seen].join(','));
+  eq(await page.evaluate(() => JSON.parse(localStorage.getItem('urbantwin2.prefs')).lens), 'idx', 'the tour does not overwrite the saved layer');
+  eq(errors, [], 'no errors');
+});
+test('tour: a tap on the map stops it, turns the map north and picks no district', async open => {
+  const { page } = await tourOpen(open);
+  await page.waitForFunction(() => document.body.classList.contains('touring'), null, { timeout: 8000 });
+  await page.waitForTimeout(1500);
+  const p = await page.evaluate(() => { const c = UT.E.U.rc.value, v = new THREE.Vector3(c.x, UT.hT(c.x, c.y), c.y).project(UT.E.cam); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; });
+  await page.mouse.click(p[0], p[1]);
+  await page.waitForTimeout(1400);
+  const r = await page.evaluate(() => ({ touring: document.body.classList.contains('touring'), rot: UT.E.ctl.autoRotate, lens: UT.S.lens, sel: UT.S.sel, a: UT.camState().a }));
+  eq([r.touring, r.rot, r.lens, r.sel], [false, false, 'idx', -1], 'stopped, the layer restored, no district picked');
+  assert(Math.abs(r.a) < 0.02, 'north up again: ' + r.a);
+  await page.waitForTimeout(1500);
+  assert(!(await page.evaluate(() => document.body.classList.contains('touring'))), 'it does not start again right away');
+});
+test('tour: after a long time untouched the camera pulls back and circles again', async open => {
+  const { page } = await tourOpen(open, {}, { entry: 600000, lens: 900, long: 2500 });
+  await page.mouse.click(700, 30);
+  await page.evaluate(() => UT.selectD(2));
+  await page.waitForTimeout(1500);
+  const d0 = await page.evaluate(() => UT.camState().d);
+  assert(!(await page.evaluate(() => document.body.classList.contains('touring'))), 'not yet');
+  await page.waitForFunction(() => document.body.classList.contains('touring'), null, { timeout: 8000 });
+  // the circling starts once the flight out has landed (slow frames here: wait for it rather than a fixed time)
+  await page.waitForFunction(() => UT.E.ctl.autoRotate, null, { timeout: 15000 });
+  const r = await page.evaluate(() => ({ sel: UT.S.sel, d: UT.camState().d, rot: UT.E.ctl.autoRotate }));
+  assert(r.sel === -1 && r.rot && r.d > d0 * 1.5, `pulled back to the whole city and circling: ${JSON.stringify({ d0, ...r })}`);
+});
+test('tour: no tour with reduced motion, in the presentation or under the welcome', async open => {
+  for (const [tag, o, act] of [['reduced motion', { reducedMotion: true }, null], ['presentation', {}, () => UT.startShow()], ['welcome', { first: true }, null]]) {
+    const env = await open({ tour: true, ...o });
+    if (o.first) await env.page.waitForFunction(() => window.UT && window.UT.ready(), null, { timeout: 60000 });
+    else await ready(env.page);
+    await env.page.evaluate(() => UT.tourCfg({ entry: 300, lens: 900, long: 600000 }));
+    if (act) await env.page.evaluate(act);
+    await env.page.waitForTimeout(2000);
+    assert(!(await env.page.evaluate(() => document.body.classList.contains('touring'))), `no tour: ${tag}`);
+    await env.ctx.close();
+  }
+});
+// a finger on the phone screen (touch events through the browser's input pipeline, as on a real phone)
+async function finger(page, x, y) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  await send('touchStart', [{ x, y }]);
+  let cx = x, cy = y;
+  return {
+    async to(nx, ny, steps = 8, ms = 16) { for (let i = 1; i <= steps; i++) { await page.waitForTimeout(ms); await send('touchMove', [{ x: cx + ((nx - cx) * i) / steps, y: cy + ((ny - cy) * i) / steps }]); } cx = nx; cy = ny; },
+    async up() { await send('touchEnd', []); await cdp.detach(); }
+  };
+}
+const sheetBox = page => page.evaluate(() => ({ top: Math.round(document.querySelector('#panel').getBoundingClientRect().top), lens: Math.round(document.querySelector('#lens').getBoundingClientRect().bottom), sheet: UT.S.sheet }));
+test('sheet: a finger on the header lifts the sheet without a jump, and the layer dock rides with it', async open => {
+  const { page } = await open({ mobile: true });
+  await ready(page);
+  await page.waitForTimeout(500);
+  // touch input reaches the page with the next frame: wait one before reading positions
+  const s0 = await sheetBox(page), f = await finger(page, 200, s0.top + 30);
+  await f.to(200, s0.top + 20, 2);
+  await page.waitForTimeout(60);
+  const s1 = await sheetBox(page);
+  await f.to(200, s0.top - 170, 10);
+  await page.waitForTimeout(60);
+  const s2 = await sheetBox(page);
+  assert(Math.abs(s1.top - s0.top) <= 4, `no jump at the start: ${s0.top} → ${s1.top}`);
+  assert(Math.abs(s0.top - 200 - s2.top) <= 8, `the sheet follows the finger: ${s0.top} → ${s2.top}`);
+  assert(Math.abs(s2.lens - (s2.top - 10)) <= 3, `the dock rides 10 px above the sheet mid-drag: ${JSON.stringify(s2)}`);
+  await f.up();
+  await page.waitForTimeout(600);
+  const s3 = await sheetBox(page);
+  eq(s3.sheet, 'half', 'settles on the nearest state');
+  assert(Math.abs(s3.lens - (s3.top - 10)) <= 3, `dock above the settled sheet: ${JSON.stringify(s3)}`);
+});
+test('sheet: a quick flick moves the sheet one step in its direction', async open => {
+  const { page } = await open({ mobile: true });
+  await ready(page);
+  await page.waitForTimeout(500);
+  let s = await sheetBox(page), f = await finger(page, 200, s.top + 30);
+  await f.to(200, s.top - 30, 4, 12);
+  await f.up();
+  await page.waitForTimeout(600);
+  eq((await sheetBox(page)).sheet, 'half', 'a 60 px flick up from peek opens half');
+  s = await sheetBox(page); f = await finger(page, 200, s.top + 20);
+  await f.to(200, s.top - 40, 4, 12);
+  await f.up();
+  await page.waitForTimeout(600);
+  eq((await sheetBox(page)).sheet, 'full', 'a flick up from half opens full');
+  s = await sheetBox(page); f = await finger(page, 200, s.top + 20);
+  await f.to(200, s.top + 80, 4, 12);
+  await f.up();
+  await page.waitForTimeout(600);
+  eq((await sheetBox(page)).sheet, 'half', 'a flick down from full goes to half');
+});
+test('sheet: a full sheet scrolls its content, and pulled down from the top it comes down', async open => {
+  const { page } = await open({ mobile: true });
+  await ready(page);
+  await page.evaluate(() => UT.setSheet('full'));
+  await page.waitForTimeout(600);
+  const b = await page.evaluate(() => { const r = document.querySelector('#pbody').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.7 }; });
+  let f = await finger(page, b.x, b.y);
+  await f.to(b.x, b.y - 300, 10);
+  await f.up();
+  await page.waitForTimeout(700);
+  const sc = await page.evaluate(() => ({ st: document.querySelector('#pbody').scrollTop, sheet: UT.S.sheet }));
+  assert(sc.st > 50 && sc.sheet === 'full', 'the content scrolled, the sheet stayed full: ' + JSON.stringify(sc));
+  await page.evaluate(() => { document.querySelector('#pbody').scrollTop = 0; });
+  await page.waitForTimeout(200);
+  const t0 = (await sheetBox(page)).top;
+  f = await finger(page, b.x, b.y - 200);
+  await f.to(b.x, b.y + 60, 12, 20);
+  await page.waitForTimeout(60);
+  const mid = (await sheetBox(page)).top;
+  await f.up();
+  await page.waitForTimeout(700);
+  assert(mid > t0 + 150, `the sheet comes down with the finger: ${t0} → ${mid}`);
+  assert((await sheetBox(page)).sheet !== 'full', 'and settles lower');
+});

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, exis
 import { build } from 'esbuild';
 const here = p => new URL(p, import.meta.url).pathname;
 const src = f => readFileSync(here('./src/' + f), 'utf8');
-const parts = ['core.js', 'lod.js', 'data.js', 'chunks.js', 'ground.js', 'engine.js', 'gesture.js', 'controls.js', 'ui.js', 'search.js', 'show.js', 'ai.js', 'boot.js'].filter(f => existsSync(here('./src/' + f)));
+const parts = ['core.js', 'lod.js', 'data.js', 'chunks.js', 'ground.js', 'engine.js', 'gesture.js', 'controls.js', 'ui.js', 'search.js', 'show.js', 'tour.js', 'ai.js', 'boot.js'].filter(f => existsSync(here('./src/' + f)));
 const body = parts.map(src).join('\n');
 const used = [...new Set([...body.matchAll(/THREE\.([A-Za-z0-9_]+)/g)].map(m => m[1]))].sort();
 const addons = { earcut: null };

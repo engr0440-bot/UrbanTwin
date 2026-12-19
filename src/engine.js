@@ -834,7 +834,7 @@ function homeView(ms = 1400) {
   if (!E.C) return;
   const [x0, z0, x1, z1] = E.C.region.length ? ringsBBox(E.C.region.map(p => p[0])) : E.C.bbox;
   const p = isPhone() ? 0.8 : 0.9, a = 0;
-  const d = clamp(fitDist(x1 - x0, z1 - z0, p), 1200, 60000), sh = viewShift(d, p, a);
+  const d = clamp(fitDist(x1 - x0, z1 - z0, p), 1200, GEST.D_MAX), sh = viewShift(d, p, a);
   flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a }, ms);
 }
 // centre of the built-up core: district centroids weighted by their number of buildings

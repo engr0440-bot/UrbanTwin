@@ -303,7 +303,13 @@ const windName = deg => { if (deg == null) return ''; const ru = ['С', 'СВ', 
 function liveHTML() {
   const lv = liveOf(S.city);
   if (!lv || lv.pm == null) return '';
-  return `<section class="live"><h2>${L('Сейчас в городе', 'Right now', 'Қазір қалада')} <i class="tag live">LIVE</i></h2>
+  const k = S.lens, avg = CITY && CITY.ds.length ? mean(CITY.ds.map(d => d.pm)) : null;
+  const note = k === 'pm' && avg != null
+    ? L(`Это весь город прямо сейчас. Карта показывает оценку за год по районам: в среднем ${nf(avg, 1)} мкг/м³.`, `This is the whole city right now. The map shows a yearly estimate by district: ${nf(avg, 1)} µg/m³ on average.`, `Бұл — қазір бүкіл қала. Картада аудандар бойынша жылдық баға: орташа ${nf(avg, 1)} мкг/м³.`)
+    : k === 'lst' ? L('Это температура воздуха сейчас. Карта показывает другое: как нагревается поверхность в жаркие дни лета 2025 — где в городе жарче, а где прохладнее, а не погоду.', 'This is the air temperature now. The map shows something else: how hot the ground gets on hot days of summer 2025 — where the city runs hotter or cooler, not the weather.', 'Бұл — қазір ауа температурасы. Картада басқа нәрсе: 2025 жылғы жаздың ыстық күндері жер беті қалай қызады — қаланың қай жері ыстық, қай жері салқын, ауа райы емес.')
+    : L('Это погода сейчас. Карта показывает данные спутника и карты города, а не погоду.', 'This is the weather now. The map shows satellite and map data, not the weather.', 'Бұл — қазіргі ауа райы. Картада ауа райы емес, серік пен қала картасының деректері.');
+  return `<section class="live"><h2>${L('Погода сейчас', 'Weather now', 'Қазіргі ауа райы')} <i class="tag live">LIVE</i></h2>
+    <p class="hint">${note}</p>
     <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '', 'ДДСҰ нормасынан')} ${nf(lv.pm / WHO, 1)} ${L('раза выше нормы ВОЗ', '× the WHO guideline', 'есе жоғары')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air', 'ауа')}${lv.ws != null ? `<br>${L('ветер', 'wind', 'жел')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s', 'м/с')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
     <p class="src">Open-Meteo, CAMS ${L('(модель атмосферы, ~40 км)', '(atmospheric model, ~40 km)', '(атмосфера моделі, ~40 км)')}, <time datetime="${esc(lv.time)}">${esc(lv.time.replace('T', ' '))}</time></p></section>`;
 }

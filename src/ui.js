@@ -195,11 +195,12 @@ function legendHTML(k) {
   let [a, b] = LENS_ENDS[k]();
   let lo, hi;
   const sat = CITY.C && CITY.C.sat;
-  if (k === 'lst' && sat && CITY.lstMean != null) { const A = CITY.lstSpan || 6; lo = nf(CITY.lstMean - A, 0) + '°'; hi = nf(CITY.lstMean + A, 0) + '°'; }
+  if (k === 'lst' && sat && CITY.lstMean != null) { const A = CITY.lstSpan || 6; lo = nf(CITY.lstMean - A, 0) + '°'; hi = nf(CITY.lstMean + A, 0) + '°'; a = L('лето 2025', 'summer 2025', '2025 жаз'); }
   else if (k === 'green' && sat) { lo = ''; hi = ''; a = L('нет зелени', 'bare', 'жасыл жоқ'); b = L('густая зелень', 'dense green', 'қалың жасыл'); }
   else if (k === 'idx') { const v = CITY.ds.map(d => d.idx); lo = nf(Math.min(...v), 0); hi = nf(Math.max(...v), 0); }
   else if (k === 'lst') { const [x, y] = CITY.bounds.lst, m = Math.max(Math.abs(x), Math.abs(y), 0.5); lo = sg(-m, 1) + '°'; hi = sg(m, 1) + '°'; }
   else { const [x, y] = CITY.bounds[k], pc = MET[k].u() === '%' ? '%' : ''; lo = nf(x, MET[k].d) + pc; hi = nf(y, MET[k].d) + pc; }
+  if (k === 'pm') a = L('за год', 'yearly', 'жылдық');
   return `<div class="lg" aria-hidden="true"><span>${a}<b>${lo}</b></span><i style="background:linear-gradient(90deg,${st})"></i><span><b>${hi}</b>${b}</span></div>`;
 }
 

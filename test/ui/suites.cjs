@@ -1542,3 +1542,19 @@ test('sheet: a full sheet scrolls its content, and pulled down from the top it c
   assert(mid > t0 + 150, `the sheet comes down with the finger: ${t0} → ${mid}`);
   assert((await sheetBox(page)).sheet !== 'full', 'and settles lower');
 });
+test('live: the weather now says it is not what the map shows, and the map says its period', async open => {
+  const { page } = await open({ claude: null, meteo: true });
+  await ready(page);
+  await page.waitForSelector('#pbody .live');
+  await page.evaluate(() => UT.setLens('lst'));
+  await page.waitForTimeout(300);
+  const t = await page.evaluate(() => ({ live: document.querySelector('#pbody .live').innerText, lg: [...document.querySelectorAll('.lg')].map(e => e.textContent).join(' | ') }));
+  assert(/Погода сейчас/.test(t.live), 'titled as the weather now: ' + t.live);
+  assert(/лета 2025/.test(t.live) && /не погоду|другое/.test(t.live), 'explains the heat map is summer 2025, not the weather: ' + t.live);
+  assert(/лето 2025/.test(t.lg), 'the heat legend names its period: ' + t.lg);
+  await page.evaluate(() => UT.setLens('pm'));
+  await page.waitForTimeout(300);
+  const p = await page.evaluate(() => ({ live: document.querySelector('#pbody .live').innerText, lg: [...document.querySelectorAll('.lg')].map(e => e.textContent).join(' | ') }));
+  assert(/за год/.test(p.live) && /в среднем/.test(p.live), 'air: the map is a yearly estimate, with its average: ' + p.live);
+  assert(/за год/.test(p.lg), 'the air legend says yearly: ' + p.lg);
+});

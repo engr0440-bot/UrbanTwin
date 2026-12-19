@@ -3,7 +3,7 @@
 /* surfaces: the map's ground, cards, wells inside cards (and their hover), menus that float over cards */
 --bg:#EEF0EC;--paper:#FFFFFF;--sunken:#F3F4F1;--sunken2:#EAECE7;--raised:#FFFFFF;
 /* ink for text and icons; inv and inv2 sit on dark fills */
---ink:#121A21;--ink2:#56616B;--ink3:#6B7580;--inv:#FFFFFF;--inv2:#C9D2D8;
+--ink:#121A21;--inkh:#26313B;--ink2:#56616B;--ink3:#6B7580;--inv:#FFFFFF;--inv2:#C9D2D8;
 /* hairlines: dividers, then the borders of controls; wash steps a tinted cell back toward white */
 --rule:#E4E7E3;--line:#D2D7D1;--wash:rgba(255,255,255,.55);
 /* accent, its deeper shade and its soft tint */
@@ -82,12 +82,13 @@ body.ui-in #welcome .wcard{animation:inUp .6s var(--out) .18s backwards}
 #stage{position:fixed;inset:0;touch-action:none}
 #stage canvas{display:block}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.lb{position:absolute;left:0;top:0;display:grid;justify-items:center;pointer-events:none;padding:2px 6px;border-radius:var(--r1);line-height:1.2;text-align:center;
-  text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 10px rgba(255,255,255,.9);transition:opacity .2s,visibility .2s;will-change:transform;max-width:150px}
-.lb b{font-weight:600;font-size:var(--fs3);letter-spacing:-.005em}
-.lb span{font-size:var(--fs2);color:var(--ink2);font-variant-numeric:tabular-nums}
-.lb.on{background:var(--ink);color:var(--inv);text-shadow:none;padding:4px 9px;box-shadow:var(--e1)}
-.lb.on span{color:var(--inv2)!important}
+/* district labels: a white tablet with the name and the value on a chip in the district's colour */
+.lb{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;pointer-events:none;padding:3px 3px 3px 10px;border-radius:999px;line-height:1.2;white-space:nowrap;
+  background:rgba(255,255,255,.94);color:var(--ink);box-shadow:var(--e1);
+  transition:opacity .2s,visibility .2s,background-color var(--fast),color var(--fast);will-change:transform;max-width:220px}
+.lb b{font-weight:600;font-size:var(--fs3);letter-spacing:-.005em;overflow:hidden;text-overflow:ellipsis}
+.lb i{font-style:normal;font-weight:650;font-size:var(--fs2);padding:2px 7px;border-radius:999px;font-variant-numeric:tabular-nums;flex:none}
+.lb.on{background:var(--ink);color:var(--inv);box-shadow:var(--e2)}
 /* a label the map hides is also out of the keyboard's way */
 .lb.hid{opacity:0;visibility:hidden;pointer-events:none}
 
@@ -112,7 +113,11 @@ body.ui-in #welcome .wcard{animation:inUp .6s var(--out) .18s backwards}
 #bSearch .i,#bShow .i,#bShare .i{color:var(--ink2)}
 /* narrow laptops and tablets: search, show and share keep only their icons */
 @media (min-width:760px) and (max-width:979px){#searchTxt,#showTxt,#shareTxt{display:none}#bSearch,#bShow,#bShare{width:42px;padding:0;justify-content:center}}
-#bAsk .i{color:var(--acc)}
+#bAsk{background:var(--ink);color:var(--inv);box-shadow:var(--e1)}
+#bAsk:hover{background:var(--inkh)}
+#bAsk .i{color:var(--b1)}
+#bAsk[aria-expanded=true]{background:var(--acc2);color:var(--inv)}
+#bAsk[aria-expanded=true] .i{color:var(--inv)}
 #cityMenu{position:fixed;z-index:30;top:62px;left:16px;width:260px;max-height:70vh;overflow:auto;background:var(--raised);border-radius:var(--r3);box-shadow:var(--e3);padding:6px}
 #cityMenu button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:var(--r1);font-size:var(--fs5)}
 #cityMenu button:hover{background:var(--sunken)}
@@ -180,8 +185,8 @@ body.panel-min #lens{left:88px}
 .ph h1{font-size:var(--fd);line-height:1.05;font-weight:650;letter-spacing:-.025em;margin:0 0 var(--s2)}
 .sub{margin:0;color:var(--ink2);font-size:var(--fs4)}
 h2{font-size:var(--fs6);font-weight:600;letter-spacing:-.01em;margin:28px 0 8px}
-/* section heads: quiet uppercase micro-labels that order the card without competing with its numbers */
-#pbody h2{font-size:var(--fs1);line-height:1.3;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:var(--s7) 0 var(--s3)}
+/* section heads: short sentence-case titles in the text ink, a step above body text */
+#pbody h2{font-size:var(--fs4);line-height:1.35;font-weight:650;letter-spacing:-.005em;color:var(--ink);margin:var(--s7) 0 var(--s3)}
 #pbody h2 .tag{letter-spacing:.02em;vertical-align:0}
 section>p{margin:6px 0}
 .hint{font-size:var(--fs3);color:var(--ink2);margin:0 0 var(--s3)}
@@ -238,7 +243,7 @@ section>p{margin:6px 0}
 .back{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs4);color:var(--acc2);margin:-4px 0 var(--s3) -4px;padding:4px 6px 4px 2px;border-radius:var(--r1)}
 .back:hover{background:var(--accs)}
 @media (pointer:coarse){.back{min-height:40px;margin-top:-10px;margin-bottom:calc(var(--s3) - 6px)}}
-.score{display:flex;align-items:center;gap:var(--s4);margin:var(--s4) 0 var(--s1)}
+.score{display:flex;align-items:center;gap:var(--s4);margin:var(--s4) 0 var(--s1);padding:var(--s3) var(--s4) var(--s3) var(--s3);border-radius:var(--r3);background:color-mix(in srgb,var(--sc,transparent) 14%,var(--paper))}
 .vt{display:grid;gap:5px;justify-items:start}
 .vt strong{font-weight:600;font-size:var(--fs6);line-height:1.25}
 .rk{font-size:var(--fs2);font-weight:600;color:var(--ink2);background:var(--sunken);border-radius:6px;padding:2px 8px;font-variant-numeric:tabular-nums}
@@ -369,7 +374,7 @@ input[type=range]{width:100%;accent-color:var(--ink);height:28px}
 .sbox input{flex:1;height:44px;border:0;outline:0;background:none;font-size:16px;padding:0 6px}
 .sbox input::-webkit-search-cancel-button{-webkit-appearance:none}
 #sres{overflow-y:auto;padding:4px 6px 8px}
-.sgrp{margin:12px 10px 4px;font-size:var(--fs1);font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.sgrp{margin:12px 10px 4px;font-size:var(--fs2);font-weight:600;color:var(--ink2)}
 .sopt{display:grid;width:100%;text-align:left;padding:9px 10px;border-radius:var(--r1)}
 .sopt span{font-weight:500;font-size:var(--fs5)}
 .sopt small{font-size:var(--fs2);color:var(--ink2)}
@@ -489,7 +494,8 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
 .askf .btn{margin:0;width:46px;padding:0;justify-content:center}
 
 /* welcome */
-#welcome{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:flex-start;overflow-y:auto;padding:24px 24px 24px 7vw;background:linear-gradient(90deg,rgba(238,240,236,.96) 0%,rgba(238,240,236,.86) 38%,rgba(238,240,236,.25) 72%,rgba(238,240,236,0) 100%)}
+/* the top bar stays usable over the welcome (city, language): the card starts below it */
+#welcome{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:flex-start;overflow-y:auto;padding:76px 24px 24px 7vw;background:linear-gradient(90deg,rgba(238,240,236,.96) 0%,rgba(238,240,236,.86) 38%,rgba(238,240,236,.25) 72%,rgba(238,240,236,0) 100%)}
 .wcard{width:min(560px,100%);margin:auto 0;flex:none}
 @media (max-height:780px) and (min-width:760px){.wbrand{margin-bottom:14px}.wcard h1{font-size:clamp(28px,3.3vw,40px);margin-bottom:12px}.wcard>p{font-size:var(--fs5);margin-bottom:16px}.roles button{padding:12px 14px}}
 .wbrand{display:flex;align-items:center;gap:10px;margin-bottom:30px}
@@ -600,7 +606,7 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   #chat{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0}
   #chat:not([hidden]){animation:chatUp .28s var(--out)}
   #toast{bottom:calc(var(--sheet) + var(--dock) + 24px)}
-  #welcome{align-items:stretch;padding:16px;background:linear-gradient(0deg,rgba(238,240,236,.97) 0%,rgba(238,240,236,.92) 62%,rgba(238,240,236,.3) 100%)}
+  #welcome{align-items:stretch;padding:62px 16px 16px;background:linear-gradient(0deg,rgba(238,240,236,.97) 0%,rgba(238,240,236,.92) 62%,rgba(238,240,236,.3) 100%)}
   .wcard{margin:auto 0 0}
   .wbrand{margin-bottom:18px}
   .wcard>p{font-size:var(--fs5);margin-bottom:18px}

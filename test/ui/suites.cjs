@@ -906,7 +906,7 @@ test('ds: tokens exist', async open => {
 const LITERAL_OK = [
   /^#intro/, // the intro paints before the app styles matter: its own light radial backdrop
   /^#welcome$/, // the welcome veil fades the map with the background colour at several alphas
-  /^\.lb\b/ // map labels: a white glow keeps text readable over the 3D city
+  /^\.lb\b/ // map labels: a near-opaque white tablet keeps the name readable over the 3D city
 ];
 test('ds: colours, shadows and radii come from the tokens', async open => {
   const { page } = await open(); await ready(page);
@@ -975,14 +975,14 @@ test('ds: focus ring on keyboard focus', async open => {
     eq(bad, [], `${v}: controls without a visible ring`);
   }
 });
-test('ds: section heads are micro-labels', async open => {
+test('ds: section heads are sentence-case titles, not small capitals', async open => {
   const { page } = await open(); await ready(page);
   const heads = () => page.$$eval('#pbody h2', hs => hs.map(h => { const s = getComputedStyle(h); return { t: h.textContent.trim().slice(0, 30), tt: s.textTransform, ls: parseFloat(s.letterSpacing) || 0, fs: parseFloat(s.fontSize), fw: +s.fontWeight }; }));
   for (const go of [() => {}, () => UT.selectD(1)]) {
     await page.evaluate(go); await page.waitForTimeout(500);
     const hs = await heads();
     assert(hs.length >= 1, 'no section heads');
-    hs.forEach(h => assert(h.tt === 'uppercase' && h.ls >= 0.5 && h.fs <= 12 && h.fw >= 600, 'not a micro-label: ' + JSON.stringify(h)));
+    hs.forEach(h => assert(h.tt === 'none' && Math.abs(h.ls) < 0.5 && h.fs >= 13 && h.fw >= 600, 'not a sentence-case title: ' + JSON.stringify(h)));
   }
 });
 test('rank: active column marked and arrow shown', async open => {
@@ -1298,4 +1298,92 @@ test('lang: Kazakh numbers use a decimal comma and a space between thousands', a
   await page.evaluate(() => UT.renderAll());
   const c = await page.evaluate(() => document.querySelector('#pbody').innerText);
   assert(!/\d,\d{3}\b/.test(c.replace(/\d,\d(?!\d\d)/g, '')), 'no comma between thousands: ' + (c.match(/.{0,20}\d,\d{3}.{0,20}/) || [''])[0]);
+});
+
+// ---------- Round 3: design ----------
+const rgbOf = s => (s.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+const lumOf = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const crOf = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+test('design: map labels are tablets with a value chip in the district colour', async open => {
+  const { page } = await open();
+  await ready(page);
+  await page.waitForTimeout(400);
+  const L = await page.evaluate(() => [...document.querySelectorAll('#labels .lb')].map(l => {
+    const i = l.querySelector('i'), d = UT.CITY.ds[+l.dataset.act.split(':')[1]];
+    return { idx: d.idx, bg: getComputedStyle(l).backgroundColor, chip: i && getComputedStyle(i).backgroundColor, ink: i && getComputedStyle(i).color, txt: i && i.textContent };
+  }));
+  eq(L.length, 7, 'seven labels');
+  for (const l of L) {
+    assert(l.chip, 'a value chip on every label');
+    assert(rgbOf(l.bg).every(v => v > 235) && !/rgba\(.*, 0\)/.test(l.bg), 'a light tablet behind the name: ' + l.bg);
+    assert(crOf(rgbOf(l.ink), rgbOf(l.chip)) >= 4.5, `chip text readable: ${l.ink} on ${l.chip}`);
+  }
+  const best = L.reduce((a, b) => (b.idx > a.idx ? b : a)), worst = L.reduce((a, b) => (b.idx < a.idx ? b : a));
+  const [br, bg, bb] = rgbOf(best.chip), [wr, wg, wb] = rgbOf(worst.chip);
+  assert(bg > br && bb > br, 'the most comfortable district has a teal chip: ' + best.chip);
+  assert(wr > wg && wr > wb, 'the least comfortable district has a clay chip: ' + worst.chip);
+});
+test('design: the land around the city fades into the page background', async open => {
+  const { page } = await open();
+  await ready(page);
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(() => {
+    const E = UT.E, c = E.U.rc.value, W = innerWidth, H = innerHeight, gl = E.R.getContext(), dpr = E.R.getPixelRatio();
+    const pick = (x, y) => { E.R.render(E.scene, E.cam); const b = new Uint8Array(4); gl.readPixels(Math.round(x * dpr), Math.round(gl.drawingBufferHeight - y * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return [b[0], b[1], b[2]]; };
+    const scr = (x, z) => { const v = new THREE.Vector3(x, UT.hT(x, z), z).project(E.cam); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H, v.z]; };
+    // a point of land at least the full fade away from the city (by the field the map uses), on screen and clear of the bars
+    const T = E.focusTex.image, fb = E.U.fb.value, fw = T.width / fb.z * fb.z, fx = (x, z) => { const u = (x - fb.x) * fb.z, v = (z - fb.y) * fb.w; return u <= 0 || v <= 0 || u >= 1 || v >= 1 ? 255 : T.data[Math.floor(v * T.height) * T.width + Math.floor(u * T.width)]; };
+    const span = 1 / fb.z, x0 = fb.x - span * 0.5, z0 = fb.y - span * 0.5;
+    let far = null, best = 1e9;
+    for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++) {
+      const x = x0 + (i / 60) * span * 2, z = z0 + (j / 60) * (1 / fb.w) * 2;
+      if (fx(x, z) < 255) continue;
+      const [sx, sy, sz] = scr(x, z);
+      if (sz >= 1 || sx < 460 || sx > W - 90 || sy < 90 || sy > H - 120) continue;
+      const dc = Math.hypot(sx - W * 0.6, sy - H * 0.5);
+      if (dc < best) { best = dc; far = [sx, sy]; }
+    }
+    const [cx, cy] = scr(c.x, c.y);
+    return { far: far && pick(far[0], far[1]), at: far, city: pick(cx, cy) };
+  });
+  assert(r.far, 'a point far outside the city is on screen');
+  const bg = [238, 240, 236], dist = p => Math.hypot(p[0] - bg[0], p[1] - bg[1], p[2] - bg[2]);
+  assert(dist(r.far) < 14, `far land close to the background: ${r.far} at ${r.at.map(Math.round)}`);
+  assert(dist(r.city) > 14, `the city itself keeps its colours: ${r.city}`);
+});
+test('design: Ask AI is the one filled button in the top bar', async open => {
+  const { page } = await open();
+  await ready(page);
+  const r = await page.evaluate(() => ['#bAsk', '#bSearch', '#bShow', '#bShare', '#bLang'].map(s => { const e = document.querySelector(s), cs = getComputedStyle(e); return [s, cs.backgroundColor, cs.color, getComputedStyle(e.querySelector('.i') || e).color]; }));
+  const [, abg, afg, aic] = r[0];
+  assert(lumOf(rgbOf(abg)) < 0.08, 'Ask AI is filled dark: ' + abg);
+  assert(crOf(rgbOf(afg), rgbOf(abg)) >= 4.5 && crOf(rgbOf(aic), rgbOf(abg)) >= 3, `Ask AI text and icon read on it: ${afg}, ${aic} on ${abg}`);
+  for (const [s, bg] of r.slice(1)) assert(lumOf(rgbOf(bg)) > 0.8, `${s} stays light: ${bg}`);
+});
+test('design: the district score sits on a plate tinted with its comfort colour', async open => {
+  const { page } = await open();
+  await ready(page);
+  const plate = async i => { await page.evaluate(i => UT.selectD(i), i); await page.waitForTimeout(250); return page.$eval('.score', e => getComputedStyle(e).backgroundColor); };
+  const ds = await page.evaluate(() => UT.CITY.ds.map(d => d.idx));
+  const best = ds.indexOf(Math.max(...ds)), worst = ds.indexOf(Math.min(...ds));
+  const [br, bg, bb] = rgbOf(await plate(best)), [wr, wg, wb] = rgbOf(await plate(worst));
+  assert(!(br > 250 && bg > 250 && bb > 250) && bg > br && bb > br, `a teal plate for the most comfortable: ${[br, bg, bb]}`);
+  assert(!(wr > 250 && wg > 250 && wb > 250) && wr > wg && wr > wb, `a clay plate for the least comfortable: ${[wr, wg, wb]}`);
+});
+test('design: the welcome card never slides under the top bar', async open => {
+  const bad = [];
+  for (const lang of ['kk', 'ru']) for (const o of [{ mobile: true }, { viewport: { width: 360, height: 640 }, touch: true }, { viewport: { width: 1366, height: 768 } }]) {
+    const { page, ctx } = await open({ first: true, lang, ...o });
+    await page.waitForSelector('#welcome:not([hidden]) .wcard');
+    await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => {
+      const bar = Math.max(...[...document.querySelectorAll('#top > *')].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect().bottom));
+      const c = document.querySelector('.wcard').getBoundingClientRect(), w = document.querySelector('#welcome');
+      w.scrollTop = 0;
+      return { bar: Math.round(bar), card: Math.round(document.querySelector('.wcard').getBoundingClientRect().top), w: innerWidth, h: innerHeight };
+    });
+    if (r.card < r.bar) bad.push(`${lang} ${r.w}×${r.h}: card top ${r.card} above the bar's bottom ${r.bar}`);
+    await ctx.close();
+  }
+  eq(bad, [], 'welcome under the top bar');
 });

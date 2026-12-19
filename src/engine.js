@@ -62,7 +62,8 @@ function initEngine(host) {
     satOn: { value: 0 }, satCh: { value: 0 }, elev: { value: 0 },
     pxk: { value: 0.001 }, pscale: { value: 600 }, stopOn: { value: 0 },
     fogC: { value: new THREE.Color(COL.bg) }, fogN: { value: 20000 }, fogF: { value: 90000 },
-    greenOn: { value: 1 }, ground: { value: blank }, gb: { value: new THREE.Vector4(0, 0, 1, 1) }, gf: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) }
+    greenOn: { value: 1 }, ground: { value: blank }, gb: { value: new THREE.Vector4(0, 0, 1, 1) }, gf: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) },
+    tk2: { value: 0 }, foc: { value: blank }, fb: { value: new THREE.Vector4(0, 0, 1, 1) }, focus: { value: 0 }
   };
 
   const ctl = new MapCtl(cam, R.domElement);
@@ -198,7 +199,13 @@ function buildTerrain(C) {
   ag.setAttribute('position', new THREE.BufferAttribute(ap, 3));
   ag.setIndex(ai);
   const am = new THREE.MeshLambertMaterial({ color: COL.base, flatShading: true, side: THREE.DoubleSide });
-  am.onBeforeCompile = sh => { sh.vertexShader = NFIX(sh.vertexShader); };
+  // the apron lies beyond the whole fade: it takes the background as fully as the farthest land does
+  am.onBeforeCompile = sh => {
+    sh.uniforms.uFocus = E.U.focus;
+    sh.vertexShader = NFIX(sh.vertexShader);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFocus;')
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, uFocus);\n#endif');
+  };
   am.customProgramCacheKey = () => 'ut-apron';
   E.city.add(new THREE.Mesh(ag, am));
 }
@@ -206,25 +213,31 @@ function buildTerrain(C) {
 // ---------------- materials ----------------
 const NFIX = vs => vs.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
 const SATFN = `uniform sampler2D uSat; uniform vec4 uSB; uniform sampler2D uRamp; uniform float uSatOn; uniform float uSatCh;`;
+// the land around the city fades into the page's background with distance from the city (field built in focusField)
+const FOCPARS = 'uniform sampler2D uFoc; uniform vec4 uFB; uniform float uFocus; float gFoc;';
+const FOCAT = p => `{ vec2 fu = (${p}.xz - uFB.xy) * uFB.zw; float fe = (fu.x > 0.0 && fu.y > 0.0 && fu.x < 1.0 && fu.y < 1.0) ? texture2D(uFoc, fu).r : 1.0; gFoc = smoothstep(0.0, 1.0, fe) * uFocus; }`;
+const FOCFRAG = '#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, gFoc);\n#endif';
 function terrainMat() {
   const m = new THREE.MeshLambertMaterial({ color: COL.base });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uDist: E.U.dist, uDB: E.U.db, uPal: E.U.pal, uK: E.U.tk, uBase: E.U.base, uPlate: E.U.plate, uCont: E.U.cont, uElev: E.U.elev, uSat: E.U.sat, uSB: E.U.sb, uRamp: E.U.ramp, uSatOn: E.U.satOn, uSatCh: E.U.satCh,
-      uGround: E.U.ground, uGB: E.U.gb, uGF: E.U.gf, uGreenOn: E.U.greenOn, uGrass: { value: new THREE.Color(COL.grass) }, uPark: { value: new THREE.Color(COL.park) }, uWood: { value: new THREE.Color(COL.wood) }, uWater: { value: new THREE.Color(COL.water) }, uRoad: { value: new THREE.Color(COL.road) } });
+      uGround: E.U.ground, uGB: E.U.gb, uGF: E.U.gf, uGreenOn: E.U.greenOn, uK2: E.U.tk2, uFoc: E.U.foc, uFB: E.U.fb, uFocus: E.U.focus, uGrass: { value: new THREE.Color(COL.grass) }, uPark: { value: new THREE.Color(COL.park) }, uWood: { value: new THREE.Color(COL.wood) }, uWater: { value: new THREE.Color(COL.water) }, uRoad: { value: new THREE.Color(COL.road) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D uDist; uniform vec4 uDB; uniform sampler2D uPal; uniform float uK; uniform vec3 uBase; uniform vec3 uPlate; uniform vec3 uCont; uniform float uElev;
 uniform sampler2D uGround; uniform vec4 uGB; uniform vec4 uGF; uniform float uGreenOn; uniform vec3 uGrass; uniform vec3 uPark; uniform vec3 uWood; uniform vec3 uWater; uniform vec3 uRoad;
+uniform float uK2; ${FOCPARS}
 ${SATFN}
 varying vec3 vW;`).replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 du = (vW.xz - uDB.xy) * uDB.zw;
   float inb = step(0.0, du.x) * step(0.0, du.y) * step(du.x, 1.0) * step(du.y, 1.0);
   float did = inb > 0.5 ? floor(texture2D(uDist, du).r * 255.0 + 0.5) : 255.0;
   vec3 col = uBase;
+  vec4 pc = vec4(0.0);
   if (did < 254.5) {
     col = uPlate;
     float em = 1.0;
-    if (did < 249.5) { vec4 pc = texture2D(uPal, vec2((did + 0.5) / ${PAL_N}.0, 0.5)); em = pc.a; col = mix(uPlate, pc.rgb, uK * mix(0.22, 1.0, pc.a)); }
+    if (did < 249.5) { pc = texture2D(uPal, vec2((did + 0.5) / ${PAL_N}.0, 0.5)); em = pc.a; col = mix(uPlate, pc.rgb, uK * mix(0.22, 1.0, pc.a)); }
     if (uSatOn > 0.5) { vec4 s = texture2D(uSat, (vW.xz - uSB.xy) * uSB.zw); if (s.b > 0.5) { vec3 rc = texture2D(uRamp, vec2(mix(s.r, s.g, uSatCh), 0.5)).rgb; col = mix(uPlate, rc, 0.9 * mix(0.3, 1.0, em)); } }
   } else {
     float hh = (vW.y + uElev) / 50.0; float fw = max(fwidth(hh), 1e-4);
@@ -242,7 +255,9 @@ varying vec3 vW;`).replace('#include <color_fragment>', `#include <color_fragmen
     col = mix(col, uWater, gt.b * fg);
     col = mix(col, uRoad, gt.a * fr);
   }
-  diffuseColor.rgb = col; }`);
+  if (did < 249.5 && uSatOn < 0.5) col = mix(col, pc.rgb, uK2 * pc.a);
+  ${FOCAT('vW')}
+  diffuseColor.rgb = col; }`).replace('#include <fog_fragment>', FOCFRAG);
   };
   m.customProgramCacheKey = () => 'ut-terrain';
   return m;
@@ -255,14 +270,15 @@ function flatMat() {
   const uC = { value: pad(F.map(f => new THREE.Color(f.col)), new THREE.Color('#ffffff')) };
   const m = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uW, uP, uC, uPr, uPxK: E.U.pxk });
-    sh.vertexShader = NFIX(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 ex; uniform float uW[20]; uniform float uP[20]; uniform vec3 uC[20]; uniform float uPr[20]; uniform float uPxK; varying vec3 vRC;')
+    Object.assign(sh.uniforms, { uW, uP, uC, uPr, uPxK: E.U.pxk, uFoc: E.U.foc, uFB: E.U.fb, uFocus: E.U.focus });
+    sh.vertexShader = NFIX(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 ex; uniform float uW[20]; uniform float uP[20]; uniform vec3 uC[20]; uniform float uPr[20]; uniform float uPxK; varying vec3 vRC; varying vec3 vWf;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 int ci = int(ex.z + 0.5);
 { float dc = length(cameraPosition - transformed); float hw = 0.5 * max(uW[ci], uP[ci] * dc * uPxK);
-  transformed.x += ex.x / 64.0 * hw; transformed.z += ex.y / 64.0 * hw; vRC = uC[ci]; }`)
+  transformed.x += ex.x / 64.0 * hw; transformed.z += ex.y / 64.0 * hw; vRC = uC[ci]; vWf = (modelMatrix * vec4(transformed, 1.0)).xyz; }`)
       .replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z -= (3.0 + uPr[ci] * 3.0) * 1.2e-7 * gl_Position.w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRC;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vRC;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRC; varying vec3 vWf; ${FOCPARS}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = vRC; ${FOCAT('vWf')}`).replace('#include <fog_fragment>', FOCFRAG);
   };
   m.customProgramCacheKey = () => 'ut-flat';
   return m;
@@ -326,12 +342,13 @@ function ribbonMat(widths, pxs, colors, order) {
   const uC = { value: colors.concat(Array(8 - colors.length).fill('#ffffff')).map(c => new THREE.Color(c)) };
   m.userData = { uW, uP, uC };
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uW, uP, uC, uPxK: E.U.pxk });
-    sh.vertexShader = NFIX(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 ex; uniform float uW[8]; uniform float uP[8]; uniform vec3 uC[8]; uniform float uPxK; varying vec3 vRC;')
+    Object.assign(sh.uniforms, { uW, uP, uC, uPxK: E.U.pxk, uFoc: E.U.foc, uFB: E.U.fb, uFocus: E.U.focus });
+    sh.vertexShader = NFIX(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 ex; uniform float uW[8]; uniform float uP[8]; uniform vec3 uC[8]; uniform float uPxK; varying vec3 vRC; varying vec3 vWf;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 { int ci = int(ex.z + 0.5); float dc = length(cameraPosition - transformed); float hw = 0.5 * max(uW[ci], uP[ci] * dc * uPxK);
-  transformed.x += ex.x / 64.0 * hw; transformed.z += ex.y / 64.0 * hw; vRC = uC[ci]; }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRC;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vRC;');
+  transformed.x += ex.x / 64.0 * hw; transformed.z += ex.y / 64.0 * hw; vRC = uC[ci]; vWf = (modelMatrix * vec4(transformed, 1.0)).xyz; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRC; varying vec3 vWf; ${FOCPARS}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = vRC; ${FOCAT('vWf')}`).replace('#include <fog_fragment>', FOCFRAG);
   };
   m.customProgramCacheKey = () => 'ut-rib';
   return m;
@@ -404,10 +421,37 @@ function disposeCity() {
   if (!E.city) return;
   E.city.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
   E.scene.remove(E.city);
-  ['distTex', 'satTex'].forEach(k => { if (E[k]) { E[k].dispose(); E[k] = null; } });
+  ['distTex', 'satTex', 'focusTex'].forEach(k => { if (E[k]) { E[k].dispose(); E[k] = null; } });
+  E.U.focus.value = 0;
   if (E.ground) { E.ground.tex.dispose(); E.ground = null; }
   E.city = null; E.selMesh = null; E.hovMesh = null; E.hl = null; E.chunks = null; E.blocks = []; E.treePts = null; E.T = null; E.built = false;
   E.frameT.length = 0;
+}
+// distance from the city's footprint (districts and the city region), on a coarse grid with a margin wide enough for
+// the whole fade: 0 on the city, 255 at `fall` metres and beyond, where the land has become the page background
+function focusField(G, zones) {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const d of zones) for (const r of d.rings) for (let i = 0; i < r.length; i += 2) { if (r[i] < x0) x0 = r[i]; if (r[i] > x1) x1 = r[i]; if (r[i + 1] < z0) z0 = r[i + 1]; if (r[i + 1] > z1) z1 = r[i + 1]; }
+  const fall = clamp((0.34 * Math.hypot(x1 - x0, z1 - z0)) / 2, 2500, 7000);
+  const k = 8, cs = G.cs * k, m = Math.ceil((fall * 1.4) / cs);
+  const w = Math.ceil(G.W / k) + 2 * m, h = Math.ceil(G.H / k) + 2 * m, d = new Float32Array(w * h).fill(1e9), g = G.g;
+  for (let r = 0; r < G.H; r++) { const row = (((r / k) | 0) + m) * w + m; for (let c = 0; c < G.W; c++) if (g[r * G.W + c] <= 250) d[row + ((c / k) | 0)] = 0; }
+  const D = Math.SQRT2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; let v = d[i];
+    if (x > 0 && d[i - 1] + 1 < v) v = d[i - 1] + 1;
+    if (y > 0) { if (d[i - w] + 1 < v) v = d[i - w] + 1; if (x > 0 && d[i - w - 1] + D < v) v = d[i - w - 1] + D; if (x < w - 1 && d[i - w + 1] + D < v) v = d[i - w + 1] + D; }
+    d[i] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x; let v = d[i];
+    if (x < w - 1 && d[i + 1] + 1 < v) v = d[i + 1] + 1;
+    if (y < h - 1) { if (d[i + w] + 1 < v) v = d[i + w] + 1; if (x < w - 1 && d[i + w + 1] + D < v) v = d[i + w + 1] + D; if (x > 0 && d[i + w - 1] + D < v) v = d[i + w - 1] + D; }
+    d[i] = v;
+  }
+  const px = new Uint8Array(w * h);
+  for (let i = 0; i < px.length; i++) px[i] = Math.min(255, Math.round(((d[i] * cs) / fall) * 255));
+  return { px, w, h, x0: G.x0 - m * cs, z0: G.z0 - m * cs, cs, fall };
 }
 const unionBB = list => { const b = new Float32Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]); for (const x of list) for (let q = 0; q < 3; q++) { if (x[q] < b[q]) b[q] = x[q]; if (x[q + 3] > b[q + 3]) b[q + 3] = x[q + 3]; } return b; };
 const box3 = bb => new THREE.Box3(new THREE.Vector3(bb[0], bb[1], bb[2]), new THREE.Vector3(bb[3], bb[4], bb[5]));
@@ -457,6 +501,14 @@ async function buildScene(C, zones, onStep) {
   E.distTex.needsUpdate = true;
   E.U.dist.value = E.distTex;
   E.U.db.value.set(G.x0, G.z0, 1 / (G.W * G.cs), 1 / (G.H * G.cs));
+  const F = focusField(G, zones);
+  E.focusTex = new THREE.DataTexture(F.px, F.w, F.h, THREE.RedFormat, THREE.UnsignedByteType);
+  E.focusTex.unpackAlignment = 1;
+  E.focusTex.magFilter = E.focusTex.minFilter = THREE.LinearFilter;
+  E.focusTex.needsUpdate = true;
+  E.U.foc.value = E.focusTex;
+  E.U.fb.value.set(F.x0, F.z0, 1 / (F.w * F.cs), 1 / (F.h * F.cs));
+  E.U.focus.value = 0.9;
   if (C.sat) {
     E.satTex = new THREE.Texture(C.sat.bmp);
     E.satTex.flipY = false; E.satTex.colorSpace = THREE.NoColorSpace; E.satTex.generateMipmaps = false;
@@ -677,6 +729,7 @@ function draw(now, moving) {
   E.scene.fog.near = fn; E.scene.fog.far = ff;
   E.U.fogN.value = fn; E.U.fogF.value = ff;
   E.U.tk.value = lerp(0.3, 0.55, clamp((d - 700) / 7000, 0, 1));
+  E.U.tk2.value = lerp(0, 0.34, clamp((d - 1500) / 9000, 0, 1));
   applyLOD();
   E.R.render(E.scene, cam);
   placeLabels();
@@ -885,7 +938,10 @@ function fillLabels() {
   E.labels.forEach(l => {
     const d = CITY.ds[l.i];
     if (!d) return;
-    l.el.innerHTML = `<b>${esc(dl(d))}</b><span style="color:${lensInk(S.lens, d)}">${esc(lensFmt(S.lens, lensVal(S.lens, d)))}</span>`;
+    // a tablet: the name, then the value on a chip in the district's own colour on the map (deepened when white
+    // text is needed, so the value always reads at 4.5:1)
+    const bg = lensHex(S.lens, d), light = contrast(bg, '#121A21') >= 4.5, chip = light ? bg : inkFor(bg, '#FFFFFF', 4.5);
+    l.el.innerHTML = `<b>${esc(dl(d))}</b><i style="background:${chip};color:${light ? '#121A21' : '#FFFFFF'}">${esc(lensFmt(S.lens, lensVal(S.lens, d)))}</i>`;
     l.el.classList.toggle('on', S.sel === l.i);
     l.el.setAttribute('aria-label', dn(d));
     l.w = 0;

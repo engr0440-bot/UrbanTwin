@@ -16,7 +16,7 @@
 /* surfaces: the map's ground, cards, wells inside cards (and their hover), menus that float over cards */
 --bg:#EEF0EC;--paper:#FFFFFF;--sunken:#F3F4F1;--sunken2:#EAECE7;--raised:#FFFFFF;
 /* ink for text and icons; inv and inv2 sit on dark fills */
---ink:#121A21;--ink2:#56616B;--ink3:#6B7580;--inv:#FFFFFF;--inv2:#C9D2D8;
+--ink:#121A21;--inkh:#26313B;--ink2:#56616B;--ink3:#6B7580;--inv:#FFFFFF;--inv2:#C9D2D8;
 /* hairlines: dividers, then the borders of controls; wash steps a tinted cell back toward white */
 --rule:#E4E7E3;--line:#D2D7D1;--wash:rgba(255,255,255,.55);
 /* accent, its deeper shade and its soft tint */
@@ -95,12 +95,13 @@ body.ui-in #welcome .wcard{animation:inUp .6s var(--out) .18s backwards}
 #stage{position:fixed;inset:0;touch-action:none}
 #stage canvas{display:block}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.lb{position:absolute;left:0;top:0;display:grid;justify-items:center;pointer-events:none;padding:2px 6px;border-radius:var(--r1);line-height:1.2;text-align:center;
-  text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 10px rgba(255,255,255,.9);transition:opacity .2s,visibility .2s;will-change:transform;max-width:150px}
-.lb b{font-weight:600;font-size:var(--fs3);letter-spacing:-.005em}
-.lb span{font-size:var(--fs2);color:var(--ink2);font-variant-numeric:tabular-nums}
-.lb.on{background:var(--ink);color:var(--inv);text-shadow:none;padding:4px 9px;box-shadow:var(--e1)}
-.lb.on span{color:var(--inv2)!important}
+/* district labels: a white tablet with the name and the value on a chip in the district's colour */
+.lb{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;pointer-events:none;padding:3px 3px 3px 10px;border-radius:999px;line-height:1.2;white-space:nowrap;
+  background:rgba(255,255,255,.94);color:var(--ink);box-shadow:var(--e1);
+  transition:opacity .2s,visibility .2s,background-color var(--fast),color var(--fast);will-change:transform;max-width:220px}
+.lb b{font-weight:600;font-size:var(--fs3);letter-spacing:-.005em;overflow:hidden;text-overflow:ellipsis}
+.lb i{font-style:normal;font-weight:650;font-size:var(--fs2);padding:2px 7px;border-radius:999px;font-variant-numeric:tabular-nums;flex:none}
+.lb.on{background:var(--ink);color:var(--inv);box-shadow:var(--e2)}
 /* a label the map hides is also out of the keyboard's way */
 .lb.hid{opacity:0;visibility:hidden;pointer-events:none}
 
@@ -125,7 +126,11 @@ body.ui-in #welcome .wcard{animation:inUp .6s var(--out) .18s backwards}
 #bSearch .i,#bShow .i,#bShare .i{color:var(--ink2)}
 /* narrow laptops and tablets: search, show and share keep only their icons */
 @media (min-width:760px) and (max-width:979px){#searchTxt,#showTxt,#shareTxt{display:none}#bSearch,#bShow,#bShare{width:42px;padding:0;justify-content:center}}
-#bAsk .i{color:var(--acc)}
+#bAsk{background:var(--ink);color:var(--inv);box-shadow:var(--e1)}
+#bAsk:hover{background:var(--inkh)}
+#bAsk .i{color:var(--b1)}
+#bAsk[aria-expanded=true]{background:var(--acc2);color:var(--inv)}
+#bAsk[aria-expanded=true] .i{color:var(--inv)}
 #cityMenu{position:fixed;z-index:30;top:62px;left:16px;width:260px;max-height:70vh;overflow:auto;background:var(--raised);border-radius:var(--r3);box-shadow:var(--e3);padding:6px}
 #cityMenu button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:var(--r1);font-size:var(--fs5)}
 #cityMenu button:hover{background:var(--sunken)}
@@ -193,8 +198,8 @@ body.panel-min #lens{left:88px}
 .ph h1{font-size:var(--fd);line-height:1.05;font-weight:650;letter-spacing:-.025em;margin:0 0 var(--s2)}
 .sub{margin:0;color:var(--ink2);font-size:var(--fs4)}
 h2{font-size:var(--fs6);font-weight:600;letter-spacing:-.01em;margin:28px 0 8px}
-/* section heads: quiet uppercase micro-labels that order the card without competing with its numbers */
-#pbody h2{font-size:var(--fs1);line-height:1.3;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:var(--s7) 0 var(--s3)}
+/* section heads: short sentence-case titles in the text ink, a step above body text */
+#pbody h2{font-size:var(--fs4);line-height:1.35;font-weight:650;letter-spacing:-.005em;color:var(--ink);margin:var(--s7) 0 var(--s3)}
 #pbody h2 .tag{letter-spacing:.02em;vertical-align:0}
 section>p{margin:6px 0}
 .hint{font-size:var(--fs3);color:var(--ink2);margin:0 0 var(--s3)}
@@ -251,7 +256,7 @@ section>p{margin:6px 0}
 .back{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs4);color:var(--acc2);margin:-4px 0 var(--s3) -4px;padding:4px 6px 4px 2px;border-radius:var(--r1)}
 .back:hover{background:var(--accs)}
 @media (pointer:coarse){.back{min-height:40px;margin-top:-10px;margin-bottom:calc(var(--s3) - 6px)}}
-.score{display:flex;align-items:center;gap:var(--s4);margin:var(--s4) 0 var(--s1)}
+.score{display:flex;align-items:center;gap:var(--s4);margin:var(--s4) 0 var(--s1);padding:var(--s3) var(--s4) var(--s3) var(--s3);border-radius:var(--r3);background:color-mix(in srgb,var(--sc,transparent) 14%,var(--paper))}
 .vt{display:grid;gap:5px;justify-items:start}
 .vt strong{font-weight:600;font-size:var(--fs6);line-height:1.25}
 .rk{font-size:var(--fs2);font-weight:600;color:var(--ink2);background:var(--sunken);border-radius:6px;padding:2px 8px;font-variant-numeric:tabular-nums}
@@ -382,7 +387,7 @@ input[type=range]{width:100%;accent-color:var(--ink);height:28px}
 .sbox input{flex:1;height:44px;border:0;outline:0;background:none;font-size:16px;padding:0 6px}
 .sbox input::-webkit-search-cancel-button{-webkit-appearance:none}
 #sres{overflow-y:auto;padding:4px 6px 8px}
-.sgrp{margin:12px 10px 4px;font-size:var(--fs1);font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.sgrp{margin:12px 10px 4px;font-size:var(--fs2);font-weight:600;color:var(--ink2)}
 .sopt{display:grid;width:100%;text-align:left;padding:9px 10px;border-radius:var(--r1)}
 .sopt span{font-weight:500;font-size:var(--fs5)}
 .sopt small{font-size:var(--fs2);color:var(--ink2)}
@@ -502,7 +507,8 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
 .askf .btn{margin:0;width:46px;padding:0;justify-content:center}
 
 /* welcome */
-#welcome{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:flex-start;overflow-y:auto;padding:24px 24px 24px 7vw;background:linear-gradient(90deg,rgba(238,240,236,.96) 0%,rgba(238,240,236,.86) 38%,rgba(238,240,236,.25) 72%,rgba(238,240,236,0) 100%)}
+/* the top bar stays usable over the welcome (city, language): the card starts below it */
+#welcome{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:flex-start;overflow-y:auto;padding:76px 24px 24px 7vw;background:linear-gradient(90deg,rgba(238,240,236,.96) 0%,rgba(238,240,236,.86) 38%,rgba(238,240,236,.25) 72%,rgba(238,240,236,0) 100%)}
 .wcard{width:min(560px,100%);margin:auto 0;flex:none}
 @media (max-height:780px) and (min-width:760px){.wbrand{margin-bottom:14px}.wcard h1{font-size:clamp(28px,3.3vw,40px);margin-bottom:12px}.wcard>p{font-size:var(--fs5);margin-bottom:16px}.roles button{padding:12px 14px}}
 .wbrand{display:flex;align-items:center;gap:10px;margin-bottom:30px}
@@ -613,7 +619,7 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   #chat{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0}
   #chat:not([hidden]){animation:chatUp .28s var(--out)}
   #toast{bottom:calc(var(--sheet) + var(--dock) + 24px)}
-  #welcome{align-items:stretch;padding:16px;background:linear-gradient(0deg,rgba(238,240,236,.97) 0%,rgba(238,240,236,.92) 62%,rgba(238,240,236,.3) 100%)}
+  #welcome{align-items:stretch;padding:62px 16px 16px;background:linear-gradient(0deg,rgba(238,240,236,.97) 0%,rgba(238,240,236,.92) 62%,rgba(238,240,236,.3) 100%)}
   .wcard{margin:auto 0 0}
   .wbrand{margin-bottom:18px}
   .wcard>p{font-size:var(--fs5);margin-bottom:18px}
@@ -6495,7 +6501,8 @@ function initEngine(host) {
     satOn: { value: 0 }, satCh: { value: 0 }, elev: { value: 0 },
     pxk: { value: 0.001 }, pscale: { value: 600 }, stopOn: { value: 0 },
     fogC: { value: new THREE.Color(COL.bg) }, fogN: { value: 20000 }, fogF: { value: 90000 },
-    greenOn: { value: 1 }, ground: { value: blank }, gb: { value: new THREE.Vector4(0, 0, 1, 1) }, gf: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) }
+    greenOn: { value: 1 }, ground: { value: blank }, gb: { value: new THREE.Vector4(0, 0, 1, 1) }, gf: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) },
+    tk2: { value: 0 }, foc: { value: blank }, fb: { value: new THREE.Vector4(0, 0, 1, 1) }, focus: { value: 0 }
   };
 
   const ctl = new MapCtl(cam, R.domElement);
@@ -6631,7 +6638,13 @@ function buildTerrain(C) {
   ag.setAttribute('position', new THREE.BufferAttribute(ap, 3));
   ag.setIndex(ai);
   const am = new THREE.MeshLambertMaterial({ color: COL.base, flatShading: true, side: THREE.DoubleSide });
-  am.onBeforeCompile = sh => { sh.vertexShader = NFIX(sh.vertexShader); };
+  // the apron lies beyond the whole fade: it takes the background as fully as the farthest land does
+  am.onBeforeCompile = sh => {
+    sh.uniforms.uFocus = E.U.focus;
+    sh.vertexShader = NFIX(sh.vertexShader);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFocus;')
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, uFocus);\n#endif');
+  };
   am.customProgramCacheKey = () => 'ut-apron';
   E.city.add(new THREE.Mesh(ag, am));
 }
@@ -6639,25 +6652,31 @@ function buildTerrain(C) {
 // ---------------- materials ----------------
 const NFIX = vs => vs.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
 const SATFN = `uniform sampler2D uSat; uniform vec4 uSB; uniform sampler2D uRamp; uniform float uSatOn; uniform float uSatCh;`;
+// the land around the city fades into the page's background with distance from the city (field built in focusField)
+const FOCPARS = 'uniform sampler2D uFoc; uniform vec4 uFB; uniform float uFocus; float gFoc;';
+const FOCAT = p => `{ vec2 fu = (${p}.xz - uFB.xy) * uFB.zw; float fe = (fu.x > 0.0 && fu.y > 0.0 && fu.x < 1.0 && fu.y < 1.0) ? texture2D(uFoc, fu).r : 1.0; gFoc = smoothstep(0.0, 1.0, fe) * uFocus; }`;
+const FOCFRAG = '#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, gFoc);\n#endif';
 function terrainMat() {
   const m = new THREE.MeshLambertMaterial({ color: COL.base });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uDist: E.U.dist, uDB: E.U.db, uPal: E.U.pal, uK: E.U.tk, uBase: E.U.base, uPlate: E.U.plate, uCont: E.U.cont, uElev: E.U.elev, uSat: E.U.sat, uSB: E.U.sb, uRamp: E.U.ramp, uSatOn: E.U.satOn, uSatCh: E.U.satCh,
-      uGround: E.U.ground, uGB: E.U.gb, uGF: E.U.gf, uGreenOn: E.U.greenOn, uGrass: { value: new THREE.Color(COL.grass) }, uPark: { value: new THREE.Color(COL.park) }, uWood: { value: new THREE.Color(COL.wood) }, uWater: { value: new THREE.Color(COL.water) }, uRoad: { value: new THREE.Color(COL.road) } });
+      uGround: E.U.ground, uGB: E.U.gb, uGF: E.U.gf, uGreenOn: E.U.greenOn, uK2: E.U.tk2, uFoc: E.U.foc, uFB: E.U.fb, uFocus: E.U.focus, uGrass: { value: new THREE.Color(COL.grass) }, uPark: { value: new THREE.Color(COL.park) }, uWood: { value: new THREE.Color(COL.wood) }, uWater: { value: new THREE.Color(COL.water) }, uRoad: { value: new THREE.Color(COL.road) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D uDist; uniform vec4 uDB; uniform sampler2D uPal; uniform float uK; uniform vec3 uBase; uniform vec3 uPlate; uniform vec3 uCont; uniform float uElev;
 uniform sampler2D uGround; uniform vec4 uGB; uniform vec4 uGF; uniform float uGreenOn; uniform vec3 uGrass; uniform vec3 uPark; uniform vec3 uWood; uniform vec3 uWater; uniform vec3 uRoad;
+uniform float uK2; ${FOCPARS}
 ${SATFN}
 varying vec3 vW;`).replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 du = (vW.xz - uDB.xy) * uDB.zw;
   float inb = step(0.0, du.x) * step(0.0, du.y) * step(du.x, 1.0) * step(du.y, 1.0);
   float did = inb > 0.5 ? floor(texture2D(uDist, du).r * 255.0 + 0.5) : 255.0;
   vec3 col = uBase;
+  vec4 pc = vec4(0.0);
   if (did < 254.5) {
     col = uPlate;
     float em = 1.0;
-    if (did < 249.5) { vec4 pc = texture2D(uPal, vec2((did + 0.5) / ${PAL_N}.0, 0.5)); em = pc.a; col = mix(uPlate, pc.rgb, uK * mix(0.22, 1.0, pc.a)); }
+    if (did < 249.5) { pc = texture2D(uPal, vec2((did + 0.5) / ${PAL_N}.0, 0.5)); em = pc.a; col = mix(uPlate, pc.rgb, uK * mix(0.22, 1.0, pc.a)); }
     if (uSatOn > 0.5) { vec4 s = texture2D(uSat, (vW.xz - uSB.xy) * uSB.zw); if (s.b > 0.5) { vec3 rc = texture2D(uRamp, vec2(mix(s.r, s.g, uSatCh), 0.5)).rgb; col = mix(uPlate, rc, 0.9 * mix(0.3, 1.0, em)); } }
   } else {
     float hh = (vW.y + uElev) / 50.0; float fw = max(fwidth(hh), 1e-4);
@@ -6675,7 +6694,9 @@ varying vec3 vW;`).replace('#include <color_fragment>', `#include <color_fragmen
     col = mix(col, uWater, gt.b * fg);
     col = mix(col, uRoad, gt.a * fr);
   }
-  diffuseColor.rgb = col; }`);
+  if (did < 249.5 && uSatOn < 0.5) col = mix(col, pc.rgb, uK2 * pc.a);
+  ${FOCAT('vW')}
+  diffuseColor.rgb = col; }`).replace('#include <fog_fragment>', FOCFRAG);
   };
   m.customProgramCacheKey = () => 'ut-terrain';
   return m;
@@ -6688,14 +6709,15 @@ function flatMat() {
   const uC = { value: pad(F.map(f => new THREE.Color(f.col)), new THREE.Color('#ffffff')) };
   const m = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uW, uP, uC, uPr, uPxK: E.U.pxk });
-    sh.vertexShader = NFIX(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 ex; uniform float uW[20]; uniform float uP[20]; uniform vec3 uC[20]; uniform float uPr[20]; uniform float uPxK; varying vec3 vRC;')
+    Object.assign(sh.uniforms, { uW, uP, uC, uPr, uPxK: E.U.pxk, uFoc: E.U.foc, uFB: E.U.fb, uFocus: E.U.focus });
+    sh.vertexShader = NFIX(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 ex; uniform float uW[20]; uniform float uP[20]; uniform vec3 uC[20]; uniform float uPr[20]; uniform float uPxK; varying vec3 vRC; varying vec3 vWf;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 int ci = int(ex.z + 0.5);
 { float dc = length(cameraPosition - transformed); float hw = 0.5 * max(uW[ci], uP[ci] * dc * uPxK);
-  transformed.x += ex.x / 64.0 * hw; transformed.z += ex.y / 64.0 * hw; vRC = uC[ci]; }`)
+  transformed.x += ex.x / 64.0 * hw; transformed.z += ex.y / 64.0 * hw; vRC = uC[ci]; vWf = (modelMatrix * vec4(transformed, 1.0)).xyz; }`)
       .replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z -= (3.0 + uPr[ci] * 3.0) * 1.2e-7 * gl_Position.w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRC;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vRC;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRC; varying vec3 vWf; ${FOCPARS}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = vRC; ${FOCAT('vWf')}`).replace('#include <fog_fragment>', FOCFRAG);
   };
   m.customProgramCacheKey = () => 'ut-flat';
   return m;
@@ -6759,12 +6781,13 @@ function ribbonMat(widths, pxs, colors, order) {
   const uC = { value: colors.concat(Array(8 - colors.length).fill('#ffffff')).map(c => new THREE.Color(c)) };
   m.userData = { uW, uP, uC };
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uW, uP, uC, uPxK: E.U.pxk });
-    sh.vertexShader = NFIX(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 ex; uniform float uW[8]; uniform float uP[8]; uniform vec3 uC[8]; uniform float uPxK; varying vec3 vRC;')
+    Object.assign(sh.uniforms, { uW, uP, uC, uPxK: E.U.pxk, uFoc: E.U.foc, uFB: E.U.fb, uFocus: E.U.focus });
+    sh.vertexShader = NFIX(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 ex; uniform float uW[8]; uniform float uP[8]; uniform vec3 uC[8]; uniform float uPxK; varying vec3 vRC; varying vec3 vWf;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 { int ci = int(ex.z + 0.5); float dc = length(cameraPosition - transformed); float hw = 0.5 * max(uW[ci], uP[ci] * dc * uPxK);
-  transformed.x += ex.x / 64.0 * hw; transformed.z += ex.y / 64.0 * hw; vRC = uC[ci]; }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRC;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vRC;');
+  transformed.x += ex.x / 64.0 * hw; transformed.z += ex.y / 64.0 * hw; vRC = uC[ci]; vWf = (modelMatrix * vec4(transformed, 1.0)).xyz; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRC; varying vec3 vWf; ${FOCPARS}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = vRC; ${FOCAT('vWf')}`).replace('#include <fog_fragment>', FOCFRAG);
   };
   m.customProgramCacheKey = () => 'ut-rib';
   return m;
@@ -6837,10 +6860,37 @@ function disposeCity() {
   if (!E.city) return;
   E.city.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
   E.scene.remove(E.city);
-  ['distTex', 'satTex'].forEach(k => { if (E[k]) { E[k].dispose(); E[k] = null; } });
+  ['distTex', 'satTex', 'focusTex'].forEach(k => { if (E[k]) { E[k].dispose(); E[k] = null; } });
+  E.U.focus.value = 0;
   if (E.ground) { E.ground.tex.dispose(); E.ground = null; }
   E.city = null; E.selMesh = null; E.hovMesh = null; E.hl = null; E.chunks = null; E.blocks = []; E.treePts = null; E.T = null; E.built = false;
   E.frameT.length = 0;
+}
+// distance from the city's footprint (districts and the city region), on a coarse grid with a margin wide enough for
+// the whole fade: 0 on the city, 255 at `fall` metres and beyond, where the land has become the page background
+function focusField(G, zones) {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const d of zones) for (const r of d.rings) for (let i = 0; i < r.length; i += 2) { if (r[i] < x0) x0 = r[i]; if (r[i] > x1) x1 = r[i]; if (r[i + 1] < z0) z0 = r[i + 1]; if (r[i + 1] > z1) z1 = r[i + 1]; }
+  const fall = clamp((0.34 * Math.hypot(x1 - x0, z1 - z0)) / 2, 2500, 7000);
+  const k = 8, cs = G.cs * k, m = Math.ceil((fall * 1.4) / cs);
+  const w = Math.ceil(G.W / k) + 2 * m, h = Math.ceil(G.H / k) + 2 * m, d = new Float32Array(w * h).fill(1e9), g = G.g;
+  for (let r = 0; r < G.H; r++) { const row = (((r / k) | 0) + m) * w + m; for (let c = 0; c < G.W; c++) if (g[r * G.W + c] <= 250) d[row + ((c / k) | 0)] = 0; }
+  const D = Math.SQRT2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; let v = d[i];
+    if (x > 0 && d[i - 1] + 1 < v) v = d[i - 1] + 1;
+    if (y > 0) { if (d[i - w] + 1 < v) v = d[i - w] + 1; if (x > 0 && d[i - w - 1] + D < v) v = d[i - w - 1] + D; if (x < w - 1 && d[i - w + 1] + D < v) v = d[i - w + 1] + D; }
+    d[i] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x; let v = d[i];
+    if (x < w - 1 && d[i + 1] + 1 < v) v = d[i + 1] + 1;
+    if (y < h - 1) { if (d[i + w] + 1 < v) v = d[i + w] + 1; if (x < w - 1 && d[i + w + 1] + D < v) v = d[i + w + 1] + D; if (x > 0 && d[i + w - 1] + D < v) v = d[i + w - 1] + D; }
+    d[i] = v;
+  }
+  const px = new Uint8Array(w * h);
+  for (let i = 0; i < px.length; i++) px[i] = Math.min(255, Math.round(((d[i] * cs) / fall) * 255));
+  return { px, w, h, x0: G.x0 - m * cs, z0: G.z0 - m * cs, cs, fall };
 }
 const unionBB = list => { const b = new Float32Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]); for (const x of list) for (let q = 0; q < 3; q++) { if (x[q] < b[q]) b[q] = x[q]; if (x[q + 3] > b[q + 3]) b[q + 3] = x[q + 3]; } return b; };
 const box3 = bb => new THREE.Box3(new THREE.Vector3(bb[0], bb[1], bb[2]), new THREE.Vector3(bb[3], bb[4], bb[5]));
@@ -6890,6 +6940,14 @@ async function buildScene(C, zones, onStep) {
   E.distTex.needsUpdate = true;
   E.U.dist.value = E.distTex;
   E.U.db.value.set(G.x0, G.z0, 1 / (G.W * G.cs), 1 / (G.H * G.cs));
+  const F = focusField(G, zones);
+  E.focusTex = new THREE.DataTexture(F.px, F.w, F.h, THREE.RedFormat, THREE.UnsignedByteType);
+  E.focusTex.unpackAlignment = 1;
+  E.focusTex.magFilter = E.focusTex.minFilter = THREE.LinearFilter;
+  E.focusTex.needsUpdate = true;
+  E.U.foc.value = E.focusTex;
+  E.U.fb.value.set(F.x0, F.z0, 1 / (F.w * F.cs), 1 / (F.h * F.cs));
+  E.U.focus.value = 0.9;
   if (C.sat) {
     E.satTex = new THREE.Texture(C.sat.bmp);
     E.satTex.flipY = false; E.satTex.colorSpace = THREE.NoColorSpace; E.satTex.generateMipmaps = false;
@@ -7110,6 +7168,7 @@ function draw(now, moving) {
   E.scene.fog.near = fn; E.scene.fog.far = ff;
   E.U.fogN.value = fn; E.U.fogF.value = ff;
   E.U.tk.value = lerp(0.3, 0.55, clamp((d - 700) / 7000, 0, 1));
+  E.U.tk2.value = lerp(0, 0.34, clamp((d - 1500) / 9000, 0, 1));
   applyLOD();
   E.R.render(E.scene, cam);
   placeLabels();
@@ -7318,7 +7377,10 @@ function fillLabels() {
   E.labels.forEach(l => {
     const d = CITY.ds[l.i];
     if (!d) return;
-    l.el.innerHTML = `<b>${esc(dl(d))}</b><span style="color:${lensInk(S.lens, d)}">${esc(lensFmt(S.lens, lensVal(S.lens, d)))}</span>`;
+    // a tablet: the name, then the value on a chip in the district's own colour on the map (deepened when white
+    // text is needed, so the value always reads at 4.5:1)
+    const bg = lensHex(S.lens, d), light = contrast(bg, '#121A21') >= 4.5, chip = light ? bg : inkFor(bg, '#FFFFFF', 4.5);
+    l.el.innerHTML = `<b>${esc(dl(d))}</b><i style="background:${chip};color:${light ? '#121A21' : '#FFFFFF'}">${esc(lensFmt(S.lens, lensVal(S.lens, d)))}</i>`;
     l.el.classList.toggle('on', S.sel === l.i);
     l.el.setAttribute('aria-label', dn(d));
     l.w = 0;
@@ -8023,7 +8085,7 @@ function districtView(i) {
     : L(`На уровне среднего по городу (${nf(avg, 0)})`, `About the city average (${nf(avg, 0)})`, `Қала орташасы деңгейінде (${nf(avg, 0)})`);
   return `<button type="button" class="back" data-act="unsel">${ico('back')}${esc(cn(cityById(S.city)))}</button>
   <header class="ph hero"><h1>${esc(cap(dn(d)))}</h1>
-  <div class="score"><div class="ring" role="img" aria-label="${L(`Индекс комфорта ${nf(c, 0)} из 100`, `Comfort index ${nf(c, 0)} of 100`, `Жайлылық индексі: 100-ден ${nf(c, 0)}`)}"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rt" cx="32" cy="32" r="28.5" pathLength="100"/><circle class="ra" cx="32" cy="32" r="28.5" pathLength="100" style="--v:${clamp(c, 0, 100).toFixed(1)};stroke:${inkFor(lensHex('idx', d), '#FFFFFF', 3)}"/></svg><b aria-hidden="true" style="color:${lensInk('idx', d)}" data-to="${c}">${nf(c, 0)}</b></div><div class="vt"><strong>${L('Комфорт', 'Comfort', 'Жайлылық')} ${verdict(c)}</strong><span class="rk">${L(`${r}-е место из ${n}`, `#${r} of ${n}`, `${n} ішінен ${r}-орын`)}</span><span class="vs ${dv > 0 ? 'up' : dv < 0 ? 'dn' : ''}">${vs}</span></div></div></header>
+  <div class="score" style="--sc:${lensHex('idx', d)}"><div class="ring" role="img" aria-label="${L(`Индекс комфорта ${nf(c, 0)} из 100`, `Comfort index ${nf(c, 0)} of 100`, `Жайлылық индексі: 100-ден ${nf(c, 0)}`)}"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rt" cx="32" cy="32" r="28.5" pathLength="100"/><circle class="ra" cx="32" cy="32" r="28.5" pathLength="100" style="--v:${clamp(c, 0, 100).toFixed(1)};stroke:${inkFor(lensHex('idx', d), '#FFFFFF', 3)}"/></svg><b aria-hidden="true" style="color:${lensInk('idx', d)}" data-to="${c}">${nf(c, 0)}</b></div><div class="vt"><strong>${L('Комфорт', 'Comfort', 'Жайлылық')} ${verdict(c)}</strong><span class="rk">${L(`${r}-е место из ${n}`, `#${r} of ${n}`, `${n} ішінен ${r}-орын`)}</span><span class="vs ${dv > 0 ? 'up' : dv < 0 ? 'dn' : ''}">${vs}</span></div></div></header>
   <ul class="mets">${MK.map(row).join('')}</ul>
   <section><h2>${L('Главные проблемы', 'Main problems', 'Басты мәселелер')}</h2>${dg.length ? `<ul class="probs">${dg.map(x => `<li><b>${PROB[x.k].n(x.s)}</b><span>${PROB[x.k].m()}</span></li>`).join('')}</ul>` : `<p class="mu">${L('По правилам диагностики явных проблем нет.', 'No problems flagged by the diagnostic rules.', 'Диагностика ережелері бойынша айқын мәселе жоқ.')}</p>`}</section>
   ${ms.length ? `<section><h2>${L('Что даст больше всего', 'What helps most', 'Не ең көп пайда береді')}</h2><ol class="meas">${ms.map(x => `<li><span>${x.m.n()}</span><b>+${nf(x.g, 1)}</b></li>`).join('')}</ol><p class="src">${L('Прирост индекса комфорта по коэффициентам модели из статьи. Это ориентир, а не прогноз.', 'Comfort index gain from the paper’s model coefficients. A guide, not a forecast.', 'Мақаладағы модель коэффициенттері бойынша жайлылық индексінің өсімі. Бұл болжам емес, бағдар.')}</p></section>` : ''}

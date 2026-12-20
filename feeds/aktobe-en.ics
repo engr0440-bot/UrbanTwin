@@ -1,0 +1,144 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//UrbanTwin//Daily brief//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:UrbanTwin · Aktobe
+X-WR-CALDESC:The day’s weather and air\, every morning at 8:00
+X-WR-TIMEZONE:Asia/Almaty
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:urbantwin-aktobe-en-20261220@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261220T030000Z
+DTEND:20261220T031500Z
+SUMMARY:Aktobe: −16…−5°\, snow\, PM2.5 up to 6
+DESCRIPTION:−16…−5°\, snow\, PM2.5 up to 6.\nFrost: dress in layers.
+ \nClean air: a good day for a walk.\n\nDistrict map: https://engr0440-bot.
+ github.io/UrbanTwin/#aktobe
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Aktobe: −16…−5°\, snow\, PM2.5 up to 6
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-aktobe-en-20261221@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261221T030000Z
+DTEND:20261221T031500Z
+SUMMARY:Aktobe: −29…−16°\, overcast\, PM2.5 up to 35 — 2.3× the W
+ HO daily guideline
+DESCRIPTION:−29…−16°\, overcast\, PM2.5 up to 35 — 2.3× the WHO d
+ aily guideline.\nPolluted air: a mask outside helps\, especially in the mo
+ rning and evening.\nSevere frost: cover your face and hands\, keep outdoor
+  time short.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#ak
+ tobe
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Aktobe: −29…−16°\, overcast\, PM2.5 up to 35 — 2.3× t
+ he WHO daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-aktobe-en-20261222@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261222T030000Z
+DTEND:20261222T031500Z
+SUMMARY:Aktobe: −31…−22°\, overcast\, PM2.5 up to 36 — 2.4× the W
+ HO daily guideline
+DESCRIPTION:−31…−22°\, overcast\, PM2.5 up to 36 — 2.4× the WHO d
+ aily guideline.\nPolluted air: a mask outside helps\, especially in the mo
+ rning and evening.\nSevere frost: cover your face and hands\, keep outdoor
+  time short.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#ak
+ tobe
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Aktobe: −31…−22°\, overcast\, PM2.5 up to 36 — 2.4× t
+ he WHO daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-aktobe-en-20261223@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261223T030000Z
+DTEND:20261223T031500Z
+SUMMARY:Aktobe: −25…−11°\, overcast\, PM2.5 up to 16 — 1.1× the W
+ HO daily guideline
+DESCRIPTION:−25…−11°\, overcast\, PM2.5 up to 16 — 1.1× the WHO d
+ aily guideline.\nSevere frost: cover your face and hands\, keep outdoor ti
+ me short.\nAir above the WHO guideline: walk around midday and away from b
+ usy roads.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#akto
+ be
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Aktobe: −25…−11°\, overcast\, PM2.5 up to 16 — 1.1× t
+ he WHO daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-aktobe-en-20261224@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261224T030000Z
+DTEND:20261224T031500Z
+SUMMARY:Aktobe: −11…−7°\, overcast\, PM2.5 up to 27 — 1.8× the WH
+ O daily guideline
+DESCRIPTION:−11…−7°\, overcast\, PM2.5 up to 27 — 1.8× the WHO da
+ ily guideline.\nAir above the WHO guideline: walk around midday and away f
+ rom busy roads.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/
+ #aktobe
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Aktobe: −11…−7°\, overcast\, PM2.5 up to 27 — 1.8× th
+ e WHO daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-aktobe-en-20261225@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261225T030000Z
+DTEND:20261225T031500Z
+SUMMARY:Aktobe: −26…−7°\, overcast
+DESCRIPTION:−26…−7°\, overcast.\nSevere frost: cover your face and h
+ ands\, keep outdoor time short.\n\nDistrict map: https://engr0440-bot.gith
+ ub.io/UrbanTwin/#aktobe
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Aktobe: −26…−7°\, overcast
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-aktobe-en-20261226@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261226T030000Z
+DTEND:20261226T031500Z
+SUMMARY:Aktobe: −25…−18°\, partly cloudy
+DESCRIPTION:−25…−18°\, partly cloudy.\nFrost: dress in layers.\n\nDi
+ strict map: https://engr0440-bot.github.io/UrbanTwin/#aktobe
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Aktobe: −25…−18°\, partly cloudy
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

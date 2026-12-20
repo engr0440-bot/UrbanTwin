@@ -1,0 +1,139 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//UrbanTwin//Daily brief//KK
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:UrbanTwin · Атырау
+X-WR-CALDESC:Күннің ауа райы мен ауасы\, күн сай
+ ын таңғы 8:00-де
+X-WR-TIMEZONE:Asia/Almaty
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20261220@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261220T030000Z
+DTEND:20261220T031500Z
+SUMMARY:Атырау: −5…−2°\, қар\, PM2.5 ең көбі 9
+DESCRIPTION:−5…−2°\, қар\, PM2.5 ең көбі 9.\nАуа таз
+ а — серуендеуге жақсы күн.\n\nАудандар ка
+ ртасы: https://engr0440-bot.github.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −5…−2°\, қар\, PM2.5 ең көбі 9
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20261221@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261221T030000Z
+DTEND:20261221T031500Z
+SUMMARY:Атырау: −11…−3°\, тұман\, PM2.5 ең көбі 9
+DESCRIPTION:−11…−3°\, тұман\, PM2.5 ең көбі 9.\nАуа т
+ аза — серуендеуге жақсы күн.\n\nАудандар 
+ картасы: https://engr0440-bot.github.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −11…−3°\, тұман\, PM2.5 ең көбі
+  9
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20261222@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261222T030000Z
+DTEND:20261222T031500Z
+SUMMARY:Атырау: −11…−7°\, бұлтты\, жел ең көбі 
+ 9 м/с\, PM2.5 ең көбі 6
+DESCRIPTION:−11…−7°\, бұлтты\, жел ең көбі 9 м/с\, 
+ PM2.5 ең көбі 6.\nАуа таза — серуендеуге жақ
+ сы күн.\n\nАудандар картасы: https://engr0440-bot.gith
+ ub.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −11…−7°\, бұлтты\, жел ең кө
+ бі 9 м/с\, PM2.5 ең көбі 6
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20261223@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261223T030000Z
+DTEND:20261223T031500Z
+SUMMARY:Атырау: −11…−8°\, бұлтты\, жел ең көбі 
+ 8 м/с\, PM2.5 ең көбі 5
+DESCRIPTION:−11…−8°\, бұлтты\, жел ең көбі 8 м/с\, 
+ PM2.5 ең көбі 5.\nАуа таза — серуендеуге жақ
+ сы күн.\n\nАудандар картасы: https://engr0440-bot.gith
+ ub.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −11…−8°\, бұлтты\, жел ең кө
+ бі 8 м/с\, PM2.5 ең көбі 5
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20261224@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261224T030000Z
+DTEND:20261224T031500Z
+SUMMARY:Атырау: −13…−6°\, ашық\, PM2.5 ең көбі 5
+DESCRIPTION:−13…−6°\, ашық\, PM2.5 ең көбі 5.\nАуа та
+ за — серуендеуге жақсы күн.\n\nАудандар к
+ артасы: https://engr0440-bot.github.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −13…−6°\, ашық\, PM2.5 ең көбі 5
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20261225@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261225T030000Z
+DTEND:20261225T031500Z
+SUMMARY:Атырау: −10…−3°\, ашық
+DESCRIPTION:−10…−3°\, ашық.\n\nАудандар картасы: 
+ https://engr0440-bot.github.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −10…−3°\, ашық
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20261226@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261226T030000Z
+DTEND:20261226T031500Z
+SUMMARY:Атырау: −7…−3°\, бұлтты\, жел ең көбі 7
+  м/с
+DESCRIPTION:−7…−3°\, бұлтты\, жел ең көбі 7 м/с.\n\
+ nАудандар картасы: https://engr0440-bot.github.io/UrbanTwin
+ /#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −7…−3°\, бұлтты\, жел ең көб
+ і 7 м/с
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

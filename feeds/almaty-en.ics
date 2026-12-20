@@ -1,0 +1,143 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//UrbanTwin//Daily brief//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:UrbanTwin · Almaty
+X-WR-CALDESC:The day’s weather and air\, every morning at 8:00
+X-WR-TIMEZONE:Asia/Almaty
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:urbantwin-almaty-en-20261220@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261220T030000Z
+DTEND:20261220T031500Z
+SUMMARY:Almaty: −4…−1°\, fog\, PM2.5 up to 51 — 3.4× the WHO dail
+ y guideline
+DESCRIPTION:−4…−1°\, fog\, PM2.5 up to 51 — 3.4× the WHO daily gu
+ ideline.\nPolluted air: a mask outside helps\, especially in the morning a
+ nd evening.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#alm
+ aty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Almaty: −4…−1°\, fog\, PM2.5 up to 51 — 3.4× the WHO 
+ daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-almaty-en-20261221@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261221T030000Z
+DTEND:20261221T031500Z
+SUMMARY:Almaty: −6…−1°\, snow\, PM2.5 up to 50 — 3.3× the WHO dai
+ ly guideline
+DESCRIPTION:−6…−1°\, snow\, PM2.5 up to 50 — 3.3× the WHO daily g
+ uideline.\nPolluted air: a mask outside helps\, especially in the morning 
+ and evening.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#al
+ maty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Almaty: −6…−1°\, snow\, PM2.5 up to 50 — 3.3× the WHO
+  daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-almaty-en-20261222@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261222T030000Z
+DTEND:20261222T031500Z
+SUMMARY:Almaty: −15…−6°\, snow\, PM2.5 up to 41 — 2.7× the WHO da
+ ily guideline
+DESCRIPTION:−15…−6°\, snow\, PM2.5 up to 41 — 2.7× the WHO daily 
+ guideline.\nPolluted air: a mask outside helps\, especially in the morning
+  and evening.\nFrost: dress in layers.\n\nDistrict map: https://engr0440-b
+ ot.github.io/UrbanTwin/#almaty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Almaty: −15…−6°\, snow\, PM2.5 up to 41 — 2.7× the WH
+ O daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-almaty-en-20261223@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261223T030000Z
+DTEND:20261223T031500Z
+SUMMARY:Almaty: −17…−13°\, fog\, PM2.5 up to 55 — 3.6× the WHO da
+ ily guideline
+DESCRIPTION:−17…−13°\, fog\, PM2.5 up to 55 — 3.6× the WHO daily 
+ guideline.\nPolluted air: a mask outside helps\, especially in the morning
+  and evening.\nFrost: dress in layers.\n\nDistrict map: https://engr0440-b
+ ot.github.io/UrbanTwin/#almaty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Almaty: −17…−13°\, fog\, PM2.5 up to 55 — 3.6× the WH
+ O daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-almaty-en-20261224@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261224T030000Z
+DTEND:20261224T031500Z
+SUMMARY:Almaty: −17…−13°\, fog\, PM2.5 up to 65 — 4.3× the WHO da
+ ily guideline
+DESCRIPTION:−17…−13°\, fog\, PM2.5 up to 65 — 4.3× the WHO daily 
+ guideline.\nVery polluted air: wear an FFP2 mask outside and air rooms bri
+ efly around midday.\nFrost: dress in layers.\n\nDistrict map: https://engr
+ 0440-bot.github.io/UrbanTwin/#almaty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Almaty: −17…−13°\, fog\, PM2.5 up to 65 — 4.3× the WH
+ O daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-almaty-en-20261225@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261225T030000Z
+DTEND:20261225T031500Z
+SUMMARY:Almaty: −19…−11°\, partly cloudy
+DESCRIPTION:−19…−11°\, partly cloudy.\nFrost: dress in layers.\n\nDi
+ strict map: https://engr0440-bot.github.io/UrbanTwin/#almaty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Almaty: −19…−11°\, partly cloudy
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-almaty-en-20261226@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261226T030000Z
+DTEND:20261226T031500Z
+SUMMARY:Almaty: −19…−11°\, overcast
+DESCRIPTION:−19…−11°\, overcast.\nFrost: dress in layers.\n\nDistric
+ t map: https://engr0440-bot.github.io/UrbanTwin/#almaty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Almaty: −19…−11°\, overcast
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

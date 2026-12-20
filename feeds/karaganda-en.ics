@@ -1,0 +1,131 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//UrbanTwin//Daily brief//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:UrbanTwin · Karaganda
+X-WR-CALDESC:The day’s weather and air\, every morning at 8:00
+X-WR-TIMEZONE:Asia/Almaty
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261220@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261220T030000Z
+DTEND:20261220T031500Z
+SUMMARY:Karaganda: −18…−14°\, snow\, PM2.5 up to 24 — 1.6× the WH
+ O daily guideline
+DESCRIPTION:−18…−14°\, snow\, PM2.5 up to 24 — 1.6× the WHO daily
+  guideline.\nAir above the WHO guideline: walk around midday and away from
+  busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr0440-bo
+ t.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −18…−14°\, snow\, PM2.5 up to 24 — 1.6× th
+ e WHO daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261221@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261221T030000Z
+DTEND:20261221T031500Z
+SUMMARY:Karaganda: −19…−14°\, snow\, PM2.5 up to 15
+DESCRIPTION:−19…−14°\, snow\, PM2.5 up to 15.\nFrost: dress in layer
+ s.\nClean air: a good day for a walk.\n\nDistrict map: https://engr0440-bo
+ t.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −19…−14°\, snow\, PM2.5 up to 15
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261222@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261222T030000Z
+DTEND:20261222T031500Z
+SUMMARY:Karaganda: −24…−19°\, fog\, PM2.5 up to 12
+DESCRIPTION:−24…−19°\, fog\, PM2.5 up to 12.\nFrost: dress in layers
+ .\nClean air: a good day for a walk.\n\nDistrict map: https://engr0440-bot
+ .github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −24…−19°\, fog\, PM2.5 up to 12
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261223@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261223T030000Z
+DTEND:20261223T031500Z
+SUMMARY:Karaganda: −24…−16°\, overcast\, PM2.5 up to 11
+DESCRIPTION:−24…−16°\, overcast\, PM2.5 up to 11.\nFrost: dress in l
+ ayers.\nClean air: a good day for a walk.\n\nDistrict map: https://engr044
+ 0-bot.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −24…−16°\, overcast\, PM2.5 up to 11
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261224@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261224T030000Z
+DTEND:20261224T031500Z
+SUMMARY:Karaganda: −17…−13°\, overcast\, PM2.5 up to 6
+DESCRIPTION:−17…−13°\, overcast\, PM2.5 up to 6.\nFrost: dress in la
+ yers.\nClean air: a good day for a walk.\n\nDistrict map: https://engr0440
+ -bot.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −17…−13°\, overcast\, PM2.5 up to 6
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261225@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261225T030000Z
+DTEND:20261225T031500Z
+SUMMARY:Karaganda: −13…−9°\, snow
+DESCRIPTION:−13…−9°\, snow.\n\nDistrict map: https://engr0440-bot.gi
+ thub.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −13…−9°\, snow
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261226@engr0440-bot.github.io
+DTSTAMP:20261220T054602Z
+DTSTART:20261226T030000Z
+DTEND:20261226T031500Z
+SUMMARY:Karaganda: −16…−10°\, overcast
+DESCRIPTION:−16…−10°\, overcast.\nFrost: dress in layers.\n\nDistric
+ t map: https://engr0440-bot.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −16…−10°\, overcast
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

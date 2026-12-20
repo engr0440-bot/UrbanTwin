@@ -373,6 +373,7 @@ input[type=range]{width:100%;accent-color:var(--ink);height:28px}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r2);background:var(--sunken);font-weight:500;font-size:var(--fs4);margin-top:10px}
 .btn:hover{background:var(--sunken2)}
 .btn.pri{background:var(--ink);color:var(--inv)}
+a.btn{text-decoration:none}
 .btn.pri:hover{background:var(--ink);opacity:.88}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btns .btn{margin-top:0}
@@ -5682,7 +5683,7 @@ function liveHTML() {
     : L('Это погода сейчас. Карта показывает данные спутника и карты города, а не погоду.', 'This is the weather now. The map shows satellite and map data, not the weather.', 'Бұл — қазіргі ауа райы. Картада ауа райы емес, серік пен қала картасының деректері.');
   return `<section class="live"><h2>${L('Погода сейчас', 'Weather now', 'Қазіргі ауа райы')} <i class="tag live">LIVE</i></h2>
     <p class="hint">${note}</p>
-    <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '', 'ДДСҰ нормасынан')} ${nf(lv.pm / WHO, 1)} ${L('раза выше нормы ВОЗ', '× the WHO guideline', 'есе жоғары')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air', 'ауа')}${lv.ws != null ? `<br>${L('ветер', 'wind', 'жел')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s', 'м/с')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
+    <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '', 'ДДСҰ тәуліктік нормасынан')} ${nf(lv.pm / BRIEF_WHO, 1)} ${L('раза выше суточной нормы ВОЗ', '× the WHO daily guideline', 'есе жоғары')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air', 'ауа')}${lv.ws != null ? `<br>${L('ветер', 'wind', 'жел')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s', 'м/с')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
     ${dayHTML(lv)}
     <p class="src">Open-Meteo, CAMS ${L('(модель атмосферы, ~40 км)', '(atmospheric model, ~40 km)', '(атмосфера моделі, ~40 км)')}, <time datetime="${esc(lv.time)}">${esc(lv.time.replace('T', ' '))}</time></p></section>`;
 }

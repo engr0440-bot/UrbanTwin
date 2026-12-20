@@ -795,7 +795,7 @@ test('pages: the time of the Open-Meteo reading stays on one line', async open =
     await ready(page);
     await page.waitForSelector('#pbody .live', { timeout: 15000 });
     const lines = await page.evaluate(() => {
-      const p = document.querySelector('#pbody .live .src'), want = '2026-12-18 14:00';
+      const p = document.querySelector('#pbody .live .src'), want = p.querySelector('time').textContent.trim();
       const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
       for (let n; (n = w.nextNode());) {
         const i = n.data.indexOf(want);

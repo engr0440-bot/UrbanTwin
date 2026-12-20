@@ -356,6 +356,7 @@ input[type=range]{width:100%;accent-color:var(--ink);height:28px}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r2);background:var(--sunken);font-weight:500;font-size:var(--fs4);margin-top:10px}
 .btn:hover{background:var(--sunken2)}
 .btn.pri{background:var(--ink);color:var(--inv)}
+a.btn{text-decoration:none}
 .btn.pri:hover{background:var(--ink);opacity:.88}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btns .btn{margin-top:0}

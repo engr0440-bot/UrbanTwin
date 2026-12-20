@@ -1,0 +1,41 @@
+# The morning brief for calendars: every day before 08:00 in Kazakhstan, the week's forecast for the seven cities is
+# written to feeds/*.ics (pipeline/daily_feed.mjs) and published with the site. A phone subscribed to a feed shows an
+# alert each morning with the day's weather and air. Also runs when the feed code changes, and by hand.
+name: Daily brief feeds
+on:
+  schedule:
+    - cron: '23 0 * * *'   # 05:23 in Kazakhstan (UTC+5)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/daily_feed.mjs', 'src/brief.js', 'src/core.js', '.github/workflows/daily-feed.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: daily-feed
+  cancel-in-progress: false
+jobs:
+  feeds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build the feeds
+        run: node pipeline/daily_feed.mjs
+      - name: Publish them with the site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add feeds
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Сводка дня: календари на $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Ask Pages to rebuild (a push by this workflow's token may not start one)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" > /dev/null

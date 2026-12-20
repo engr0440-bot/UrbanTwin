@@ -58,7 +58,7 @@ async def wait_rebuild(page, timeout=300):
 async def open_app(p, kind='phone', city='almaty', webgl=True, manual=True):
     """manual=False: the app boots itself and runs on its own clock; webgl=False: a browser without 3D."""
     b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=ARGS)
-    ctx = await b.new_context(**KINDS[kind])
+    ctx = await b.new_context(service_workers='block', **KINDS[kind])
     page = await ctx.new_page()
     await page.emulate_media(reduced_motion='reduce')
     page.on('console', lambda m: LOGS.append(f'[{m.type}] {m.text}') if m.type == 'error' else None)

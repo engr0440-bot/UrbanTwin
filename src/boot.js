@@ -2,7 +2,7 @@
 const PKEY = 'urbantwin2.prefs';
 let CURC = null, LOADSEQ = 0;
 function saveState() {
-  try { localStorage.setItem(PKEY, JSON.stringify({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, w: S.w, narr: SH.narr })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem(PKEY, JSON.stringify({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, w: S.w, narr: SH.narr, morning: !!S.morning })); } catch (e) { /* storage unavailable */ }
 }
 function loadState() {
   try {
@@ -15,6 +15,7 @@ function loadState() {
       if (LENS.some(l => l.k === p.lens)) S.lens = p.lens;
       if (p.w && MK.every(k => typeof p.w[k] === 'number')) S.w = p.w;
       SH.narr = p.narr === true;
+      S.morning = p.morning === true;
     }
   } catch (e) { /* ignore */ }
 }
@@ -88,6 +89,7 @@ async function rebuildCity(zonesOnly, seq, first) {
     apply3D();
     homeView(first ? 1 : 1100);
     tourReady();
+    appPrefs();
     // buildings rise once the intro steps aside
     if (introState() === 'on') INTRORISE = first ? 2600 : 1800; else riseIn(first ? 2600 : 1800);
   } else draw2D();
@@ -179,6 +181,11 @@ function act(a, el, ev) {
     case 'ask': askAI(el.dataset.q); break;
     case 'aimode': S.aiMode = v === 'claude' && SAMPLE ? 'claude' : 'local'; renderChatPanel(); break;
     case 'langmenu': toggleLangMenu(); break;
+    case 'install': toggleCityMenu(false); installApp(); break;
+    case 'morning': morningDialog(); break;
+    case 'notifyon': closeDialog(); notifyOn(); break;
+    case 'copyfeed': copyFeed(el.dataset.u); break;
+    case 'dlgclose': closeDialog(); break;
     case 'lang': toggleLangMenu(false); setLang(v); $('#bLang').focus(); break;
     case 'zin': if (E.ok) zoomBy(0.6); break;
     case 'zout': if (E.ok) zoomBy(1.6); break;
@@ -226,6 +233,7 @@ function bindEvents() {
     if (el) { act(el.dataset.act, el, e); return; }
     if (!e.target.closest('#cityMenu') && !e.target.closest('#cityBtn')) toggleCityMenu(false);
     if (!e.target.closest('#langMenu') && !e.target.closest('#bLang')) toggleLangMenu(false);
+    if (e.target.id === 'dlg') closeDialog();
   });
   document.addEventListener('input', e => {
     const t = e.target;
@@ -247,7 +255,8 @@ function bindEvents() {
   document.addEventListener('submit', e => { if (e.target.id === 'askF') { e.preventDefault(); const q = $('#q'); askAI(q.value); q.value = ''; } });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (!$('#langMenu').hidden) { toggleLangMenu(false); $('#bLang').focus(); }
+      if (closeDialog()) { /* the dialog first */ }
+      else if (!$('#langMenu').hidden) { toggleLangMenu(false); $('#bLang').focus(); }
       else if (!$('#cityMenu').hidden) toggleCityMenu(false);
       else if (S.chatOpen) toggleChat(false);
       else if (S.sel >= 0) unselect();
@@ -384,6 +393,7 @@ async function boot(hot) {
   setSheet(S.sheet);
   bindEvents();
   initTour();
+  initApp();
   initCaps();
   // weather and air from Open-Meteo: on the website only, Claude does not let the page reach other sites
   if (!inClaude()) loadLive(() => { if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });

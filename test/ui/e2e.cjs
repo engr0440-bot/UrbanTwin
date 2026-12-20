@@ -20,6 +20,7 @@ require('./suites.cjs');
     } finally { if (env) await env.ctx.close().catch(() => {}); }
   }
   await B.browser.close();
+  if (B.full) await B.full.close();
   console.log(`\n${pass} passed, ${fail} failed, ${run.length} total`);
   process.exit(fail ? 1 : 0);
 })();

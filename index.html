@@ -7,6 +7,10 @@
 <meta name="claude:search" content="UrbanTwin — светлая объёмная 3D-модель семи городов Казахстана по реальным улицам и зданиям OpenStreetMap. Город и район, слои комфорта, воздуха PM2.5, летней жары, зелени и доступности остановок, рейтинг районов по пяти показателям, связи показателей и ИИ-аналитик. «Воздух сейчас» — свежие данные через веб-поиск Claude. Режим показа с озвучкой голосом Claude, ссылки на город, район и слой. Цифровой двойник города, экологический атлас, карта качества городской среды.">
 <meta name="description" content="UrbanTwin — цифровой двойник городов Казахстана: воздух, жара, зелень и транспорт районов на реальной 3D-карте.">
 <meta name="theme-color" content="#EEF0EC">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UrbanTwin"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-8.5%200%2096%2096%22%3E%3Cg%20fill%3D%22none%22%20stroke-width%3D%226%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20stroke%3D%22%2304CDF5%22%20d%3D%22M32%2042.8%20L32%2024.3%20L18.5%2016.5%20L5%2024.3%20L5%2078.1%20L26.5%2090.5%20L45.5%2079.5%20L45.5%2050%20L57%2043.3%22%2F%3E%3Cpath%20stroke%3D%22%2304CDF5%22%20d%3D%22M18.5%2016.5%20L18.5%2070.9%20L32%2078.7%22%2F%3E%3Cpath%20stroke%3D%22%2305DE78%22%20d%3D%22M18.5%2064.9%20L32%2057.1%20L32%2079%20L52%2090.5%20L74%2077.8%20L74%2013.6%20L60%205.5%20L46%2013.6%20L46%2034.7%22%2F%3E%3Cpath%20stroke%3D%22%2305DE78%22%20d%3D%22M60%205.5%20L60%2069.7%20L45.5%2078%22%2F%3E%3Cpath%20stroke%3D%22%2305DE78%22%20d%3D%22M60%2026.6%20L18.5%2050.6%22%2F%3E%3Cpath%20stroke%3D%22%2304CDF5%22%20d%3D%22M33%2086.75%20L45.5%2079.5%20L45.5%2070%22%2F%3E%3Cpath%20stroke%3D%22%2304CDF5%22%20d%3D%22M18.5%2044%20L18.5%2070.9%20L25%2074.65%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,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">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;650;700&display=swap" rel="stylesheet">
@@ -18,7 +22,7 @@
 /* ink for text and icons; inv and inv2 sit on dark fills */
 --ink:#121A21;--inkh:#26313B;--ink2:#56616B;--ink3:#6B7580;--inv:#FFFFFF;--inv2:#C9D2D8;
 /* hairlines: dividers, then the borders of controls; wash steps a tinted cell back toward white */
---rule:#E4E7E3;--line:#D2D7D1;--wash:rgba(255,255,255,.55);
+--rule:#E4E7E3;--line:#D2D7D1;--wash:rgba(255,255,255,.55);--scrim:rgba(18,26,33,.32);
 /* accent, its deeper shade and its soft tint */
 --acc:#0A7DB8;--acc2:#076A9C;--accs:#E4F1F8;
 /* brand: the logo's cyan and green */
@@ -659,6 +663,33 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   #mapbtns{bottom:8px;gap:6px}
   #mapbtns button{width:40px;height:40px}
   #mapbtns .z{display:none}
+}
+
+/* ---------------- app: today's brief, the dialog ---------------- */
+/* today's forecast: one line and up to two tips, tinted by how serious the day is */
+.day{margin-top:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--oks)}
+.day.warn{background:var(--warns)}
+.day.bad{background:var(--bads)}
+.day p{margin:0;line-height:1.45}
+.day p b{margin-right:6px}
+.day ul{margin:var(--s2) 0 0;padding-left:18px;color:var(--ink2);line-height:1.45}
+.day .btn{margin-top:var(--s3);background:var(--paper);box-shadow:var(--e0)}
+/* a small dialog over the app (a sheet from the bottom on phones) */
+#dlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:var(--s4);background:var(--scrim)}
+#dlg:not([hidden]) .dbox{animation:popIn .2s var(--out)}
+.dbox{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--raised);border-radius:var(--r4);box-shadow:var(--e3);padding:var(--s4) var(--s5) var(--s5)}
+.dbox .dh{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s2)}
+.dbox h2{margin:0;font-size:var(--fs6);font-weight:650;letter-spacing:-.01em}
+.dbox p{margin:var(--s2) 0;line-height:1.5}
+.dbox .mu{color:var(--ink2);font-size:var(--fs3)}
+.dbox .btn{width:100%;justify-content:center}
+.dbox .dsep{height:1px;background:var(--rule);margin:var(--s4) 0 var(--s2)}
+.steps{margin:var(--s2) 0 0;padding-left:20px;line-height:1.55}
+.steps li{margin:6px 0}
+.steps .i{width:18px;height:18px;vertical-align:-3px;color:var(--acc)}
+@media (max-width:759px){
+  #dlg{place-items:end stretch;padding:0}
+  .dbox{width:100%;border-radius:var(--r4) var(--r4) 0 0;padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom))}
 }
 
 </style>
@@ -1369,6 +1400,7 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
 </header>
 <div id="cityMenu" role="listbox" hidden></div>
 <div id="langMenu" role="menu" hidden></div>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden><div class="dbox"></div></div>
 <div id="search" role="search" hidden></div>
 <div id="show" hidden></div>
 <nav id="lens"></nav>
@@ -5222,6 +5254,124 @@ void main() {
 <script>
 (() => {
 'use strict';
+// ============ brief: one day's weather and air in a line, with advice ============
+// Shared by the app (today's card), the service worker (the morning notification) and the calendar feed built every
+// morning on GitHub (pipeline/daily_feed.mjs). No page, no app state: every function takes the language.
+// Numbers are written as Kazakhstan writes them: −5 with a real minus, 3,2 with a decimal comma (English: 3.2).
+const BRIEF_WHO = 15; // WHO 24-hour guideline for PM2.5 (2021), µg/m³: the day's air is compared with it
+const bT = (lang, ru, en, kk) => (lang === 'en' ? en : lang === 'kk' ? kk : ru);
+const bNum = (x, d, lang) => { const s = (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d); return (lang === 'en' ? s : s.replace('.', ',')).replace(/^-/, '−').replace(/^−0$/, '0'); };
+const bOk = v => typeof v === 'number' && isFinite(v);
+
+// the sky, from the WMO weather code Open-Meteo gives
+function wmoText(code, lang) {
+  const c = +code;
+  if (c === 0) return bT(lang, 'ясно', 'clear', 'ашық');
+  if (c <= 2) return bT(lang, 'малооблачно', 'partly cloudy', 'аздап бұлтты');
+  if (c === 3) return bT(lang, 'пасмурно', 'overcast', 'бұлтты');
+  if (c === 45 || c === 48) return bT(lang, 'туман', 'fog', 'тұман');
+  if (c >= 51 && c <= 57) return bT(lang, 'морось', 'drizzle', 'сіркіреме');
+  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return bT(lang, 'дождь', 'rain', 'жаңбыр');
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return bT(lang, 'снег', 'snow', 'қар');
+  if (c >= 95) return bT(lang, 'гроза', 'thunderstorm', 'найзағай');
+  return '';
+}
+const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
+
+// the days of one place from the two Open-Meteo answers (forecast with daily values, air quality with hourly PM2.5)
+function forecastDays(w, a) {
+  const D = (w && w.daily) || {}, H = (a && a.hourly) || {}, pm = {};
+  (H.time || []).forEach((t, i) => { const v = H.pm2_5 && H.pm2_5[i], k = String(t).slice(0, 10); if (bOk(v) && !(pm[k] >= v)) pm[k] = v; });
+  return (D.time || []).map((date, i) => {
+    const g = k => (D[k] && bOk(D[k][i]) ? D[k][i] : null);
+    return { date, tmin: g('temperature_2m_min'), tmax: g('temperature_2m_max'), pr: g('precipitation_sum'), wind: g('wind_speed_10m_max'), uv: g('uv_index_max'), code: g('weather_code'), pm: bOk(pm[date]) ? pm[date] : null };
+  });
+}
+// both requests for a list of places, today and the week ahead in each place's own time
+function forecastURLs(lats, lons) {
+  const q = `latitude=${lats.join(',')}&longitude=${lons.join(',')}`;
+  return [
+    `https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,uv_index_max,weather_code&wind_speed_unit=ms&timezone=auto&forecast_days=7`,
+    `https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=pm2_5,us_aqi&hourly=pm2_5&timezone=auto&forecast_days=5`
+  ];
+}
+
+// d: { tmin, tmax, code, pr (mm), wind (m/s), uv, pm (the day's highest hourly PM2.5) }; any value may be missing
+// → { line, advice: up to two, the most serious first, level: 'bad' | 'warn' | 'ok' }
+function dayBrief(d, lang) {
+  const parts = [];
+  if (bOk(d.tmin) && bOk(d.tmax)) parts.push(`${bNum(d.tmin, 0, lang)}…${bNum(d.tmax, 0, lang)}°`);
+  const sky = bOk(d.code) ? wmoText(d.code, lang) : '';
+  if (sky) parts.push(sky);
+  if (bOk(d.wind) && d.wind >= 6) parts.push(bT(lang, `ветер до ${bNum(d.wind, 0, lang)} м/с`, `wind up to ${bNum(d.wind, 0, lang)} m/s`, `жел ең көбі ${bNum(d.wind, 0, lang)} м/с`));
+  if (bOk(d.pm)) {
+    const v = bNum(d.pm, 0, lang), r = bNum(d.pm / BRIEF_WHO, 1, lang);
+    parts.push(d.pm > BRIEF_WHO
+      ? bT(lang, `PM2.5 до ${v} — в ${r} раза выше суточной нормы ВОЗ`, `PM2.5 up to ${v} — ${r}× the WHO daily guideline`, `PM2.5 ең көбі ${v} — ДДСҰ тәуліктік нормасынан ${r} есе жоғары`)
+      : bT(lang, `PM2.5 до ${v}`, `PM2.5 up to ${v}`, `PM2.5 ең көбі ${v}`));
+  }
+  // [severity, text]: 2 serious, 1 worth knowing, 0 good news
+  const A = [];
+  if (bOk(d.pm)) {
+    if (d.pm > 55) A.push([2, bT(lang, 'Воздух очень грязный: на улице маска FFP2, окна открывайте ненадолго днём.', 'Very polluted air: wear an FFP2 mask outside and air rooms briefly around midday.', 'Ауа өте лас: көшеде FFP2 маскасын киіңіз, терезені күндіз аз уақытқа ашыңыз.')]);
+    else if (d.pm > 35) A.push([2, bT(lang, 'Воздух грязный: на улице лучше в маске, особенно утром и вечером.', 'Polluted air: a mask outside helps, especially in the morning and evening.', 'Ауа лас: көшеде маска киген дұрыс, әсіресе таңертең және кешке.')]);
+    else if (d.pm > BRIEF_WHO) A.push([1, bT(lang, 'Воздух выше нормы ВОЗ: гуляйте днём и подальше от больших дорог.', 'Air above the WHO guideline: walk around midday and away from busy roads.', 'Ауа ДДСҰ нормасынан жоғары: күндіз және үлкен жолдардан алыс серуендеңіз.')]);
+    else A.push([0, bT(lang, 'Воздух чистый — хороший день, чтобы пройтись.', 'Clean air: a good day for a walk.', 'Ауа таза — серуендеуге жақсы күн.')]);
+  }
+  if (bOk(d.tmin) && d.tmin <= -25) A.push([2, bT(lang, 'Сильный мороз: закройте лицо и руки, не задерживайтесь на улице.', 'Severe frost: cover your face and hands, keep outdoor time short.', 'Қатты аяз: бет пен қолды жабыңыз, көшеде ұзақ жүрмеңіз.')]);
+  else if (bOk(d.tmin) && d.tmin <= -15) A.push([1, bT(lang, 'Мороз: одевайтесь в несколько слоёв.', 'Frost: dress in layers.', 'Аяз: бірнеше қабат киініңіз.')]);
+  if (bOk(d.tmax) && d.tmax >= 35) A.push([2, bT(lang, 'Сильная жара: пейте воду, с 12 до 17 часов лучше в помещении.', 'Extreme heat: drink water and stay indoors from noon to 5 pm.', 'Қатты аптап: су ішіңіз, сағат 12-ден 17-ге дейін үйде болған дұрыс.')]);
+  else if (bOk(d.tmax) && d.tmax >= 30) A.push([1, bT(lang, 'Жарко: держитесь тени и пейте воду.', 'Hot: keep to the shade and drink water.', 'Ыстық: көлеңкеде жүріп, су ішіңіз.')]);
+  if (bOk(d.wind) && d.wind >= 15) A.push([2, bT(lang, 'Сильный ветер: осторожно у деревьев и рекламных щитов.', 'Strong wind: take care near trees and billboards.', 'Қатты жел: ағаштар мен жарнама тақталарының маңында абай болыңыз.')]);
+  if (bOk(d.pr) && bOk(d.code) && isSnow(d.code) && d.pr >= 5) A.push([1, bT(lang, 'Снегопад: заложите больше времени на дорогу.', 'Snowfall: allow extra time for travel.', 'Қар жауады: жолға көбірек уақыт қалдырыңыз.')]);
+  else if (bOk(d.pr) && d.pr >= 3 && !(bOk(d.code) && isSnow(d.code))) A.push([1, bT(lang, 'Дождь: возьмите зонт.', 'Rain: take an umbrella.', 'Жаңбыр: қолшатыр алыңыз.')]);
+  if (bOk(d.uv) && d.uv >= 6) A.push([1, bT(lang, 'Сильное солнце: крем и головной убор.', 'Strong sun: sunscreen and a hat.', 'Күн белсенді: крем жағып, бас киім киіңіз.')]);
+  const top = A.map((a, i) => [a[0], i, a[1]]).sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+  const lv = top.length ? top[0][0] : 0;
+  return { line: parts.join(', '), advice: top.slice(0, 2).map(a => a[2]), level: lv === 2 ? 'bad' : lv === 1 ? 'warn' : 'ok' };
+}
+// the morning notification for one city
+function briefNote(city, d, lang) {
+  const b = dayBrief(d, lang);
+  return { title: `${city} · ${bT(lang, 'сегодня', 'today', 'бүгін')}`, body: b.advice.length ? `${b.line}. ${b.advice[0]}` : b.line, level: b.level };
+}
+
+// ---------------- calendar feed: a 08:00 event with an alert for each day ahead ----------------
+// Kazakhstan keeps one time zone, UTC+5, since 1 March 2024: 08:00 there is 03:00 UTC.
+const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+// a content line folded at 75 bytes (RFC 5545), never inside a UTF-8 character
+function icsFold(line) {
+  const enc = new TextEncoder(), out = [];
+  let cur = '', n = 0, lim = 75;
+  for (const ch of line) {
+    const b = enc.encode(ch).length;
+    if (n + b > lim) { out.push(cur); cur = ' '; n = 1; lim = 75; }
+    cur += ch; n += b;
+  }
+  out.push(cur);
+  return out.join('\r\n');
+}
+const icsStamp = t => t.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+function icsFeed(city, days, lang, url, now = new Date()) {
+  const host = String(url).replace(/^https?:\/\//, '').split('/')[0] || 'urbantwin';
+  const L = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//UrbanTwin//Daily brief//${lang.toUpperCase()}`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    `X-WR-CALNAME:${icsEsc(`UrbanTwin · ${city.name}`)}`,
+    `X-WR-CALDESC:${icsEsc(bT(lang, 'Погода и воздух на день, каждое утро в 8:00', 'The day’s weather and air, every morning at 8:00', 'Күннің ауа райы мен ауасы, күн сайын таңғы 8:00-де'))}`,
+    'X-WR-TIMEZONE:Asia/Almaty', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'
+  ];
+  for (const d of days) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) continue;
+    const b = dayBrief(d, lang), ymd = d.date.replace(/-/g, ''), summary = `${city.name}: ${b.line}`;
+    const desc = [b.line + '.', ...b.advice, '', bT(lang, 'Карта районов: ', 'District map: ', 'Аудандар картасы: ') + `${url}#${city.id}`].join('\n');
+    L.push('BEGIN:VEVENT', `UID:urbantwin-${city.id}-${lang}-${ymd}@${host}`, `DTSTAMP:${icsStamp(now)}`, `DTSTART:${ymd}T030000Z`, `DTEND:${ymd}T031500Z`,
+      `SUMMARY:${icsEsc(summary)}`, `DESCRIPTION:${icsEsc(desc)}`, `URL:${url}#${city.id}`, 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(summary)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(icsFold).join('\r\n') + '\r\n';
+}
+
 // ============ UrbanTwin 2 · core: utilities, state, cities, model, live data ============
 const THREE = window.THREE;
 const $ = (s, r = document) => r.querySelector(s);
@@ -5501,16 +5651,14 @@ async function getJSON(u) {
 }
 async function loadLive(done) {
   LIVE.st = 'loading';
-  const la = CITIES.map(c => c.lat).join(','), lo = CITIES.map(c => c.lon).join(',');
+  // now, and the week ahead for the day's brief (brief.js builds both requests, also for the service worker)
+  const [wu, au] = forecastURLs(CITIES.map(c => c.lat), CITIES.map(c => c.lon));
   try {
-    const [a, w] = await Promise.all([
-      getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${la}&longitude=${lo}&current=pm2_5,us_aqi&timezone=auto`),
-      getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=auto`)
-    ]);
+    const [a, w] = await Promise.all([getJSON(au), getJSON(wu)]);
     const A = Array.isArray(a) ? a : [a], X = Array.isArray(w) ? w : [w];
     CITIES.forEach((c, i) => {
       const q = (A[i] && A[i].current) || {}, x = (X[i] && X[i].current) || {};
-      LIVE.c[c.id] = { pm: num(q.pm2_5), aqi: num(q.us_aqi), t: num(x.temperature_2m), ws: num(x.wind_speed_10m), wd: num(x.wind_direction_10m), time: String(q.time || x.time || '').slice(0, 16) };
+      LIVE.c[c.id] = { pm: num(q.pm2_5), aqi: num(q.us_aqi), t: num(x.temperature_2m), ws: num(x.wind_speed_10m), wd: num(x.wind_direction_10m), time: String(q.time || x.time || '').slice(0, 16), days: forecastDays(X[i], A[i]) };
     });
     if (!CITIES.some(c => LIVE.c[c.id].pm != null)) throw new Error('empty');
     LIVE.st = 'live'; LIVE.t = Date.now();
@@ -5535,7 +5683,16 @@ function liveHTML() {
   return `<section class="live"><h2>${L('Погода сейчас', 'Weather now', 'Қазіргі ауа райы')} <i class="tag live">LIVE</i></h2>
     <p class="hint">${note}</p>
     <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '', 'ДДСҰ нормасынан')} ${nf(lv.pm / WHO, 1)} ${L('раза выше нормы ВОЗ', '× the WHO guideline', 'есе жоғары')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air', 'ауа')}${lv.ws != null ? `<br>${L('ветер', 'wind', 'жел')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s', 'м/с')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
+    ${dayHTML(lv)}
     <p class="src">Open-Meteo, CAMS ${L('(модель атмосферы, ~40 км)', '(atmospheric model, ~40 km)', '(атмосфера моделі, ~40 км)')}, <time datetime="${esc(lv.time)}">${esc(lv.time.replace('T', ' '))}</time></p></section>`;
+}
+// today's forecast in one line, with up to two tips, and the button for the morning brief
+function dayHTML(lv) {
+  const d = todayOf(lv.days);
+  if (!d) return '';
+  const b = dayBrief(d, S.lang);
+  return `<div class="day ${b.level}"><p><b>${L('Сегодня', 'Today', 'Бүгін')}</b> ${esc(b.line)}</p>${b.advice.length ? `<ul>${b.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+    <button type="button" class="btn" data-act="morning">${ico('bell')}${L('Сводка каждое утро', 'A brief every morning', 'Күн сайын таңғы шолу')}</button></div>`;
 }
 
 // ---------------- air right now: on request Claude finds a fresh PM2.5 reading on the web ----------------
@@ -7751,6 +7908,7 @@ class MapCtl {
 // ============ UI: panels, lens bar, sheet, welcome, uploads, report ============
 const IC = {
   chev: 'M6 9l6 6 6-6', back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', send: 'M5 12h13M13 6l6 6-6 6',
+  bell: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', home: 'M3 11l9-7 9 7M6 9.5V20h12V9.5', tilt: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',
   ask: 'M4 5h16v11H10l-5 4v-4H4z', up: 'M12 15V4M7 9l5-5 5 5M4 20h16', down: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2',
@@ -7860,9 +8018,10 @@ function renderTop() {
   document.documentElement.lang = S.lang;
 }
 function renderCityMenu() {
+  const extra = [isPhone() && typeof startShow === 'function' && ['show', L('Режим показа', 'Presentation mode', 'Көрсетілім режимі')], isPhone() && ['share', L('Поделиться ссылкой', 'Share a link', 'Сілтемемен бөлісу')],
+    canInstall() && ['install', L('Установить приложение', 'Install the app', 'Қосымшаны орнату')]].filter(Boolean);
   $('#cityMenu').innerHTML = CITIES.map(c => `<button type="button" role="option" aria-selected="${c.id === S.city}" data-act="city:${c.id}">${esc(cn(c))}</button>`).join('')
-    + (isPhone() ? [typeof startShow === 'function' && ['show', L('Режим показа', 'Presentation mode', 'Көрсетілім режимі')], ['share', L('Поделиться ссылкой', 'Share a link', 'Сілтемемен бөлісу')]].filter(Boolean)
-      .map(([a, t], j) => `<button type="button" class="mshow${j ? ' mx' : ''}" data-act="${a}">${t}</button>`).join('') : '');
+    + extra.map(([a, t], j) => `<button type="button" class="mshow${j ? ' mx' : ''}" data-act="${a}">${t}</button>`).join('');
 }
 function toggleCityMenu(on) {
   const m = $('#cityMenu'), open = on == null ? m.hidden : on;
@@ -7882,7 +8041,7 @@ function toggleLangMenu(on) {
 }
 function setLang(k) {
   if (k === S.lang || !LANGS.some(l => l.k === k)) return;
-  S.lang = k; saveState(); renderAll();
+  S.lang = k; saveState(); renderAll(); appPrefs();
   if (!$('#welcome').hidden) showWelcome();
   if (!E.ok) draw2D();
 }
@@ -8903,6 +9062,84 @@ function initTour() {
   TOUR.timer = setInterval(tourTick, 250);
 }
 
+// ============ app: install on the home screen, work offline, and the morning brief (calendar, notifications) ============
+// The site is the app: a manifest and a service worker (sw.js) make it installable and open it offline. Every morning
+// the day's weather and air reach the person two ways that need no server of our own: a calendar subscription,
+// rebuilt each morning on GitHub (feeds/<city>-<lang>.ics, an 08:00 event with an alert: works on iPhone too), and,
+// where the browser wakes installed apps (Chrome on Android and computers), a notification from the app itself.
+const APP = { prompt: null, reg: null, back: null };
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const siteURL = () => location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+// today in Kazakhstan (one time zone, UTC+5): the brief is for this day
+const kzToday = () => new Date(Date.now() + 5 * 36e5).toISOString().slice(0, 10);
+const todayOf = days => (days && days.length ? days.find(d => d.date === kzToday()) || days[0] : null);
+
+function initApp() {
+  window.addEventListener('beforeinstallprompt', e => { if (e.preventDefault) e.preventDefault(); APP.prompt = e; });
+  window.addEventListener('appinstalled', () => { APP.prompt = null; });
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (!('serviceWorker' in navigator) || inClaude() || !(location.protocol === 'https:' || local)) return;
+  navigator.serviceWorker.register('sw.js').then(r => { APP.reg = r; return navigator.serviceWorker.ready; }).then(r => { APP.reg = r; appPrefs({ today: !!S.morning }); }).catch(() => { /* blocked or unsupported: the site still works */ });
+}
+// install: the browser's own prompt where it offers one; on an iPhone, the two taps in Safari
+const canInstall = () => !standalone() && !inClaude() && (!!APP.prompt || isIOS());
+async function installApp() {
+  if (APP.prompt) { const p = APP.prompt; APP.prompt = null; try { await p.prompt(); } catch (e) { /* dismissed */ } return; }
+  dialog(L('Установить на iPhone', 'Install on iPhone', 'iPhone-ға орнату'), `<ol class="steps">
+    <li>${L('Откройте сайт в Safari и нажмите «Поделиться»', 'Open the site in Safari and tap Share', 'Сайтты Safari-де ашып, «Бөлісу» түймесін басыңыз')} ${ico('share')}</li>
+    <li>${L('Выберите «На экран „Домой“»', 'Choose Add to Home Screen', '«Басты экранға қосу» тармағын таңдаңыз')}</li>
+    <li>${L('Нажмите «Добавить»: UrbanTwin откроется как приложение, на весь экран', 'Tap Add: UrbanTwin opens like an app, full screen', '«Қосу» түймесін басыңыз: UrbanTwin қосымша сияқты толық экранда ашылады')}</li></ol>`);
+}
+// the service worker learns the city, language and whether the morning brief is on; it keeps its own "shown today"
+function appPrefs(extra) {
+  const sw = (navigator.serviceWorker && navigator.serviceWorker.controller) || (APP.reg && APP.reg.active);
+  if (!sw) return;
+  const c = cityById(S.city), lv = typeof liveOf === 'function' ? liveOf(c.id) : null;
+  sw.postMessage({ prefs: { city: c.id, name: cn(c), lang: S.lang, lat: c.lat, lon: c.lon, url: siteURL() + '#' + c.id, morning: !!S.morning }, days: lv && lv.days, ...extra });
+}
+const notesWork = () => 'Notification' in window && !!APP.reg && !isIOS();
+function morningDialog() {
+  const c = cityById(S.city), feed = `${siteURL()}feeds/${c.id}-${S.lang}.ics`;
+  dialog(L('Сводка каждое утро', 'A brief every morning', 'Күн сайын таңғы шолу'), `
+    <p>${L(`Погода и воздух на день в городе ${esc(cn(c))}: одна строка и совет — маска, мороз, жара, ветер. Каждое утро в 8:00.`, `The day’s weather and air in ${esc(cn(c))}: one line and a tip — mask, frost, heat, wind. Every morning at 8:00.`, `${esc(cn(c))} қаласындағы күннің ауа райы мен ауасы: бір жол және кеңес — маска, аяз, аптап, жел. Күн сайын таңғы 8:00-де.`)}</p>
+    <a class="btn pri" href="${esc(feed.replace(/^https?:/, 'webcal:'))}">${ico('cal')}${L('Добавить в Календарь', 'Add to Calendar', 'Күнтізбеге қосу')}</a>
+    <p class="mu">${L('На iPhone откроется «Календарь»: подпишитесь, и сводка будет приходить напоминанием. Для Google Календаря скопируйте ссылку и добавьте календарь по URL.', 'On iPhone, Calendar opens: subscribe and the brief arrives as an alert. For Google Calendar, copy the link and add a calendar from URL.', 'iPhone-да «Күнтізбе» ашылады: жазылыңыз, сонда шолу еске салғыш болып келеді. Google Күнтізбесі үшін сілтемені көшіріп, күнтізбені URL арқылы қосыңыз.')}</p>
+    <button type="button" class="lnk" data-act="copyfeed" data-u="${esc(feed)}">${L('Скопировать ссылку календаря', 'Copy the calendar link', 'Күнтізбе сілтемесін көшіру')}</button>
+    ${notesWork() ? `<div class="dsep"></div>
+    <button type="button" class="btn" data-act="notifyon">${ico('bell')}${S.morning ? L('Уведомления включены — показать сейчас', 'Notifications are on — show now', 'Хабарландыру қосулы — қазір көрсету') : L('Уведомления приложения', 'App notifications', 'Қосымша хабарландырулары')}</button>
+    <p class="mu">${L('Раз в день от самого приложения: в Chrome на Android и компьютере, когда приложение установлено, иначе — при первом открытии за день.', 'Once a day from the app itself: in Chrome on Android and computers when the app is installed, otherwise when you first open it that day.', 'Күніне бір рет қосымшаның өзінен: Android пен компьютердегі Chrome-да қосымша орнатылғанда, әйтпесе күннің алғашқы ашылуында.')}</p>` : ''}`);
+}
+async function notifyOn() {
+  let p = Notification.permission;
+  if (p === 'default') { try { p = await Notification.requestPermission(); } catch (e) { p = 'denied'; } }
+  if (p !== 'granted') { toast(L('Уведомления запрещены в настройках браузера', 'Notifications are blocked in the browser settings', 'Хабарландырулар браузер баптауларында тыйым салынған')); return; }
+  S.morning = true; saveState();
+  try { if (APP.reg && APP.reg.periodicSync) await APP.reg.periodicSync.register('ut-morning', { minInterval: 12 * 36e5 }); } catch (e) { /* not offered: the brief comes when the app opens */ }
+  appPrefs({ now: true });
+  toast(L('Готово: сводка будет приходить каждое утро', 'Done: the brief will come every morning', 'Дайын: шолу күн сайын таңертең келеді'));
+}
+async function copyFeed(u) {
+  try { await navigator.clipboard.writeText(u); toast(L('Ссылка календаря скопирована', 'Calendar link copied', 'Күнтізбе сілтемесі көшірілді')); }
+  catch (e) { toast(u, 8000); }
+}
+// a small dialog over the app: the title, then the body; Escape, the close button or a click outside closes it
+function dialog(title, html) {
+  const d = $('#dlg');
+  d.querySelector('.dbox').innerHTML = `<div class="dh"><h2 id="dlgT">${title}</h2><button type="button" class="ib" data-act="dlgclose" aria-label="${L('Закрыть', 'Close', 'Жабу')}">${ico('close')}</button></div>${html}`;
+  APP.back = document.activeElement;
+  d.hidden = false;
+  const f = d.querySelector('.dbox a, .dbox button:not([data-act="dlgclose"])');
+  if (f) f.focus();
+}
+function closeDialog() {
+  const d = $('#dlg');
+  if (d.hidden) return false;
+  d.hidden = true;
+  if (APP.back && APP.back.focus) APP.back.focus();
+  return true;
+}
+
 // ============ AI analyst ============
 // Local mode: rule-based intents over the platform's own functions — every number comes from the model.
 // Claude mode (inside Claude): the model calls the same functions as tools and never invents numbers.
@@ -9104,7 +9341,7 @@ Rules: 1) Every number must come from a tool result; never invent or recompute n
 const PKEY = 'urbantwin2.prefs';
 let CURC = null, LOADSEQ = 0;
 function saveState() {
-  try { localStorage.setItem(PKEY, JSON.stringify({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, w: S.w, narr: SH.narr })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem(PKEY, JSON.stringify({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, w: S.w, narr: SH.narr, morning: !!S.morning })); } catch (e) { /* storage unavailable */ }
 }
 function loadState() {
   try {
@@ -9117,6 +9354,7 @@ function loadState() {
       if (LENS.some(l => l.k === p.lens)) S.lens = p.lens;
       if (p.w && MK.every(k => typeof p.w[k] === 'number')) S.w = p.w;
       SH.narr = p.narr === true;
+      S.morning = p.morning === true;
     }
   } catch (e) { /* ignore */ }
 }
@@ -9190,6 +9428,7 @@ async function rebuildCity(zonesOnly, seq, first) {
     apply3D();
     homeView(first ? 1 : 1100);
     tourReady();
+    appPrefs();
     // buildings rise once the intro steps aside
     if (introState() === 'on') INTRORISE = first ? 2600 : 1800; else riseIn(first ? 2600 : 1800);
   } else draw2D();
@@ -9281,6 +9520,11 @@ function act(a, el, ev) {
     case 'ask': askAI(el.dataset.q); break;
     case 'aimode': S.aiMode = v === 'claude' && SAMPLE ? 'claude' : 'local'; renderChatPanel(); break;
     case 'langmenu': toggleLangMenu(); break;
+    case 'install': toggleCityMenu(false); installApp(); break;
+    case 'morning': morningDialog(); break;
+    case 'notifyon': closeDialog(); notifyOn(); break;
+    case 'copyfeed': copyFeed(el.dataset.u); break;
+    case 'dlgclose': closeDialog(); break;
     case 'lang': toggleLangMenu(false); setLang(v); $('#bLang').focus(); break;
     case 'zin': if (E.ok) zoomBy(0.6); break;
     case 'zout': if (E.ok) zoomBy(1.6); break;
@@ -9328,6 +9572,7 @@ function bindEvents() {
     if (el) { act(el.dataset.act, el, e); return; }
     if (!e.target.closest('#cityMenu') && !e.target.closest('#cityBtn')) toggleCityMenu(false);
     if (!e.target.closest('#langMenu') && !e.target.closest('#bLang')) toggleLangMenu(false);
+    if (e.target.id === 'dlg') closeDialog();
   });
   document.addEventListener('input', e => {
     const t = e.target;
@@ -9349,7 +9594,8 @@ function bindEvents() {
   document.addEventListener('submit', e => { if (e.target.id === 'askF') { e.preventDefault(); const q = $('#q'); askAI(q.value); q.value = ''; } });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (!$('#langMenu').hidden) { toggleLangMenu(false); $('#bLang').focus(); }
+      if (closeDialog()) { /* the dialog first */ }
+      else if (!$('#langMenu').hidden) { toggleLangMenu(false); $('#bLang').focus(); }
       else if (!$('#cityMenu').hidden) toggleCityMenu(false);
       else if (S.chatOpen) toggleChat(false);
       else if (S.sel >= 0) unselect();
@@ -9486,6 +9732,7 @@ async function boot(hot) {
   setSheet(S.sheet);
   bindEvents();
   initTour();
+  initApp();
   initCaps();
   // weather and air from Open-Meteo: on the website only, Claude does not let the page reach other sites
   if (!inClaude()) loadLive(() => { if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });

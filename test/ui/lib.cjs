@@ -6,11 +6,18 @@ const { chromium, devices } = require('playwright');
 const BASE = process.env.UT_URL || 'http://127.0.0.1:8765/index.html';
 const OTHER = /data\/(astana|almaty|shymkent|karaganda|aktobe|atyrau)(_names|_sat|_dem)?\.(json|png|webp)$/;
 const tests = [];
-// one current reading per requested city, in the shape the Open-Meteo API returns for several coordinates
+// one current reading per requested city, in the shape the Open-Meteo API returns for several coordinates; when asked,
+// also the week ahead (daily values) and hourly PM2.5 from today on (UTC+5, Kazakhstan's time)
 const METEO = u => {
-  const n = (new URL(u).searchParams.get('latitude') || '').split(',').length;
-  const air = /air-quality/.test(u);
-  return Array.from({ length: n }, () => ({ current: air ? { time: '2026-12-18T14:00', pm2_5: 41.6, us_aqi: 115 } : { time: '2026-12-18T14:00', temperature_2m: -7.4, wind_speed_10m: 3.2, wind_direction_10m: 290 } }));
+  const sp = new URL(u).searchParams, n = (sp.get('latitude') || '').split(',').length;
+  const air = /air-quality/.test(u), t0 = Date.now() + 5 * 36e5, day = k => new Date(t0 + k * 864e5).toISOString().slice(0, 10);
+  const days = Array.from({ length: 7 }, (_, k) => day(k));
+  return Array.from({ length: n }, () => {
+    const r = { current: air ? { time: day(0) + 'T14:00', pm2_5: 41.6, us_aqi: 115 } : { time: day(0) + 'T14:00', temperature_2m: -7.4, wind_speed_10m: 3.2, wind_direction_10m: 290 } };
+    if (!air && sp.get('daily')) r.daily = { time: days, temperature_2m_max: days.map(() => -5.4), temperature_2m_min: days.map(() => -12.2), precipitation_sum: days.map(() => 6.1), wind_speed_10m_max: days.map(() => 8.3), uv_index_max: days.map(() => 0.9), weather_code: days.map(() => 73) };
+    if (air && sp.get('hourly')) r.hourly = { time: days.slice(0, 5).flatMap(d => [d + 'T06:00', d + 'T09:00']), pm2_5: days.slice(0, 5).flatMap(() => [31.5, 48.7]) };
+    return r;
+  });
 };
 const test = (name, fn) => tests.push({ name, fn });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -21,14 +28,21 @@ const inside = (a, b, tol = 1) => a.x >= b.x - tol && a.y >= b.y - tol && a.x + 
 
 const B = { browser: null };
 async function launch() { B.browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); return B.browser; }
+// the full Chromium build, for the few tests that need what the light headless build lacks (notifications)
+async function fullBrowser() {
+  if (!B.full) B.full = await chromium.launch({ channel: 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  return B.full;
+}
 async function open(o = {}) {
-  const browser = B.browser;
+  const browser = o.full ? await fullBrowser() : B.browser;
   o = { claude: 'fake', webSearch: true, tts: true, ui: true, hot: null, hash: '', mobile: false, reducedMotion: false, intro: false, first: false, tour: false,
     sampleReply: null, sampleError: null, ttsMs: 300, lang: 'ru', viewport: null, perms: false, meteo: false, ...o };
   // o.touch: a phone or tablet of the given viewport (touch, mobile layout rules), o.dpr: its pixel ratio
   // o.locale: the browser's language (navigator.language), as a person's own browser settings would give it
-  const ctx = await browser.newContext(o.mobile ? { ...devices['iPhone 13'], locale: o.locale }
-    : { viewport: o.viewport || { width: 1440, height: 900 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.touch, hasTouch: !!o.touch, locale: o.locale });
+  // o.sw: let the app's service worker run (blocked otherwise: it would answer requests the test routes)
+  const sw = o.sw ? 'allow' : 'block';
+  const ctx = await browser.newContext(o.mobile ? { ...devices['iPhone 13'], locale: o.locale, serviceWorkers: sw }
+    : { viewport: o.viewport || { width: 1440, height: 900 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.touch, hasTouch: !!o.touch, locale: o.locale, serviceWorkers: sw });
   if (o.perms) await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
   const page = await ctx.newPage();
   if (o.reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -1558,3 +1558,63 @@ test('live: the weather now says it is not what the map shows, and the map says 
   assert(/за год/.test(p.live) && /в среднем/.test(p.live), 'air: the map is a yearly estimate, with its average: ' + p.live);
   assert(/за год/.test(p.lg), 'the air legend says yearly: ' + p.lg);
 });
+
+// ---------- Round 5: the app — today's brief, install, offline, every morning ----------
+test('brief: today’s weather and air with advice in the city card, in the chosen language', async open => {
+  const { page } = await open({ claude: null, meteo: true });
+  await ready(page);
+  await page.waitForSelector('#pbody .live .day');
+  const t = await page.$eval('#pbody .live .day', e => e.innerText);
+  assert(/Сегодня/.test(t) && /−12…−5°, снег/.test(t) && /в маске/.test(t), t);
+  await page.click('#bLang'); await page.click('#langMenu [data-act="lang:kk"]'); await page.waitForTimeout(300);
+  const k = await page.$eval('#pbody .live .day', e => e.innerText);
+  assert(/Бүгін/.test(k) && /қар/.test(k) && /маска/.test(k), k);
+});
+test('app: installable — manifest, icons, and a service worker that opens it offline', async open => {
+  const { page } = await open({ claude: null, sw: true });
+  await ready(page);
+  const m = await page.evaluate(async () => (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
+  eq([m.short_name, m.display, m.start_url, m.scope], ['UrbanTwin', 'standalone', './', './'], 'manifest');
+  const icons = await page.evaluate(async m => Promise.all(m.icons.map(async i => [i.sizes, i.purpose || 'any', (await fetch(i.src)).status])), m);
+  assert(icons.length >= 3 && icons.every(i => i[2] === 200) && icons.some(i => i[1] === 'maskable'), 'icons: ' + JSON.stringify(icons));
+  eq(await page.evaluate(async () => (await fetch(document.querySelector('link[rel="apple-touch-icon"]').href)).status), 200, 'apple touch icon');
+  const sw = await page.evaluate(async () => (await navigator.serviceWorker.ready).active.scriptURL);
+  assert(/\/sw\.js$/.test(sw), 'service worker active: ' + sw);
+  await page.waitForTimeout(1500);
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.waitForFunction(() => window.UT && window.UT.ready(), null, { timeout: 60000 });
+  eq(await page.evaluate(() => [document.title, UT.CITY.ds.length]), ['UrbanTwin', 7], 'opens offline, city and all');
+});
+test('app: every morning — a calendar for any phone, notifications where the browser can', async open => {
+  // the full Chromium: the light headless build refuses notifications whatever the permission
+  const { page, ctx } = await open({ claude: null, meteo: true, sw: true, full: true });
+  await ready(page);
+  await ctx.grantPermissions(['notifications'], { origin: new URL(page.url()).origin });
+  await page.click('#pbody .live [data-act="morning"]');
+  const d = await page.$eval('#dlg', e => ({ text: e.innerText, cal: (e.querySelector('a[href^="webcal:"]') || {}).href || '' }));
+  assert(/\/feeds\/oskemen-ru\.ics$/.test(d.cal), 'a calendar subscription for this city and language: ' + d.cal);
+  await page.click('#dlg [data-act="notifyon"]');
+  let n = [];
+  for (let i = 0; i < 60 && !n.length; i++) { await page.waitForTimeout(250); n = await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(x => [x.title, x.body])); }
+  assert(/Усть-Каменогорск · сегодня/.test(n[0][0]) && /снег/.test(n[0][1]), 'the morning brief as a notification: ' + JSON.stringify(n));
+  eq(await page.evaluate(() => JSON.parse(localStorage.getItem('urbantwin2.prefs')).morning), true, 'remembered');
+  await page.keyboard.press('Escape');
+  assert(await page.$eval('#dlg', e => e.hidden), 'the dialog closes with Escape');
+});
+test('app: the city menu offers to install the app when the browser can', async open => {
+  const { page } = await open({ claude: null });
+  await ready(page);
+  await page.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__prompted = true; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
+  await page.click('#cityBtn');
+  await page.click('#cityMenu [data-act="install"]');
+  eq(await page.evaluate(() => window.__prompted), true, 'the browser’s install prompt opened');
+});
+test('app: on an iPhone the install item explains Share → Add to Home Screen', async open => {
+  const { page } = await open({ mobile: true, claude: null, lang: 'kk' });
+  await ready(page);
+  await page.click('#cityBtn');
+  await page.click('#cityMenu [data-act="install"]');
+  const t = await page.$eval('#dlg', e => e.innerText);
+  assert(/Бөлісу/.test(t) && /Басты экранға/.test(t), t);
+});

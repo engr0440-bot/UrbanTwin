@@ -277,16 +277,14 @@ async function getJSON(u) {
 }
 async function loadLive(done) {
   LIVE.st = 'loading';
-  const la = CITIES.map(c => c.lat).join(','), lo = CITIES.map(c => c.lon).join(',');
+  // now, and the week ahead for the day's brief (brief.js builds both requests, also for the service worker)
+  const [wu, au] = forecastURLs(CITIES.map(c => c.lat), CITIES.map(c => c.lon));
   try {
-    const [a, w] = await Promise.all([
-      getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${la}&longitude=${lo}&current=pm2_5,us_aqi&timezone=auto`),
-      getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=auto`)
-    ]);
+    const [a, w] = await Promise.all([getJSON(au), getJSON(wu)]);
     const A = Array.isArray(a) ? a : [a], X = Array.isArray(w) ? w : [w];
     CITIES.forEach((c, i) => {
       const q = (A[i] && A[i].current) || {}, x = (X[i] && X[i].current) || {};
-      LIVE.c[c.id] = { pm: num(q.pm2_5), aqi: num(q.us_aqi), t: num(x.temperature_2m), ws: num(x.wind_speed_10m), wd: num(x.wind_direction_10m), time: String(q.time || x.time || '').slice(0, 16) };
+      LIVE.c[c.id] = { pm: num(q.pm2_5), aqi: num(q.us_aqi), t: num(x.temperature_2m), ws: num(x.wind_speed_10m), wd: num(x.wind_direction_10m), time: String(q.time || x.time || '').slice(0, 16), days: forecastDays(X[i], A[i]) };
     });
     if (!CITIES.some(c => LIVE.c[c.id].pm != null)) throw new Error('empty');
     LIVE.st = 'live'; LIVE.t = Date.now();
@@ -311,7 +309,16 @@ function liveHTML() {
   return `<section class="live"><h2>${L('Погода сейчас', 'Weather now', 'Қазіргі ауа райы')} <i class="tag live">LIVE</i></h2>
     <p class="hint">${note}</p>
     <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '', 'ДДСҰ нормасынан')} ${nf(lv.pm / WHO, 1)} ${L('раза выше нормы ВОЗ', '× the WHO guideline', 'есе жоғары')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air', 'ауа')}${lv.ws != null ? `<br>${L('ветер', 'wind', 'жел')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s', 'м/с')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
+    ${dayHTML(lv)}
     <p class="src">Open-Meteo, CAMS ${L('(модель атмосферы, ~40 км)', '(atmospheric model, ~40 km)', '(атмосфера моделі, ~40 км)')}, <time datetime="${esc(lv.time)}">${esc(lv.time.replace('T', ' '))}</time></p></section>`;
+}
+// today's forecast in one line, with up to two tips, and the button for the morning brief
+function dayHTML(lv) {
+  const d = todayOf(lv.days);
+  if (!d) return '';
+  const b = dayBrief(d, S.lang);
+  return `<div class="day ${b.level}"><p><b>${L('Сегодня', 'Today', 'Бүгін')}</b> ${esc(b.line)}</p>${b.advice.length ? `<ul>${b.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+    <button type="button" class="btn" data-act="morning">${ico('bell')}${L('Сводка каждое утро', 'A brief every morning', 'Күн сайын таңғы шолу')}</button></div>`;
 }
 
 // ---------------- air right now: on request Claude finds a fresh PM2.5 reading on the web ----------------

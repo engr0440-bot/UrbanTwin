@@ -7,6 +7,10 @@
 <meta name="claude:search" content="UrbanTwin — светлая объёмная 3D-модель семи городов Казахстана по реальным улицам и зданиям OpenStreetMap. Город и район, слои комфорта, воздуха PM2.5, летней жары, зелени и доступности остановок, рейтинг районов по пяти показателям, связи показателей и ИИ-аналитик. «Воздух сейчас» — свежие данные через веб-поиск Claude. Режим показа с озвучкой голосом Claude, ссылки на город, район и слой. Цифровой двойник города, экологический атлас, карта качества городской среды.">
 <meta name="description" content="UrbanTwin — цифровой двойник городов Казахстана: воздух, жара, зелень и транспорт районов на реальной 3D-карте.">
 <meta name="theme-color" content="#EEF0EC">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UrbanTwin"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/svg+xml" href="__LOGOSVG__"><link rel="icon" type="image/png" sizes="32x32" href="__FAVICON__">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;650;700&display=swap" rel="stylesheet">
@@ -39,6 +43,7 @@ __INTRO__
 </header>
 <div id="cityMenu" role="listbox" hidden></div>
 <div id="langMenu" role="menu" hidden></div>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden><div class="dbox"></div></div>
 <div id="search" role="search" hidden></div>
 <div id="show" hidden></div>
 <nav id="lens"></nav>

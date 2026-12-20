@@ -1,6 +1,7 @@
 // ============ UI: panels, lens bar, sheet, welcome, uploads, report ============
 const IC = {
   chev: 'M6 9l6 6 6-6', back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', send: 'M5 12h13M13 6l6 6-6 6',
+  bell: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', home: 'M3 11l9-7 9 7M6 9.5V20h12V9.5', tilt: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',
   ask: 'M4 5h16v11H10l-5 4v-4H4z', up: 'M12 15V4M7 9l5-5 5 5M4 20h16', down: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2',
@@ -110,9 +111,10 @@ function renderTop() {
   document.documentElement.lang = S.lang;
 }
 function renderCityMenu() {
+  const extra = [isPhone() && typeof startShow === 'function' && ['show', L('Режим показа', 'Presentation mode', 'Көрсетілім режимі')], isPhone() && ['share', L('Поделиться ссылкой', 'Share a link', 'Сілтемемен бөлісу')],
+    canInstall() && ['install', L('Установить приложение', 'Install the app', 'Қосымшаны орнату')]].filter(Boolean);
   $('#cityMenu').innerHTML = CITIES.map(c => `<button type="button" role="option" aria-selected="${c.id === S.city}" data-act="city:${c.id}">${esc(cn(c))}</button>`).join('')
-    + (isPhone() ? [typeof startShow === 'function' && ['show', L('Режим показа', 'Presentation mode', 'Көрсетілім режимі')], ['share', L('Поделиться ссылкой', 'Share a link', 'Сілтемемен бөлісу')]].filter(Boolean)
-      .map(([a, t], j) => `<button type="button" class="mshow${j ? ' mx' : ''}" data-act="${a}">${t}</button>`).join('') : '');
+    + extra.map(([a, t], j) => `<button type="button" class="mshow${j ? ' mx' : ''}" data-act="${a}">${t}</button>`).join('');
 }
 function toggleCityMenu(on) {
   const m = $('#cityMenu'), open = on == null ? m.hidden : on;
@@ -132,7 +134,7 @@ function toggleLangMenu(on) {
 }
 function setLang(k) {
   if (k === S.lang || !LANGS.some(l => l.k === k)) return;
-  S.lang = k; saveState(); renderAll();
+  S.lang = k; saveState(); renderAll(); appPrefs();
   if (!$('#welcome').hidden) showWelcome();
   if (!E.ok) draw2D();
 }

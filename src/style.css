@@ -5,7 +5,7 @@
 /* ink for text and icons; inv and inv2 sit on dark fills */
 --ink:#121A21;--inkh:#26313B;--ink2:#56616B;--ink3:#6B7580;--inv:#FFFFFF;--inv2:#C9D2D8;
 /* hairlines: dividers, then the borders of controls; wash steps a tinted cell back toward white */
---rule:#E4E7E3;--line:#D2D7D1;--wash:rgba(255,255,255,.55);
+--rule:#E4E7E3;--line:#D2D7D1;--wash:rgba(255,255,255,.55);--scrim:rgba(18,26,33,.32);
 /* accent, its deeper shade and its soft tint */
 --acc:#0A7DB8;--acc2:#076A9C;--accs:#E4F1F8;
 /* brand: the logo's cyan and green */
@@ -646,4 +646,31 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
   #mapbtns{bottom:8px;gap:6px}
   #mapbtns button{width:40px;height:40px}
   #mapbtns .z{display:none}
+}
+
+/* ---------------- app: today's brief, the dialog ---------------- */
+/* today's forecast: one line and up to two tips, tinted by how serious the day is */
+.day{margin-top:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--oks)}
+.day.warn{background:var(--warns)}
+.day.bad{background:var(--bads)}
+.day p{margin:0;line-height:1.45}
+.day p b{margin-right:6px}
+.day ul{margin:var(--s2) 0 0;padding-left:18px;color:var(--ink2);line-height:1.45}
+.day .btn{margin-top:var(--s3);background:var(--paper);box-shadow:var(--e0)}
+/* a small dialog over the app (a sheet from the bottom on phones) */
+#dlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:var(--s4);background:var(--scrim)}
+#dlg:not([hidden]) .dbox{animation:popIn .2s var(--out)}
+.dbox{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--raised);border-radius:var(--r4);box-shadow:var(--e3);padding:var(--s4) var(--s5) var(--s5)}
+.dbox .dh{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s2)}
+.dbox h2{margin:0;font-size:var(--fs6);font-weight:650;letter-spacing:-.01em}
+.dbox p{margin:var(--s2) 0;line-height:1.5}
+.dbox .mu{color:var(--ink2);font-size:var(--fs3)}
+.dbox .btn{width:100%;justify-content:center}
+.dbox .dsep{height:1px;background:var(--rule);margin:var(--s4) 0 var(--s2)}
+.steps{margin:var(--s2) 0 0;padding-left:20px;line-height:1.55}
+.steps li{margin:6px 0}
+.steps .i{width:18px;height:18px;vertical-align:-3px;color:var(--acc)}
+@media (max-width:759px){
+  #dlg{place-items:end stretch;padding:0}
+  .dbox{width:100%;border-radius:var(--r4) var(--r4) 0 0;padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom))}
 }

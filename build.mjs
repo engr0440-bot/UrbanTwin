@@ -1,8 +1,9 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, existsSync } from 'node:fs';
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 const here = p => new URL(p, import.meta.url).pathname;
 const src = f => readFileSync(here('./src/' + f), 'utf8');
-const parts = ['core.js', 'lod.js', 'data.js', 'chunks.js', 'ground.js', 'engine.js', 'gesture.js', 'controls.js', 'ui.js', 'search.js', 'show.js', 'tour.js', 'ai.js', 'boot.js'].filter(f => existsSync(here('./src/' + f)));
+const parts = ['brief.js', 'core.js', 'lod.js', 'data.js', 'chunks.js', 'ground.js', 'engine.js', 'gesture.js', 'controls.js', 'ui.js', 'search.js', 'show.js', 'tour.js', 'app.js', 'ai.js', 'boot.js'].filter(f => existsSync(here('./src/' + f)));
 const body = parts.map(src).join('\n');
 const used = [...new Set([...body.matchAll(/THREE\.([A-Za-z0-9_]+)/g)].map(m => m[1]))].sort();
 const addons = { earcut: null };
@@ -18,6 +19,16 @@ const favicon = 'data:image/png;base64,' + src('favicon_b64.txt').trim();
 const app = ("(() => {\n'use strict';\n" + body + '\n})();').replace(/<\/script/gi, '<\\/script');
 const html = src('index.html').replace('__CSS__', () => src('style.css')).replace('__THREE__', () => three).replace('__INTRO__', () => src('intro.js')).replace('__APP__', () => app).replace('__LOGOSVG__', () => logoSvg).replace('__FAVICON__', () => favicon);
 writeFileSync(here('./dist/index.html'), html);
+// the installable app: its manifest, icons and service worker (brief.js first, then the worker; the version names its cache)
+const ver = createHash('sha1').update(html).digest('hex').slice(0, 10);
+const sw = `/* UrbanTwin service worker ${ver} */\n` + src('brief.js') + '\n' + src('sw.js').replace('__VERSION__', ver);
+const icons = readdirSync(here('./icons')).filter(f => f.endsWith('.png'));
+mkdirSync(here('./dist/icons'), { recursive: true });
+for (const dir of process.argv.includes('--root') ? ['./dist/', './'] : ['./dist/']) {
+  writeFileSync(here(dir + 'sw.js'), sw);
+  writeFileSync(here(dir + 'manifest.webmanifest'), src('manifest.webmanifest'));
+  if (dir !== './') for (const f of icons) copyFileSync(here('./icons/' + f), here(dir + 'icons/' + f));
+}
 if (process.argv.includes('--root')) writeFileSync(here('./index.html'), html);
 let n = 0;
 if (existsSync(here('./data'))) for (const f of readdirSync(here('./data'))) if (/\.(json|png|webp)$/.test(f)) { copyFileSync(here('./data/' + f), here('./dist/data/' + f)); n++; }

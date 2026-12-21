@@ -10,31 +10,8 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-almaty-kk-20261220@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
-DTSTART:20261220T030000Z
-DTEND:20261220T031500Z
-SUMMARY:Алматы: −4…−1°\, тұман\, PM2.5 ең көбі 51 
- — ДДСҰ тәуліктік нормасынан 3\,4 есе жоға
- ры
-DESCRIPTION:−4…−1°\, тұман\, PM2.5 ең көбі 51 — ДДС
- Ұ тәуліктік нормасынан 3\,4 есе жоғары.\nАу
- а лас: көшеде маска киген дұрыс\, әсіресе 
- таңертең және кешке.\n\nАудандар картасы: 
- https://engr0440-bot.github.io/UrbanTwin/#almaty
-URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Алматы: −4…−1°\, тұман\, PM2.5 ең көбі 
- 51 — ДДСҰ тәуліктік нормасынан 3\,4 есе жоғ
- ары
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-almaty-kk-20261221@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261221T030000Z
 DTEND:20261221T031500Z
 SUMMARY:Алматы: −6…−1°\, қар\, PM2.5 ең көбі 50 — 
@@ -42,8 +19,9 @@ SUMMARY:Алматы: −6…−1°\, қар\, PM2.5 ең көбі 50 —
 DESCRIPTION:−6…−1°\, қар\, PM2.5 ең көбі 50 — ДДСҰ т
  әуліктік нормасынан 3\,3 есе жоғары.\nАуа л
  ас: көшеде маска киген дұрыс\, әсіресе та
- ңертең және кешке.\n\nАудандар картасы: http
- s://engr0440-bot.github.io/UrbanTwin/#almaty
+ ңертең және кешке.\nҚар жауады: жолға көб
+ ірек уақыт қалдырыңыз.\n\nАудандар картас
+ ы: https://engr0440-bot.github.io/UrbanTwin/#almaty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
@@ -56,13 +34,13 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-kk-20261222@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261222T030000Z
 DTEND:20261222T031500Z
-SUMMARY:Алматы: −15…−6°\, қар\, PM2.5 ең көбі 41 — 
- ДДСҰ тәуліктік нормасынан 2\,7 есе жоғары
-DESCRIPTION:−15…−6°\, қар\, PM2.5 ең көбі 41 — ДДСҰ 
- тәуліктік нормасынан 2\,7 есе жоғары.\nАуа 
+SUMMARY:Алматы: −16…−6°\, қар\, PM2.5 ең көбі 44 — 
+ ДДСҰ тәуліктік нормасынан 2\,9 есе жоғары
+DESCRIPTION:−16…−6°\, қар\, PM2.5 ең көбі 44 — ДДСҰ 
+ тәуліктік нормасынан 2\,9 есе жоғары.\nАуа 
  лас: көшеде маска киген дұрыс\, әсіресе т
  аңертең және кешке.\nАяз: бірнеше қабат к
  иініңіз.\n\nАудандар картасы: https://engr0440-bot.g
@@ -71,46 +49,46 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −15…−6°\, қар\, PM2.5 ең көбі 41 
- — ДДСҰ тәуліктік нормасынан 2\,7 есе жоға
+DESCRIPTION:Алматы: −16…−6°\, қар\, PM2.5 ең көбі 44 
+ — ДДСҰ тәуліктік нормасынан 2\,9 есе жоға
  ры
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-kk-20261223@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261223T030000Z
 DTEND:20261223T031500Z
-SUMMARY:Алматы: −17…−13°\, тұман\, PM2.5 ең көбі 55
-  — ДДСҰ тәуліктік нормасынан 3\,6 есе жоға
+SUMMARY:Алматы: −18…−14°\, тұман\, PM2.5 ең көбі 70
+  — ДДСҰ тәуліктік нормасынан 4\,7 есе жоға
  ры
-DESCRIPTION:−17…−13°\, тұман\, PM2.5 ең көбі 55 — ДД
- СҰ тәуліктік нормасынан 3\,6 есе жоғары.\nА
- уа лас: көшеде маска киген дұрыс\, әсірес
- е таңертең және кешке.\nАяз: бірнеше қаба
- т киініңіз.\n\nАудандар картасы: https://engr0440-
- bot.github.io/UrbanTwin/#almaty
+DESCRIPTION:−18…−14°\, тұман\, PM2.5 ең көбі 70 — ДД
+ СҰ тәуліктік нормасынан 4\,7 есе жоғары.\nА
+ уа өте лас: көшеде FFP2 маскасын киіңіз\, те
+ резені күндіз аз уақытқа ашыңыз.\nАяз: бі
+ рнеше қабат киініңіз.\n\nАудандар картасы
+ : https://engr0440-bot.github.io/UrbanTwin/#almaty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −17…−13°\, тұман\, PM2.5 ең көб
- і 55 — ДДСҰ тәуліктік нормасынан 3\,6 есе ж
+DESCRIPTION:Алматы: −18…−14°\, тұман\, PM2.5 ең көб
+ і 70 — ДДСҰ тәуліктік нормасынан 4\,7 есе ж
  оғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-kk-20261224@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261224T030000Z
 DTEND:20261224T031500Z
-SUMMARY:Алматы: −17…−13°\, тұман\, PM2.5 ең көбі 65
-  — ДДСҰ тәуліктік нормасынан 4\,3 есе жоға
+SUMMARY:Алматы: −17…−13°\, тұман\, PM2.5 ең көбі 61
+  — ДДСҰ тәуліктік нормасынан 4\,1 есе жоға
  ры
-DESCRIPTION:−17…−13°\, тұман\, PM2.5 ең көбі 65 — ДД
- СҰ тәуліктік нормасынан 4\,3 есе жоғары.\nА
+DESCRIPTION:−17…−13°\, тұман\, PM2.5 ең көбі 61 — ДД
+ СҰ тәуліктік нормасынан 4\,1 есе жоғары.\nА
  уа өте лас: көшеде FFP2 маскасын киіңіз\, те
  резені күндіз аз уақытқа ашыңыз.\nАяз: бі
  рнеше қабат киініңіз.\n\nАудандар картасы
@@ -120,42 +98,66 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Алматы: −17…−13°\, тұман\, PM2.5 ең көб
- і 65 — ДДСҰ тәуліктік нормасынан 4\,3 есе ж
+ і 61 — ДДСҰ тәуліктік нормасынан 4\,1 есе ж
  оғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-kk-20261225@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261225T030000Z
 DTEND:20261225T031500Z
-SUMMARY:Алматы: −19…−11°\, аздап бұлтты
-DESCRIPTION:−19…−11°\, аздап бұлтты.\nАяз: бірне
- ше қабат киініңіз.\n\nАудандар картасы: http
- s://engr0440-bot.github.io/UrbanTwin/#almaty
+SUMMARY:Алматы: −17…−11°\, тұман\, PM2.5 ең көбі 46
+  — ДДСҰ тәуліктік нормасынан 3\,1 есе жоға
+ ры
+DESCRIPTION:−17…−11°\, тұман\, PM2.5 ең көбі 46 — ДД
+ СҰ тәуліктік нормасынан 3\,1 есе жоғары.\nА
+ уа лас: көшеде маска киген дұрыс\, әсірес
+ е таңертең және кешке.\nАяз: бірнеше қаба
+ т киініңіз.\n\nАудандар картасы: https://engr0440-
+ bot.github.io/UrbanTwin/#almaty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −19…−11°\, аздап бұлтты
+DESCRIPTION:Алматы: −17…−11°\, тұман\, PM2.5 ең көб
+ і 46 — ДДСҰ тәуліктік нормасынан 3\,1 есе ж
+ оғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-kk-20261226@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261226T030000Z
 DTEND:20261226T031500Z
-SUMMARY:Алматы: −19…−11°\, бұлтты
-DESCRIPTION:−19…−11°\, бұлтты.\nАяз: бірнеше қаб
- ат киініңіз.\n\nАудандар картасы: https://engr044
- 0-bot.github.io/UrbanTwin/#almaty
+SUMMARY:Алматы: −19…−10°\, тұман
+DESCRIPTION:−19…−10°\, тұман.\nАяз: бірнеше қаба
+ т киініңіз.\n\nАудандар картасы: https://engr0440-
+ bot.github.io/UrbanTwin/#almaty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −19…−11°\, бұлтты
+DESCRIPTION:Алматы: −19…−10°\, тұман
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-almaty-kk-20261227@engr0440-bot.github.io
+DTSTAMP:20261221T014918Z
+DTSTART:20261227T030000Z
+DTEND:20261227T031500Z
+SUMMARY:Алматы: −20…−13°\, тұман
+DESCRIPTION:−20…−13°\, тұман.\nАяз: бірнеше қаба
+ т киініңіз.\n\nАудандар картасы: https://engr0440-
+ bot.github.io/UrbanTwin/#almaty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Алматы: −20…−13°\, тұман
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

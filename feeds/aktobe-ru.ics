@@ -10,54 +10,36 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-aktobe-ru-20261220@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
-DTSTART:20261220T030000Z
-DTEND:20261220T031500Z
-SUMMARY:Актобе: −16…−5°\, снег\, PM2.5 до 6
-DESCRIPTION:−16…−5°\, снег\, PM2.5 до 6.\nМороз: одев
- айтесь в несколько слоёв.\nВоздух чистый 
- — хороший день\, чтобы пройтись.\n\nКарта 
- районов: https://engr0440-bot.github.io/UrbanTwin/#aktobe
-URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Актобе: −16…−5°\, снег\, PM2.5 до 6
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-aktobe-ru-20261221@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261221T030000Z
 DTEND:20261221T031500Z
-SUMMARY:Актобе: −29…−16°\, пасмурно\, PM2.5 до 35 
- — в 2\,3 раза выше суточной нормы ВОЗ
-DESCRIPTION:−29…−16°\, пасмурно\, PM2.5 до 35 — в 2\,3 
- раза выше суточной нормы ВОЗ.\nВоздух гря
- зный: на улице лучше в маске\, особенно ут
- ром и вечером.\nСильный мороз: закройте л
- ицо и руки\, не задерживайтесь на улице.\n\
- nКарта районов: https://engr0440-bot.github.io/UrbanTwin/#akto
- be
+SUMMARY:Актобе: −30…−17°\, малооблачно\, PM2.5 до
+  40 — в 2\,6 раза выше суточной нормы ВОЗ
+DESCRIPTION:−30…−17°\, малооблачно\, PM2.5 до 40 — в
+  2\,6 раза выше суточной нормы ВОЗ.\nВоздух 
+ грязный: на улице лучше в маске\, особенн
+ о утром и вечером.\nСильный мороз: закрой
+ те лицо и руки\, не задерживайтесь на ули
+ це.\n\nКарта районов: https://engr0440-bot.github.io/UrbanTw
+ in/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Актобе: −29…−16°\, пасмурно\, PM2.5 до 3
- 5 — в 2\,3 раза выше суточной нормы ВОЗ
+DESCRIPTION:Актобе: −30…−17°\, малооблачно\, PM2.5 
+ до 40 — в 2\,6 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-ru-20261222@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261222T030000Z
 DTEND:20261222T031500Z
-SUMMARY:Актобе: −31…−22°\, пасмурно\, PM2.5 до 36 
- — в 2\,4 раза выше суточной нормы ВОЗ
-DESCRIPTION:−31…−22°\, пасмурно\, PM2.5 до 36 — в 2\,4 
+SUMMARY:Актобе: −32…−21°\, пасмурно\, PM2.5 до 40 
+ — в 2\,7 раза выше суточной нормы ВОЗ
+DESCRIPTION:−32…−21°\, пасмурно\, PM2.5 до 40 — в 2\,7 
  раза выше суточной нормы ВОЗ.\nВоздух гря
  зный: на улице лучше в маске\, особенно ут
  ром и вечером.\nСильный мороз: закройте л
@@ -68,87 +50,107 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Актобе: −31…−22°\, пасмурно\, PM2.5 до 3
- 6 — в 2\,4 раза выше суточной нормы ВОЗ
+DESCRIPTION:Актобе: −32…−21°\, пасмурно\, PM2.5 до 4
+ 0 — в 2\,7 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-ru-20261223@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261223T030000Z
 DTEND:20261223T031500Z
-SUMMARY:Актобе: −25…−11°\, пасмурно\, PM2.5 до 16 
- — в 1\,1 раза выше суточной нормы ВОЗ
-DESCRIPTION:−25…−11°\, пасмурно\, PM2.5 до 16 — в 1\,1 
- раза выше суточной нормы ВОЗ.\nСильный мо
- роз: закройте лицо и руки\, не задерживай
- тесь на улице.\nВоздух выше нормы ВОЗ: гул
- яйте днём и подальше от больших дорог.\n\n
- Карта районов: https://engr0440-bot.github.io/UrbanTwin/#aktob
- e
+SUMMARY:Актобе: −23…−15°\, пасмурно\, PM2.5 до 30 
+ — в 2\,0 раза выше суточной нормы ВОЗ
+DESCRIPTION:−23…−15°\, пасмурно\, PM2.5 до 30 — в 2\,0 
+ раза выше суточной нормы ВОЗ.\nВоздух выш
+ е нормы ВОЗ: гуляйте днём и подальше от б
+ ольших дорог.\nМороз: одевайтесь в нескол
+ ько слоёв.\n\nКарта районов: https://engr0440-bot.gith
+ ub.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Актобе: −25…−11°\, пасмурно\, PM2.5 до 1
- 6 — в 1\,1 раза выше суточной нормы ВОЗ
+DESCRIPTION:Актобе: −23…−15°\, пасмурно\, PM2.5 до 3
+ 0 — в 2\,0 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-ru-20261224@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261224T030000Z
 DTEND:20261224T031500Z
-SUMMARY:Актобе: −11…−7°\, пасмурно\, PM2.5 до 27 —
-  в 1\,8 раза выше суточной нормы ВОЗ
-DESCRIPTION:−11…−7°\, пасмурно\, PM2.5 до 27 — в 1\,8 
- раза выше суточной нормы ВОЗ.\nВоздух выш
- е нормы ВОЗ: гуляйте днём и подальше от б
- ольших дорог.\n\nКарта районов: https://engr0440-bo
- t.github.io/UrbanTwin/#aktobe
+SUMMARY:Актобе: −22…−10°\, пасмурно\, PM2.5 до 56 
+ — в 3\,7 раза выше суточной нормы ВОЗ
+DESCRIPTION:−22…−10°\, пасмурно\, PM2.5 до 56 — в 3\,7 
+ раза выше суточной нормы ВОЗ.\nВоздух оче
+ нь грязный: на улице маска FFP2\, окна откры
+ вайте ненадолго днём.\nМороз: одевайтесь 
+ в несколько слоёв.\n\nКарта районов: https://en
+ gr0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Актобе: −11…−7°\, пасмурно\, PM2.5 до 27
-  — в 1\,8 раза выше суточной нормы ВОЗ
+DESCRIPTION:Актобе: −22…−10°\, пасмурно\, PM2.5 до 5
+ 6 — в 3\,7 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-ru-20261225@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261225T030000Z
 DTEND:20261225T031500Z
-SUMMARY:Актобе: −26…−7°\, пасмурно
-DESCRIPTION:−26…−7°\, пасмурно.\nСильный мороз: 
- закройте лицо и руки\, не задерживайтесь 
- на улице.\n\nКарта районов: https://engr0440-bot.github
- .io/UrbanTwin/#aktobe
+SUMMARY:Актобе: −17…−8°\, малооблачно\, PM2.5 до 
+ 61 — в 4\,0 раза выше суточной нормы ВОЗ
+DESCRIPTION:−17…−8°\, малооблачно\, PM2.5 до 61 — в 
+ 4\,0 раза выше суточной нормы ВОЗ.\nВоздух 
+ очень грязный: на улице маска FFP2\, окна от
+ крывайте ненадолго днём.\nМороз: одевайт
+ есь в несколько слоёв.\n\nКарта районов: htt
+ ps://engr0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Актобе: −26…−7°\, пасмурно
+DESCRIPTION:Актобе: −17…−8°\, малооблачно\, PM2.5 
+ до 61 — в 4\,0 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-ru-20261226@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261226T030000Z
 DTEND:20261226T031500Z
-SUMMARY:Актобе: −25…−18°\, малооблачно
-DESCRIPTION:−25…−18°\, малооблачно.\nМороз: одев
- айтесь в несколько слоёв.\n\nКарта районо
- в: https://engr0440-bot.github.io/UrbanTwin/#aktobe
+SUMMARY:Актобе: −12…−7°\, пасмурно
+DESCRIPTION:−12…−7°\, пасмурно.\n\nКарта районов
+ : https://engr0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Актобе: −25…−18°\, малооблачно
+DESCRIPTION:Актобе: −12…−7°\, пасмурно
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-aktobe-ru-20261227@engr0440-bot.github.io
+DTSTAMP:20261221T014918Z
+DTSTART:20261227T030000Z
+DTEND:20261227T031500Z
+SUMMARY:Актобе: −15…−10°\, пасмурно
+DESCRIPTION:−15…−10°\, пасмурно.\nМороз: одевайт
+ есь в несколько слоёв.\n\nКарта районов: htt
+ ps://engr0440-bot.github.io/UrbanTwin/#aktobe
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Актобе: −15…−10°\, пасмурно
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

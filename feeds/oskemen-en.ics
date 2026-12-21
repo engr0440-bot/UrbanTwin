@@ -9,52 +9,33 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-oskemen-en-20261220@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
-DTSTART:20261220T030000Z
-DTEND:20261220T031500Z
-SUMMARY:Oskemen: −12…−6°\, overcast\, wind up to 7 m/s\, PM2.5 up to
-  14
-DESCRIPTION:−12…−6°\, overcast\, wind up to 7 m/s\, PM2.5 up to 14.\
- nClean air: a good day for a walk.\n\nDistrict map: https://engr0440-bot.g
- ithub.io/UrbanTwin/#oskemen
-URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Oskemen: −12…−6°\, overcast\, wind up to 7 m/s\, PM2.5 u
- p to 14
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-oskemen-en-20261221@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261221T030000Z
 DTEND:20261221T031500Z
-SUMMARY:Oskemen: −8…−3°\, snow\, wind up to 7 m/s\, PM2.5 up to 16 
- — 1.1× the WHO daily guideline
-DESCRIPTION:−8…−3°\, snow\, wind up to 7 m/s\, PM2.5 up to 16 — 1.
- 1× the WHO daily guideline.\nAir above the WHO guideline: walk around mid
+SUMMARY:Oskemen: −9…−4°\, snow\, wind up to 7 m/s\, PM2.5 up to 19 
+ — 1.3× the WHO daily guideline
+DESCRIPTION:−9…−4°\, snow\, wind up to 7 m/s\, PM2.5 up to 19 — 1.
+ 3× the WHO daily guideline.\nAir above the WHO guideline: walk around mid
  day and away from busy roads.\n\nDistrict map: https://engr0440-bot.github
  .io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Oskemen: −8…−3°\, snow\, wind up to 7 m/s\, PM2.5 up to 
- 16 — 1.1× the WHO daily guideline
+DESCRIPTION:Oskemen: −9…−4°\, snow\, wind up to 7 m/s\, PM2.5 up to 
+ 19 — 1.3× the WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-en-20261222@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261222T030000Z
 DTEND:20261222T031500Z
-SUMMARY:Oskemen: −18…−8°\, snow\, PM2.5 up to 17 — 1.1× the WHO d
+SUMMARY:Oskemen: −18…−8°\, snow\, PM2.5 up to 21 — 1.4× the WHO d
  aily guideline
-DESCRIPTION:−18…−8°\, snow\, PM2.5 up to 17 — 1.1× the WHO daily 
+DESCRIPTION:−18…−8°\, snow\, PM2.5 up to 21 — 1.4× the WHO daily 
  guideline.\nAir above the WHO guideline: walk around midday and away from 
  busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr0440-bot
  .github.io/UrbanTwin/#oskemen
@@ -62,79 +43,97 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Oskemen: −18…−8°\, snow\, PM2.5 up to 17 — 1.1× the W
+DESCRIPTION:Oskemen: −18…−8°\, snow\, PM2.5 up to 21 — 1.4× the W
  HO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-en-20261223@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261223T030000Z
 DTEND:20261223T031500Z
-SUMMARY:Oskemen: −23…−17°\, overcast\, PM2.5 up to 18 — 1.2× the 
+SUMMARY:Oskemen: −25…−18°\, overcast\, PM2.5 up to 17 — 1.1× the 
  WHO daily guideline
-DESCRIPTION:−23…−17°\, overcast\, PM2.5 up to 18 — 1.2× the WHO d
- aily guideline.\nAir above the WHO guideline: walk around midday and away 
- from busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr044
- 0-bot.github.io/UrbanTwin/#oskemen
+DESCRIPTION:−25…−18°\, overcast\, PM2.5 up to 17 — 1.1× the WHO d
+ aily guideline.\nSevere frost: cover your face and hands\, keep outdoor ti
+ me short.\nAir above the WHO guideline: walk around midday and away from b
+ usy roads.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#oske
+ men
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Oskemen: −23…−17°\, overcast\, PM2.5 up to 18 — 1.2× 
+DESCRIPTION:Oskemen: −25…−18°\, overcast\, PM2.5 up to 17 — 1.1× 
  the WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-en-20261224@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261224T030000Z
 DTEND:20261224T031500Z
-SUMMARY:Oskemen: −19…−12°\, overcast\, wind up to 6 m/s\, PM2.5 up t
+SUMMARY:Oskemen: −19…−13°\, overcast\, wind up to 7 m/s\, PM2.5 up t
  o 9
-DESCRIPTION:−19…−12°\, overcast\, wind up to 6 m/s\, PM2.5 up to 9.\
+DESCRIPTION:−19…−13°\, overcast\, wind up to 7 m/s\, PM2.5 up to 9.\
  nFrost: dress in layers.\nClean air: a good day for a walk.\n\nDistrict ma
  p: https://engr0440-bot.github.io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Oskemen: −19…−12°\, overcast\, wind up to 6 m/s\, PM2.5 
+DESCRIPTION:Oskemen: −19…−13°\, overcast\, wind up to 7 m/s\, PM2.5 
  up to 9
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-en-20261225@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261225T030000Z
 DTEND:20261225T031500Z
-SUMMARY:Oskemen: −16…−11°\, overcast
-DESCRIPTION:−16…−11°\, overcast.\nFrost: dress in layers.\n\nDistric
- t map: https://engr0440-bot.github.io/UrbanTwin/#oskemen
+SUMMARY:Oskemen: −18…−10°\, overcast\, PM2.5 up to 13
+DESCRIPTION:−18…−10°\, overcast\, PM2.5 up to 13.\nFrost: dress in l
+ ayers.\nClean air: a good day for a walk.\n\nDistrict map: https://engr044
+ 0-bot.github.io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Oskemen: −16…−11°\, overcast
+DESCRIPTION:Oskemen: −18…−10°\, overcast\, PM2.5 up to 13
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-en-20261226@engr0440-bot.github.io
-DTSTAMP:20261220T054602Z
+DTSTAMP:20261221T014918Z
 DTSTART:20261226T030000Z
 DTEND:20261226T031500Z
-SUMMARY:Oskemen: −14…−8°\, overcast
-DESCRIPTION:−14…−8°\, overcast.\n\nDistrict map: https://engr0440-bo
- t.github.io/UrbanTwin/#oskemen
+SUMMARY:Oskemen: −20…−12°\, overcast
+DESCRIPTION:−20…−12°\, overcast.\nFrost: dress in layers.\n\nDistric
+ t map: https://engr0440-bot.github.io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Oskemen: −14…−8°\, overcast
+DESCRIPTION:Oskemen: −20…−12°\, overcast
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-oskemen-en-20261227@engr0440-bot.github.io
+DTSTAMP:20261221T014918Z
+DTSTART:20261227T030000Z
+DTEND:20261227T031500Z
+SUMMARY:Oskemen: −20…−13°\, clear
+DESCRIPTION:−20…−13°\, clear.\nFrost: dress in layers.\n\nDistrict m
+ ap: https://engr0440-bot.github.io/UrbanTwin/#oskemen
+URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Oskemen: −20…−13°\, clear
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

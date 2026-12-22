@@ -65,7 +65,7 @@ function dialog(title, html) {
   d.querySelector('.dbox').innerHTML = `<div class="dh"><h2 id="dlgT">${title}</h2><button type="button" class="ib" data-act="dlgclose" aria-label="${L('Закрыть', 'Close', 'Жабу')}">${ico('close')}</button></div>${html}`;
   APP.back = document.activeElement;
   d.hidden = false;
-  const f = d.querySelector('.dbox a, .dbox button:not([data-act="dlgclose"])');
+  const f = d.querySelector('.dbox a, .dbox button:not([data-act="dlgclose"])') || d.querySelector('.dbox button');
   if (f) f.focus();
 }
 function closeDialog() {

@@ -1,13 +1,16 @@
 // ============ engine: white architectural model of the real city on real terrain (three.js) ============
 // Performance: no post-processing; a frame is drawn only while something moves; static shadow map refitted
-// when the camera rests; compact vertex formats; small buildings drawn as GPU instances.
-const E = { ok: false, dirty: true, raf: 0, idle: 0, anims: [], labels: [], hoverD: -1, frameT: [], dprMax: 2, dpr: 1, manual: !!window.__UT_MANUAL, vt: 0,
-  chunks: null, blocks: [], buildId: 0, built: false, tier: 'high', K: 1.2, lastMove: 0, stat: { shadow: 0 }, lodStat: { near: 0, far: 0, maxLv: 0 } };
+// when the camera rests; compact vertex formats; small buildings drawn as GPU instances. On phones the map draws a
+// lighter picture while it moves and the full one when it rests, and nothing heavy waits for the first zoom: shaders
+// are compiled under the loading screen and geometry goes to the graphics chip ahead of time, a little at a time.
+const E = { ok: false, dirty: true, raf: 0, idle: 0, anims: [], labels: [], hoverD: -1, frameT: [], tickT: [], lastTick: 0, view: '', viewKey: '', dprMax: 2, dpr: 1, manual: !!window.__UT_MANUAL, vt: 0,
+  chunks: null, blocks: [], buildId: 0, built: false, tier: 'high', K: 1.2, lastMove: 0, stat: { shadow: 0 }, lodStat: { near: 0, far: 0, maxLv: 0 },
+  light: false, camT: -1e9, dprMove: 1, kMove: 1, queue: [], want: [], pump: 0, sent: 0, treesOn: true };
 const clock = () => (E.manual ? E.vt : performance.now());
 const COL = {
-  bg: '#EEF0EC', base: '#E4E6E1', plate: '#EDEEE9', road: '#FFFFFF', rail: '#A9AFB3', water: '#B6CFDE', river: '#AFC9DA',
-  park: '#CFE0C1', wood: '#BAD2A7', grass: '#DCE6CF', bld: '#FFFFFF', border: '#8C969D', edge: '#59646C', sel: '#0A7DB8', hov: '#2C3A44',
-  tree1: '#7CAB70', tree2: '#CCE2BC', stop: '#2B57A3', cont: '#A4ACA5'
+  bg: '#E7EDF0', base: '#DDE5E9', plate: '#EEF2F3', road: '#FFFFFF', rail: '#9BA8B0', water: '#A6CEE2', river: '#9AC7DF',
+  park: '#CADFC4', wood: '#B4D0AA', grass: '#DAE6D5', bld: '#FFFFFF', border: '#4A6675', edge: '#12303F', sel: '#0F2A38', hov: '#12303F',
+  tree1: '#6FA573', tree2: '#C3DEBB', stop: '#2B57A3', cont: '#8FA3AD'
 };
 const SUN = new THREE.Vector3(-0.52, 0.66, 0.54).normalize();
 const PAL_N = 64;
@@ -22,8 +25,14 @@ function initEngine(host) {
   R.outputColorSpace = THREE.SRGBColorSpace;
   R.toneMapping = THREE.NeutralToneMapping;
   R.toneMappingExposure = 1.0;
+  // phones (also when turned sideways) start at the middle tier, tablets at their own
+  const touch = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })(), phone = isPhone() || (touch && Math.min(screen.width, screen.height) < 600);
   R.shadowMap.enabled = true;
-  R.shadowMap.type = THREE.PCFSoftShadowMap;
+  // three.js reads the shadow map 16 or 17 times for every pixel; on phones and tablets four reads, blended, give a
+  // clean edge too
+  const few = phone || touch;
+  if (few) THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/#if defined\( SHADOWMAP_TYPE_PCF \)[\s\S]*?#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)/, SHADOW4);
+  R.shadowMap.type = few ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   R.shadowMap.autoUpdate = false;
   R.setClearColor(COL.bg, 1);
   host.appendChild(R.domElement);
@@ -35,8 +44,8 @@ function initEngine(host) {
   const cam = new THREE.PerspectiveCamera(30, 1, 5, 300000);
   cam.position.set(0, 20000, 20000);
   E.cam = cam;
-  scene.add(new THREE.HemisphereLight('#F3F6FA', '#D6D1C7', 0.85));
-  const sun = new THREE.DirectionalLight('#FFF3E4', 2.85);
+  scene.add(new THREE.HemisphereLight('#F4F8FB', '#D3DCE0', 0.95));
+  const sun = new THREE.DirectionalLight('#FFF9F0', 2.8);
   sun.castShadow = true;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0;
@@ -60,7 +69,7 @@ function initEngine(host) {
     dim: { value: 0 }, tk: { value: 0.5 }, base: { value: new THREE.Color(COL.base) }, plate: { value: new THREE.Color(COL.plate) }, cont: { value: new THREE.Color(COL.cont) },
     dist: { value: blank }, db: { value: new THREE.Vector4(0, 0, 1, 1) }, sat: { value: blank }, sb: { value: new THREE.Vector4(0, 0, 1, 1) },
     satOn: { value: 0 }, satCh: { value: 0 }, elev: { value: 0 },
-    pxk: { value: 0.001 }, pscale: { value: 600 }, stopOn: { value: 0 },
+    pxk: { value: 0.001 }, pscale: { value: 600 }, dpr: { value: 1 }, stopOn: { value: 0 },
     fogC: { value: new THREE.Color(COL.bg) }, fogN: { value: 20000 }, fogF: { value: 90000 },
     greenOn: { value: 1 }, ground: { value: blank }, gb: { value: new THREE.Vector4(0, 0, 1, 1) }, gf: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) },
     tk2: { value: 0 }, foc: { value: blank }, fb: { value: new THREE.Vector4(0, 0, 1, 1) }, focus: { value: 0 }
@@ -68,14 +77,21 @@ function initEngine(host) {
 
   const ctl = new MapCtl(cam, R.domElement);
   ctl.onTap = (x, y) => { const p = pickAt(x, y); onMapClick(p.i, p.g); };
-  ctl.addEventListener('start', () => { E.user = true; cancelFly(); if (ctl.autoRotate) { ctl.autoRotate = false; const b = $('#bOrbit'); if (b) b.setAttribute('aria-pressed', 'false'); } requestRender(); });
+  ctl.addEventListener('start', () => { E.view = ''; cancelFly(); if (ctl.autoRotate) { ctl.autoRotate = false; const b = $('#bOrbit'); if (b) b.setAttribute('aria-pressed', 'false'); } requestRender(); });
   ctl.addEventListener('change', requestRender);
   E.ctl = ctl;
 
+  // nothing in the scene changes its place, so three.js need not work the matrices out again every frame (still())
+  scene.updateMatrixWorld(true);
+  scene.matrixWorldAutoUpdate = false;
+  // a scene that draws nothing: rendering it makes three.js send a geometry to the graphics chip (sendGeo)
+  const wm = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false }));
+  wm.frustumCulled = false;
+  E.warm = { s: new THREE.Scene(), m: wm, cam: new THREE.Camera(), rt: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), render: R.render };
+  E.warm.s.add(wm);
+
   E.host = host;
-  // phones (also when turned sideways) start at the middle tier
-  const touchSmall = (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } })();
-  setTier(isPhone() || touchSmall ? 'mid' : 'high');
+  setTier(phone ? 'mid' : touch ? 'tablet' : 'high');
   new ResizeObserver(resize).observe(host);
   resize();
   bindPointer(R.domElement);
@@ -85,24 +101,42 @@ function initEngine(host) {
   return true;
 }
 
-// quality tiers: pixel ratio cap, shadow map size (0 = no shadows); K (pixels a building must span) comes from LOD.K
-const TIERS = { high: { dpr: 2, shadow: 4096 }, mid: { dpr: 1.5, shadow: 2048 }, low: { dpr: 1.25, shadow: 0 } };
+// quality tiers: at rest the pixel ratio cap, K (the pixels a building must span to be drawn) and the shadow map's
+// side; `move` is what a moving map is drawn with: its own pixel ratio cap and k, which multiplies K. A step down
+// changes numbers only and never the shaders: compiling them again in the middle of a gesture froze the very phones it
+// was for.
+const TIERS = {
+  high: { dpr: 2, K: LOD.K.high, shadow: 4096, move: { dpr: 2, k: 1 }, next: 'mid' },
+  tablet: { dpr: 2, K: LOD.K.high, shadow: 3072, move: { dpr: 1.25, k: 1.5 }, next: 'mid' },
+  mid: { dpr: 1.5, K: LOD.K.mid, shadow: 2048, move: { dpr: 1, k: 1.5 }, next: 'low' },
+  low: { dpr: 1.25, K: LOD.K.low, shadow: 2048, move: { dpr: 0.75, k: 1.6 }, next: 'min' },
+  min: { dpr: 1, K: LOD.K.low * 1.4, shadow: 2048, move: { dpr: 0.6, k: 2.2 } }
+};
+const REST_MS = 300; // how long the camera must be still before the full picture comes back
 function setTier(name) {
-  const t = TIERS[name], R = E.R, was = R.shadowMap.enabled, size = Math.min(t.shadow, R.capabilities.maxTextureSize);
-  E.tier = name; E.K = LOD.K[name];
-  E.dprMax = Math.min(window.devicePixelRatio || 1, t.dpr); E.dpr = E.dprMax;
-  R.setPixelRatio(E.dpr);
-  R.shadowMap.enabled = size > 0; E.sun.castShadow = size > 0;
-  if (size > 0 && E.sun.shadow.mapSize.x !== size) { E.sun.shadow.mapSize.set(size, size); if (E.sun.shadow.map) { E.sun.shadow.map.dispose(); E.sun.shadow.map = null; } }
-  if (was !== R.shadowMap.enabled) E.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
-  R.shadowMap.needsUpdate = true;
+  const t = TIERS[name], R = E.R, own = window.devicePixelRatio || 1, size = Math.min(t.shadow, R.capabilities.maxTextureSize);
+  E.tier = name; E.K = t.K;
+  E.dprMax = Math.min(own, t.dpr); E.dprMove = Math.min(own, t.move.dpr); E.kMove = t.move.k;
+  E.dpr = 0; setDpr(E.light ? E.dprMove : E.dprMax);
+  if (E.sun.shadow.mapSize.x !== size) { E.sun.shadow.mapSize.set(size, size); if (E.sun.shadow.map) { E.sun.shadow.map.dispose(); E.sun.shadow.map = null; } }
+  // the weakest phones keep the light and drop the shadows
+  E.sun.shadow.intensity = name === 'min' ? 0 : 1;
+  R.shadowMap.needsUpdate = name !== 'min';
   if (E.cam) resize();
 }
-function stepDownTier() {
-  if (E.tier === 'high') setTier('mid');
-  else if (E.tier === 'mid') setTier('low');
-  else if (E.dpr > 1) { E.dpr = 1; E.R.setPixelRatio(1); resize(); }
-}
+function setDpr(v) { if (E.dpr === v) return; E.dpr = v; E.R.setPixelRatio(v); E.U.dpr.value = v; }
+function stepDownTier() { const n = TIERS[E.tier].next; if (n) setTier(n); }
+// a mesh that never moves: its matrices are worked out once
+function still(m) { m.updateMatrixWorld(true); m.matrixAutoUpdate = false; return m; }
+// four shadow-map reads with bilinear weights, in place of the seventeen of three.js's PCF
+const SHADOW4 = `#if defined( SHADOWMAP_TYPE_PCF )
+			vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+			vec2 f = fract( shadowCoord.xy * shadowMapSize + 0.5 );
+			vec2 uv = shadowCoord.xy - f * texelSize;
+			shadow = mix(
+				mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( texelSize.x, 0.0 ), shadowCoord.z ), f.x ),
+				mix( texture2DCompare( shadowMap, uv + vec2( 0.0, texelSize.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv + texelSize, shadowCoord.z ), f.x ), f.y );
+		#elif defined( SHADOWMAP_TYPE_PCF_SOFT )`;
 
 function resize() {
   if (!E.R) return;
@@ -116,6 +150,7 @@ function resize() {
   E.U.pxk.value = t2 / Math.max(1, h);
   E.U.pscale.value = h / t2;
   E.W = w; E.H = h;
+  reframeSoon();
   requestRender();
 }
 
@@ -175,22 +210,29 @@ function buildTerrain(C) {
     const l = Math.hypot(dx, 1, dz);
     nor[k * 3] = -dx / l; nor[k * 3 + 1] = 1 / l; nor[k * 3 + 2] = -dz / l;
   }
-  const idx = new Uint32Array((n - 1) * (n - 1) * 6);
-  let q = 0;
-  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
-    const A = j * n + i, B = A + 1, Cc = A + n + 1, Dd = A + n;
-    idx[q++] = A; idx[q++] = Cc; idx[q++] = B;
-    idx[q++] = A; idx[q++] = Dd; idx[q++] = Cc;
+  // the ground is drawn in tiles over one set of vertices, so close up only the few under the view are drawn
+  const TL = 6, mat = terrainMat(), pa = new THREE.BufferAttribute(pos, 3), na = new THREE.BufferAttribute(nor, 3), Ix = n * n > 65535 ? Uint32Array : Uint16Array;
+  const cut = k => Math.round(((n - 1) * k) / TL);
+  for (let tj = 0; tj < TL; tj++) for (let ti = 0; ti < TL; ti++) {
+    const i0 = cut(ti), i1 = cut(ti + 1), j0 = cut(tj), j1 = cut(tj + 1), idx = new Ix((i1 - i0) * (j1 - j0) * 6);
+    let q = 0, lo = Infinity, hi = -Infinity;
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+      const A = j * n + i, B = A + 1, Cc = A + n + 1, Dd = A + n;
+      idx[q++] = A; idx[q++] = Cc; idx[q++] = B;
+      idx[q++] = A; idx[q++] = Dd; idx[q++] = Cc;
+      const v = h[A], w = h[Cc];
+      if (v < lo) lo = v; if (v > hi) hi = v; if (w < lo) lo = w; if (w > hi) hi = w;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', pa); g.setAttribute('normal', na);
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const cx = (a[i0] + a[i1]) / 2, cz = (a[j0] + a[j1]) / 2, cy = (lo + hi) / 2;
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.hypot(a[i1] - cx, hi - cy, a[j1] - cz) + 60);
+    const m = new THREE.Mesh(g, mat);
+    m.receiveShadow = true; m.castShadow = !!(D && D.max > 150);
+    m.renderOrder = 0;
+    E.city.add(still(m));
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, terrainMat());
-  m.receiveShadow = true; m.castShadow = !!(D && D.max > 150);
-  m.renderOrder = 0;
-  E.city.add(m);
   // apron beyond the terrain
   const R0 = half, R1 = 400000, y = hEdge - 0.5;
   const ap = new Float32Array([-R1, y, -R1, R1, y, -R1, R1, y, -R0, -R1, y, -R0, -R1, y, R0, R1, y, R0, R1, y, R1, -R1, y, R1, -R1, y, -R0, -R0, y, -R0, -R0, y, R0, -R1, y, R0, R0, y, -R0, R1, y, -R0, R1, y, R0, R0, y, R0]);
@@ -207,7 +249,7 @@ function buildTerrain(C) {
       .replace('#include <fog_fragment>', '#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, uFocus);\n#endif');
   };
   am.customProgramCacheKey = () => 'ut-apron';
-  E.city.add(new THREE.Mesh(ag, am));
+  E.city.add(still(new THREE.Mesh(ag, am)));
 }
 
 // ---------------- materials ----------------
@@ -353,12 +395,14 @@ function ribbonMat(widths, pxs, colors, order) {
   m.customProgramCacheKey = () => 'ut-rib';
   return m;
 }
+// trees and stops are points: their sizes are in CSS pixels times the pixel ratio, so a tree is as large as it should be
+// on every screen, and stays so when a moving map is drawn with fewer pixels
 function treeMat() {
   return new THREE.ShaderMaterial({
-    uniforms: { uS: E.U.pscale, uRise: E.U.rise, uC1: { value: new THREE.Color(COL.tree1) }, uC2: { value: new THREE.Color(COL.tree2) }, fogC: E.U.fogC, fogN: E.U.fogN, fogF: E.U.fogF },
-    vertexShader: `attribute float sz; uniform float uS; uniform float uRise; varying float vF; varying float vK;
+    uniforms: { uS: E.U.pscale, uR: E.U.dpr, uRise: E.U.rise, uC1: { value: new THREE.Color(COL.tree1) }, uC2: { value: new THREE.Color(COL.tree2) }, fogC: E.U.fogC, fogN: E.U.fogN, fogF: E.U.fogF },
+    vertexShader: `attribute float sz; uniform float uS; uniform float uR; uniform float uRise; varying float vF; varying float vK;
 void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float s = sz * uS / max(1.0, -mv.z);
-gl_PointSize = s < 2.2 ? 0.0 : clamp(s, 2.2, 90.0) * smoothstep(0.35, 0.9, uRise); vF = -mv.z; vK = fract(position.x * 0.137 + position.z * 0.071); }`,
+gl_PointSize = s < 2.2 ? 0.0 : clamp(s, 2.2, 90.0) * uR * smoothstep(0.35, 0.9, uRise); vF = -mv.z; vK = fract(position.x * 0.137 + position.z * 0.071); }`,
     fragmentShader: `uniform vec3 uC1; uniform vec3 uC2; uniform vec3 fogC; uniform float fogN; uniform float fogF; varying float vF; varying float vK;
 void main(){ vec2 p = gl_PointCoord * 2.0 - 1.0; float r2 = dot(p, p); if (r2 > 1.0) discard;
 vec3 n = vec3(p.x, -p.y, sqrt(1.0 - r2)); float l = clamp(0.5 + 0.55 * dot(n, normalize(vec3(-0.5, 0.6, 0.65))), 0.0, 1.0);
@@ -370,8 +414,8 @@ vec3 c = mix(uC1, uC2, l * (0.8 + 0.2 * vK)); c = mix(c, fogC, smoothstep(fogN, 
 }
 function dotMat(color) {
   return new THREE.ShaderMaterial({
-    uniforms: { uS: E.U.pscale, uOn: E.U.stopOn, uC: { value: new THREE.Color(color) } },
-    vertexShader: `uniform float uS; uniform float uOn; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(16.0 * uS / max(1.0, -mv.z), 3.5, 15.0) * uOn; }`,
+    uniforms: { uS: E.U.pscale, uR: E.U.dpr, uOn: E.U.stopOn, uC: { value: new THREE.Color(color) } },
+    vertexShader: `uniform float uS; uniform float uR; uniform float uOn; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(16.0 * uS / max(1.0, -mv.z), 3.5, 15.0) * uR * uOn; }`,
     fragmentShader: `uniform vec3 uC; void main(){ vec2 p = gl_PointCoord * 2.0 - 1.0; float r = dot(p, p); if (r > 1.0) discard; gl_FragColor = vec4(r > 0.42 ? vec3(1.0) : uC, 1.0);
 #include <colorspace_fragment>
 }`,
@@ -386,7 +430,7 @@ function addMesh(geo, mat, ro, shadow) {
   m.frustumCulled = false;
   if (shadow) m.receiveShadow = true;
   E.city.add(m);
-  return m;
+  return still(m);
 }
 
 // scatter model trees in parks and woods (plus trees mapped individually)
@@ -425,6 +469,7 @@ function disposeCity() {
   E.U.focus.value = 0;
   if (E.ground) { E.ground.tex.dispose(); E.ground = null; }
   E.city = null; E.selMesh = null; E.hovMesh = null; E.hl = null; E.chunks = null; E.blocks = []; E.treePts = null; E.T = null; E.built = false;
+  clearTimeout(E.pump); E.pump = 0; E.queue = []; E.want = []; E.sent = 0;
   E.frameT.length = 0;
 }
 // distance from the city's footprint (districts and the city region), on a coarse grid with a margin wide enough for
@@ -468,7 +513,7 @@ function bldMesh(r, mat, dmat, ox, oz, u, far) {
   m.renderOrder = 20; m.frustumCulled = false; m.visible = false;
   m.userData = { sz: r.sz, cum: r.cum, bb: r.bb };
   E.city.add(m);
-  return m;
+  return still(m);
 }
 function boxMesh(r, mat, dmat) {
   const m = new THREE.Mesh(r.geo, mat);
@@ -476,14 +521,74 @@ function boxMesh(r, mat, dmat) {
   m.renderOrder = 20; m.frustumCulled = false; m.visible = false;
   m.userData = { sz: r.sz, bb: r.bb, n: r.geo.instanceCount };
   E.city.add(m);
-  return m;
+  return still(m);
 }
 function flatMesh(r, mat, far) {
   const m = new THREE.Mesh(r.geo, mat);
   m.renderOrder = 5; m.receiveShadow = !far; m.frustumCulled = false; m.visible = false;
   m.userData = { lv: r.lv, n: r.n, bb: r.bb, src: r };
   E.city.add(m);
-  return m;
+  return still(m);
+}
+// ---------------- geometry goes to the graphics chip ahead of time ----------------
+// three.js sends a mesh's buffers when it first draws the mesh. The first zoom over a big city used to need 20 MB and
+// more within a few frames, and the map stopped under the fingers. Now chunks are sent in advance, those in view first:
+// a couple of megabytes at a time while the map rests, less while it moves. Until its chunks are in, a block of the city
+// keeps the look it has from afar.
+function sendGeo(g) {
+  const W = E.warm, R = E.R, start = g.drawRange.start, count = g.drawRange.count;
+  g.setDrawRange(0, 0);
+  W.m.geometry = g;
+  R.setRenderTarget(W.rt);
+  W.render.call(R, W.s, W.cam);
+  R.setRenderTarget(null);
+  g.setDrawRange(start, count);
+}
+const geoBytes = g => Object.values(g.attributes).reduce((s, a) => s + a.array.byteLength, 0) + (g.index ? g.index.array.byteLength : 0);
+function sendChunk(c) {
+  let n = 0;
+  for (const m of [c.poly, c.box, c.flat]) if (m) { n += geoBytes(m.geometry); sendGeo(m.geometry); }
+  c.up = true;
+  if (--c.block.cold === 0) requestRender();
+  return n;
+}
+// the next chunk to send: what the view is waiting for (want), then the rest of the city, nearest to its centre first.
+// A phone with little memory gets only the part around the centre ahead of time
+const AHEAD = navigator.deviceMemory && navigator.deviceMemory <= 3 ? 24e6 : 120e6;
+function nextChunk() {
+  for (const q of E.sent < AHEAD ? [E.want, E.queue] : [E.want]) while (q.length) { const c = q.shift(); if (!c.up) return c; }
+  return null;
+}
+function pumpGeo() {
+  E.pump = 0;
+  if (!E.city) return;
+  let left = E.light || E.fly || E.ctl.ptrs.size ? 0.7e6 : 2.4e6;
+  for (let c; left > 0 && (c = nextChunk());) { const n = sendChunk(c); left -= n; E.sent += n; }
+  if (E.want.length || (E.queue.length && E.sent < AHEAD)) E.pump = setTimeout(pumpGeo, 24);
+}
+const pumpSoon = () => { if (!E.pump) E.pump = setTimeout(pumpGeo, 0); };
+// blocks that came close before all their chunks are in, the one nearest to the middle of the screen first
+function wantBlocks(list) {
+  const t = E.ctl.target, away = B => boxDist(t.x, t.y, t.z, B.bb);
+  E.want = list.sort((a, b) => away(a) - away(b)).flatMap(B => B.chunks.filter(c => !c.up));
+  pumpSoon();
+}
+// every shader the near view needs is compiled now, under the loading screen: one building, box and road of no size
+function warmShaders(bm, dm, xm, xdm, fm, tm) {
+  const f = (n, k) => new THREE.BufferAttribute(new Float32Array(n * k), k), tri = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', f(3, 3)); return g; };
+  const a = tri(); a.setAttribute('did', f(3, 1)); a.setAttribute('by', f(3, 1));
+  const b = new THREE.InstancedBufferGeometry(); b.setAttribute('position', f(3, 3));
+  [['iP', 4], ['iS', 3], ['iD', 1]].forEach(([n, k]) => b.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(k), k)));
+  b.instanceCount = 1;
+  const c = tri(); c.setAttribute('ex', f(3, 4));
+  const out = [[a, bm, dm], [b, xm, xdm], [c, fm, null]].map(([g, m, d]) => { const o = addMesh(g, m, 0, true); if (d) { o.customDepthMaterial = d; o.castShadow = true; } return o; });
+  const pg = tri(); pg.setAttribute('sz', f(3, 1));
+  const pt = new THREE.Points(pg, tm);
+  pt.frustumCulled = false;
+  E.city.add(still(pt));
+  E.R.shadowMap.needsUpdate = true;
+  draw(clock());
+  [...out, pt].forEach(o => { E.city.remove(o); o.geometry.dispose(); });
 }
 // Builds the terrain and ground texture, then far blocks; resolves once the whole city is visible from afar and
 // keeps adding chunks (nearest to the built-up core first) in the background. A newer build cancels an older one.
@@ -542,7 +647,10 @@ async function buildScene(C, zones, onStep) {
   C.region.forEach(p => ol.push({ p: p[0], c: 0, closed: true }));
   if (ol.length) addMesh(ribbonGeo(ol, 80, 1.0), ribbonMat([10], [1.7], [COL.edge], 16), 10, false);
   const T = C.meta.tile, u = C.meta.u, NB = LOD.BLOCK;
-  const bm = bldMat(), dm = bldDepthMat(), xm = boxMat(), xdm = boxDepthMat(), fm = flatMat();
+  const bm = bldMat(), dm = bldDepthMat(), xm = boxMat(), xdm = boxDepthMat(), fm = flatMat(), tm = treeMat();
+  warmShaders(bm, dm, xm, xdm, fm, tm);
+  await yieldTask();
+  if (!alive()) return;
   let sx = 0, sz = 0, sw = 0;
   zones.forEach(d => { const w = (d.m && d.m.nb) || 1; sx += d.cen[0] * w; sz += d.cen[1] * w; sw += w; });
   const focus = sw ? [sx / sw, sz / sw] : [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -556,6 +664,7 @@ async function buildScene(C, zones, onStep) {
       if (B.farPoly) B.far.poly = bldMesh(B.farPoly, bm, dm, ox, oz, u, true);
       if (B.farFlat) B.far.flat = flatMesh(B.farFlat, fm, true);
       B.box3 = box3(B.bb);
+      B.cold = 0;
       E.blocks.push(B);
       onStep && onStep(0.15 + (0.5 * E.blocks.length) / Math.max(1, E.blocks.length + 4));
     },
@@ -570,6 +679,7 @@ async function buildScene(C, zones, onStep) {
       if (parts.length) {
         ch.bb = unionBB(parts.map(m => m.userData.bb)); ch.box3 = box3(ch.bb);
         ch.block = B; B.chunks.push(ch); E.chunks.set(ch.key, ch);
+        if (E.manual) ch.up = true; else { B.cold++; E.queue.push(ch); pumpSoon(); }
       }
       if (B.left === 0) {
         if (B.chunks.length) { B.bb = unionBB(B.chunks.map(c => c.bb)); B.box3 = box3(B.bb); }
@@ -591,9 +701,9 @@ async function buildScene(C, zones, onStep) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(tp.pos, 3));
     g.setAttribute('sz', new THREE.BufferAttribute(tp.sz, 1));
-    const pts = new THREE.Points(g, treeMat());
+    const pts = new THREE.Points(g, tm);
     pts.renderOrder = 21; pts.frustumCulled = false;
-    grp.add(pts);
+    grp.add(still(pts));
     E.treePts = pts;
   }
   if (C.stops.length) {
@@ -603,7 +713,7 @@ async function buildScene(C, zones, onStep) {
     g.setAttribute('position', new THREE.BufferAttribute(sp, 3));
     const pts = new THREE.Points(g, dotMat(COL.stop));
     pts.renderOrder = 22; pts.frustumCulled = false;
-    grp.add(pts);
+    grp.add(still(pts));
   }
   onStep && onStep(1);
   E.zones = zones;
@@ -615,15 +725,18 @@ async function buildScene(C, zones, onStep) {
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4();
 function applyLOD() {
   if (!E.chunks) return;
-  const cam = E.cam, cp = cam.position, fov = (cam.fov * Math.PI) / 180, hPx = E.R.domElement.height || 1, K = E.K;
+  const cam = E.cam, cp = cam.position, fov = (cam.fov * Math.PI) / 180, hPx = E.R.domElement.height || 1, K = E.K * (E.light ? E.kMove : 1);
   cam.updateMatrixWorld();
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   const sat = E.U.satOn.value > 0.5, drapeMpp = E.ground ? E.ground.texel / 2 : 0;
   let near = 0, far = 0, maxLv = 0;
+  const cold = [];
   const hide = m => { if (m) m.visible = false; };
   for (const B of E.blocks) {
     const inB = _fr.intersectsBox(B.box3);
-    const farMode = inB && (!B.ready || K * mppAt(boxDist(cp.x, cp.y, cp.z, B.bb), fov, hPx) >= LOD.FAR_THR);
+    const afar = inB && (!B.ready || E.K * mppAt(boxDist(cp.x, cp.y, cp.z, B.bb), fov, E.H * E.dprMax) >= LOD.FAR_THR);
+    if (inB && !afar && B.cold > 0) cold.push(B);
+    const farMode = afar || (inB && B.cold > 0);
     if (B.far.poly) {
       const m = B.far.poly, n = farMode ? prefixCount(m.userData.sz, K * mppAt(boxDist(cp.x, cp.y, cp.z, m.userData.bb), fov, hPx)) : 0;
       m.visible = n > 0;
@@ -635,12 +748,16 @@ function applyLOD() {
       if (!inB || farMode || !_fr.intersectsBox(c.box3)) { hide(c.poly); hide(c.box); hide(c.flat); continue; }
       near++;
       const mpp = mppAt(boxDist(cp.x, cp.y, cp.z, c.bb), fov, hPx), thr = K * mpp;
+      // from high up a house's shadow is thinner than a pixel: only the relief casts one
+      if (c.poly) c.poly.castShadow = mpp < 5;
+      if (c.box) c.box.castShadow = mpp < 3;
       if (c.poly) { const ud = c.poly.userData, n = prefixCount(ud.sz, thr); c.poly.visible = n > 0; if (n) c.poly.geometry.setDrawRange(0, ud.cum[n]); }
       if (c.box) { const n = prefixCount(c.box.userData.sz, thr); c.box.visible = n > 0; c.box.geometry.instanceCount = n; }
-      if (c.flat) { const L = flatLevel(mpp, drapeMpp, sat), cnt = c.flat.userData.lv[L]; c.flat.visible = cnt > 0; if (cnt) c.flat.geometry.setDrawRange(0, cnt); if (L > maxLv) maxLv = L; }
+      if (c.flat) { const L = flatLevel((mpp * hPx) / (E.H * E.dprMax), drapeMpp, sat), cnt = c.flat.userData.lv[L]; c.flat.visible = cnt > 0; if (cnt) c.flat.geometry.setDrawRange(0, cnt); if (L > maxLv) maxLv = L; }
     }
   }
-  const Dd = switchDist(drapeMpp, fov, hPx), Dr = switchDist(Math.max(LOD.MINOR_MPP, drapeMpp), fov, hPx), fd = fadeRange(Dd), fq = fadeRange(Dr);
+  if (cold.length) wantBlocks(cold);
+  const hFull = E.H * E.dprMax, Dd = switchDist(drapeMpp, fov, hFull), Dr = switchDist(Math.max(LOD.MINOR_MPP, drapeMpp), fov, hFull), fd = fadeRange(Dd), fq = fadeRange(Dr);
   E.U.gf.value.set(fd[0], fd[1], fq[0], fq[1]);
   E.lodStat = { near, far, maxLv };
 }
@@ -710,21 +827,36 @@ function loop(now) {
   E.raf = -1;
   let again = false;
   try {
-    const moved = E.ctl.update();
-    const an = tickAnims(now);
+    const moved = E.ctl.update(), an = tickAnims(now), turning = E.ctl.autoRotate, held = E.ctl.ptrs.size > 0;
     if (moved || an) E.lastMove = now;
-    if (moved || an || E.dirty) {
+    // the map moves under the fingers or flies: a lighter picture (see TIERS) until it has been still for a moment.
+    // The slow turn of the idle tour keeps the full picture
+    if (E.fly || (moved && !turning)) E.camT = now;
+    const light = E.camT === now || now - E.camT < REST_MS || (E.light && held);
+    if (light !== E.light) { E.light = light; setDpr(light ? E.dprMove : E.dprMax); E.dirty = true; }
+    // on a phone that turn needs no more than 30 frames a second: less heat, a longer charge
+    if (moved && turning && !E.fly && !held && E.tier !== 'high' && E.lastDraw && now - E.lastDraw < 30) again = true;
+    else if (moved || an || E.dirty) {
       E.dirty = false;
-      draw(now, moved || !!E.fly);
+      E.lastTick = 0;
+      draw(now, moved || !!E.fly, turning && E.tier !== 'high');
       E.idle = 0;
       again = true;
-    } else again = E.idle++ < 4;
+    } else {
+      // ticks with nothing to draw show how often the screen itself can refresh (slowFrame)
+      if (E.lastTick) { E.tickT.push(now - E.lastTick); if (E.tickT.length > 16) E.tickT.shift(); }
+      E.lastTick = now;
+      again = E.idle++ < 4 || (light && !held);
+    }
   } finally {
     E.raf = again ? requestAnimationFrame(loop) : 0;
   }
-  if (!again) { E.frameT.length = 0; E.lastDraw = 0; onIdle(); }
+  if (!again) { E.frameT.length = 0; E.lastDraw = 0; E.lastTick = 0; onIdle(); }
 }
-function draw(now, moving) {
+// the gap between two draws, ms, from which the map counts as slow: under 36 frames a second. A phone that saves its
+// battery refreshes the screen 30 times a second whatever is drawn, and a lighter picture would gain nothing there
+const slowFrame = () => (E.tickT.length < 4 ? 45 : Math.max(28, 1.6 * pct(E.tickT, 0.25)));
+function draw(now, moving, capped) {
   const cam = E.cam;
   followTerrain();
   const t = E.ctl.target, d = cam.position.distanceTo(t);
@@ -733,40 +865,52 @@ function draw(now, moving) {
   cam.updateProjectionMatrix();
   const fn = d * 1.6, ff = d * 6.5 + 6000;
   E.scene.fog.near = fn; E.scene.fog.far = ff;
+  // trees smaller than the shader draws are not sent through it at all
+  if (E.treePts) E.treePts.visible = E.treesOn && d < 9 * E.U.pscale.value;
   E.U.fogN.value = fn; E.U.fogF.value = ff;
-  E.U.tk.value = lerp(0.3, 0.55, clamp((d - 700) / 7000, 0, 1));
-  E.U.tk2.value = lerp(0, 0.34, clamp((d - 1500) / 9000, 0, 1));
+  E.U.tk.value = lerp(0.34, 0.8, clamp((d - 700) / 7000, 0, 1));
+  E.U.tk2.value = lerp(0, 0.5, clamp((d - 1500) / 9000, 0, 1));
   applyLOD();
   E.R.render(E.scene, cam);
   placeLabels();
   // quality step-down: only frames of a moving map count, once the city is complete and has risen.
   // While a city loads, draws come whenever a batch of chunks lands: those gaps are build speed, not drawing cost.
+  // Any gap here is a slow frame, however long: when the map comes to rest the loop stops and lastDraw is cleared.
   if (moving && E.built && !E.R.shadowMap.autoUpdate && E.lastDraw && !E.manual) {
-    const dt = now - E.lastDraw;
-    if (dt < 200) {
-      E.frameT.push(dt);
-      if (E.frameT.length > 20) E.frameT.shift();
-      if (E.frameT.length === 20 && pct(E.frameT, 0.5) > 28) { stepDownTier(); E.frameT.length = 0; }
-    }
+    const T = E.frameT;
+    T.push(now - E.lastDraw);
+    if (T.length > 20) T.shift();
+    // twenty frames decide, or fewer when they are so slow that they already took most of a second
+    if ((T.length === 20 || (T.length > 4 && T.reduce((s, x) => s + x, 0) > 700)) && pct(T, 0.5) > (capped ? 60 : slowFrame())) { stepDownTier(); T.length = 0; }
   }
   E.lastDraw = now;
 }
 function onIdle() { scheduleShadow(); }
 // refit the static shadow map once the view has rested for 250 ms
 function scheduleShadow() {
-  if (!E.R.shadowMap.enabled) return;
-  const wait = 250 - (clock() - E.lastMove);
+  if (E.tier === 'min') return;
+  // on a phone the shadows wait longer, and never start while a finger is down: the next pinch should not run into them
+  const wait = E.ctl.ptrs.size && !E.manual ? 300 : (E.tier === 'high' || E.manual ? 250 : 600) - (clock() - E.lastMove);
   if (wait <= 0) { fitShadow(false); return; }
   if (E.manual) return;
   clearTimeout(E.shT);
   E.shT = setTimeout(scheduleShadow, wait + 5);
 }
+// where the camera may look: the target stays over the city; with the sheet half-way up on a phone it is the middle of
+// the strip above the sheet that stays over the city
+function lookLimit(s) {
+  const [x0, z0, x1, z1] = E.C.bbox, m = 800, sh = isPhone() && S.sheet === 'half' ? viewShift(s.d, s.p, s.a) : { x: 0, z: 0 };
+  return [clamp(s.x - sh.x, x0 - m, x1 + m) + sh.x, clamp(s.z - sh.z, z0 - m, z1 + m) + sh.z];
+}
 // keep the orbit target on the ground and the camera above it
 function followTerrain() {
   if (!E.C) return;
-  const t = E.ctl.target, cp = E.cam.position, [x0, z0, x1, z1] = E.C.bbox, m = 800;
-  const cx = clamp(t.x, x0 - m, x1 + m), cz = clamp(t.z, z0 - m, z1 + m);
-  if (cx !== t.x || cz !== t.z) { cp.x += cx - t.x; cp.z += cz - t.z; t.x = cx; t.z = cz; }
+  const t = E.ctl.target, cp = E.cam.position;
+  // a flight starts and ends within the limits of its own
+  if (!E.fly) {
+    const [cx, cz] = lookLimit(camState());
+    if (Math.abs(cx - t.x) > 0.01 || Math.abs(cz - t.z) > 0.01) { cp.x += cx - t.x; cp.z += cz - t.z; t.x = cx; t.z = cz; }
+  }
   const gy = hT(t.x, t.z);
   if (Math.abs(gy - t.y) > 0.01) { const dy = gy - t.y; t.y += dy; cp.y += dy; }
   const gc = hT(cp.x, cp.z) + GEST.CAM_MIN;
@@ -776,8 +920,9 @@ function followTerrain() {
 // static shadow map, refitted to the view when the camera rests
 function fitShadow(force) {
   if (!E.sun || !E.C) return;
-  const t = E.ctl.target, d = E.cam.position.distanceTo(t), R = clamp(d * 0.9, 450, 30000), cs = camState();
-  if (!E.R.shadowMap.enabled) return;
+  // an upright phone sees a narrow strip of ground: a smaller square over it makes the same shadow map sharper
+  const t = E.ctl.target, d = E.cam.position.distanceTo(t), R = clamp(d * (E.cam.aspect < 0.8 ? 0.62 : 0.9), 300, 30000), cs = camState();
+  if (E.tier === 'min') return;
   // the map holds only the chunks that were in view when it was drawn, so a turn or tilt of 30° needs a new one
   const turned = E.sf ? Math.abs(Math.atan2(Math.sin(cs.a - E.sf.a), Math.cos(cs.a - E.sf.a))) : 0, tilted = E.sf ? Math.abs(cs.p - E.sf.p) : 0;
   if (!force && E.sf && Math.abs(R - E.sf.R) / R < 0.25 && Math.hypot(t.x - E.sf.x, t.z - E.sf.z) < R * 0.25 && turned < Math.PI / 6 && tilted < Math.PI / 6) return;
@@ -807,6 +952,7 @@ function setCam(s) {
 function cancelFly() { if (E.fly) { E.anims = E.anims.filter(a => a !== E.fly); E.fly = null; } }
 function flyTo(to, ms = 1300) {
   cancelFly();
+  E.view = '';
   const from = camState();
   let da = to.a - from.a;
   while (da > Math.PI) da -= 2 * Math.PI;
@@ -824,19 +970,43 @@ function fitDist(w, h, p) {
   const dw = w / (2 * Math.tan(fov / 2) * asp * effW);
   return Math.max(dh, dw) * 1.08;
 }
+// how far the camera's target must lie from a place for that place to stand in the middle of the clear part of the map:
+// the ray through that part's middle meets the ground sy metres beyond the target
 function viewShift(d, p, a) {
-  const off = panelOffset(), fov = (E.cam.fov * Math.PI) / 180, mpp = (2 * d * Math.tan(fov / 2)) / E.H;
-  const sx = ((off.l - off.r) / 2) * mpp, sy = (((off.b - off.t) / 2) * mpp) / Math.max(0.35, Math.cos(p));
+  const off = panelOffset(), k = Math.tan((E.cam.fov * Math.PI) / 360), th = Math.atan(((off.b - off.t) / E.H) * k), q = Math.min(p + th, 1.45);
+  const sy = d * (Math.cos(p) * Math.tan(q) - Math.sin(p)), far = (d * Math.cos(p) * Math.cos(th)) / Math.cos(q), sx = ((off.l - off.r) / E.H) * far * k;
   return { x: -sx * Math.cos(a) + sy * Math.sin(a), z: sx * Math.sin(a) + sy * Math.cos(a) };
 }
 // the usual view of a city, on every screen: all of it inside the map area the bars and the card leave clear, north up
 function homeView(ms = 1400) {
   if (!E.C) return;
   const [x0, z0, x1, z1] = E.C.region.length ? ringsBBox(E.C.region.map(p => p[0])) : E.C.bbox;
-  const p = isPhone() ? 0.8 : 0.9, a = 0;
+  // a low strip of map above a raised sheet: a more slanting look makes the city lower
+  const off = panelOffset(), low = isPhone() && E.H - off.t - off.b < 0.4 * E.H, p = low ? 0.99 : isPhone() ? 0.8 : 0.9, a = 0;
   const d = clamp(fitDist(x1 - x0, z1 - z0, p), 1200, GEST.D_MAX), sh = viewShift(d, p, a);
   flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a }, ms);
+  E.view = 'home'; E.viewKey = marginKey();
 }
+// The app framed the city or a district itself and nobody has moved the map since: when the part of the screen left
+// clear changes (the sheet comes up, the chat or the wide ranking opens, the phone is turned), the view is framed again
+const marginKey = () => { const o = panelOffset(); return [o.l, o.r, o.t, o.b, E.W, E.H]; };
+function reframe() {
+  if (!E.ok || !E.C || !E.T || (isPhone() && S.sheet === 'full')) return;
+  if (!E.view) {
+    // a view someone chose stays; only where the limits have moved does it glide back inside them
+    const s = camState(), [x, z] = lookLimit(s);
+    if (!E.fly && Math.hypot(x - s.x, z - s.z) > s.d * 0.002) flyTo({ ...s, x, z }, 380);
+    return;
+  }
+  // a legend that takes one line more is no reason to move the map
+  const k = E.viewKey, off = marginKey().map((v, i) => Math.abs(v - k[i]));
+  if (Math.max(...off) < 48) return;
+  const ms = off[4] || off[5] ? 1 : 480;
+  if (E.view === 'home') homeView(ms); else if (S.sel >= 0) flyDistrict(S.sel, ms);
+}
+// once per change and before the next frame, however many margins change together
+let REFQ = false;
+function reframeSoon() { if (REFQ) return; REFQ = true; queueMicrotask(() => { REFQ = false; reframe(); }); }
 // centre of the built-up core: district centroids weighted by their number of buildings
 function coreCenter() {
   let sx = 0, sz = 0, sw = 0;
@@ -848,26 +1018,32 @@ function flyDistrict(i, ms = 1200) {
   const [x0, z0, x1, z1] = ringsBBox(E.zones[i].rings), cs = camState();
   const p = Math.min(cs.p, 0.95), d = clamp(fitDist(x1 - x0, z1 - z0, p), 700, 40000), sh = viewShift(d, p, cs.a);
   flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a: cs.a }, ms);
+  E.view = 'zone'; E.viewKey = marginKey();
 }
 function orbit(on) {
   if (!E.ctl) return false;
+  if (on) E.view = '';
   E.ctl.autoRotate = on;
   E.ctl.autoRotateSpeed = isPhone() ? 0.9 : 0.6;
   requestRender();
   return on;
 }
 function zoomBy(k) { const s = camState(); flyTo({ ...s, d: clamp(s.d * k, E.ctl.minDistance, E.ctl.maxDistance) }, 450); }
-function tiltToggle() { const s = camState(); flyTo({ ...s, p: s.p > 0.35 ? 0.02 : 0.9 }, 700); }
+const TILT_FLAT = 0.35; // radians from straight down: less than this counts as seen from above
+function tiltToggle() { const s = camState(); flyTo({ ...s, p: s.p > TILT_FLAT ? 0.02 : 0.9 }, 700); }
 function riseIn(ms = 2300) {
-  E.R.shadowMap.autoUpdate = true;
+  // shadows grow with the buildings: in every frame on a computer, in every eighth on a phone
+  const each = E.tier === 'high', sm = E.R.shadowMap;
+  sm.autoUpdate = each;
   fitShadow(true);
   const from = E.U.rise.value;
-  anim(reduceMotion() ? 1 : ms, t => { E.U.rise.value = lerp(from, 1, easeOut(t)); }, () => { E.R.shadowMap.autoUpdate = false; fitShadow(true); });
+  let n = 0;
+  anim(reduceMotion() ? 1 : ms, t => { E.U.rise.value = lerp(from, 1, easeOut(t)); if (!each && ++n % 8 === 0) sm.needsUpdate = true; }, () => { sm.autoUpdate = false; fitShadow(true); });
 }
 function sinkOut(ms = 450) {
   return new Promise(res => {
     if (!E.city || reduceMotion()) { res(); return; }
-    E.R.shadowMap.autoUpdate = true;
+    E.R.shadowMap.autoUpdate = E.tier === 'high';
     const from = E.U.rise.value;
     anim(ms, t => { E.U.rise.value = from * (1 - easeIO(t)); }, () => { E.R.shadowMap.autoUpdate = false; res(); });
   });
@@ -919,6 +1095,26 @@ function bindPointer(el) {
 }
 
 // ---------------- labels ----------------
+// places a district's label may take: its centre, then points spread over its inside, nearest to the centre first, so a
+// label that has to give way to another still stands on its own district
+function labelSpots(d, i) {
+  const [x0, z0, x1, z1] = ringsBBox(d.rings), n = 11, sx = (x1 - x0) / n, sz = (z1 - z0) / n, inside = (x, z) => E.grid.at(x, z) === i, out = [];
+  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+    const x = x0 + (a + 0.5) * sx, z = z0 + (b + 0.5) * sz;
+    if (inside(x, z) && inside(x - sx / 2, z) && inside(x + sx / 2, z) && inside(x, z - sz / 2) && inside(x, z + sz / 2)) out.push([x, z]);
+  }
+  // each next place is the one farthest from those already taken
+  const took = [d.cen], far = out.map(p => Math.hypot(p[0] - d.cen[0], p[1] - d.cen[1]));
+  while (took.length < 18 && out.length) {
+    const j = far.indexOf(Math.max(...far));
+    if (far[j] < 1) break;
+    const p = out[j];
+    took.push(p);
+    out.forEach((q, k) => { far[k] = Math.min(far[k], Math.hypot(q[0] - p[0], q[1] - p[1])); });
+  }
+  const from = p => Math.hypot(p[0] - d.cen[0], p[1] - d.cen[1]);
+  return took.sort((p, q) => from(p) - from(q)).map(p => [p[0], hT(p[0], p[1]) + 30, p[1]]);
+}
 function makeLabels(zones) {
   const host = $('#labels');
   host.innerHTML = '';
@@ -928,7 +1124,7 @@ function makeLabels(zones) {
     el.className = 'lb';
     el.dataset.act = 'pick:' + i;
     host.appendChild(el);
-    return { el, i, x: d.cen[0], z: d.cen[1], y: hT(d.cen[0], d.cen[1]) + 30, w: 0, h: 0 };
+    return { el, i, spots: labelSpots(d, i), at: 0, w: 0, h: 0, sw: 0 };
   });
   fillLabels();
 }
@@ -937,35 +1133,54 @@ function fillLabels() {
   E.labels.forEach(l => {
     const d = CITY.ds[l.i];
     if (!d) return;
-    // a tablet: the name, then the value on a chip in the district's own colour on the map (deepened when white
-    // text is needed, so the value always reads at 4.5:1)
-    const bg = lensHex(S.lens, d), light = contrast(bg, '#121A21') >= 4.5, chip = light ? bg : inkFor(bg, '#FFFFFF', 4.5);
-    l.el.innerHTML = `<b>${esc(dl(d))}</b><i style="background:${chip};color:${light ? '#121A21' : '#FFFFFF'}">${esc(lensFmt(S.lens, lensVal(S.lens, d)))}</i>`;
+    // an address plate: the name, then the value where the house number stands, on the district's own colour on the map
+    // (deepened when white digits are needed, so the value always reads at 4.5:1)
+    const bg = lensHex(S.lens, d), light = contrast(bg, INK) >= 4.5, chip = light ? bg : inkFor(bg, '#FFFFFF', 4.5);
+    l.el.innerHTML = `<b>${esc(dl(d))}</b><i style="background:${chip};color:${light ? INK : '#FFFFFF'}">${esc(S.lens === 'idx' ? nf(d.idx, 0) : sv(S.lens, d[S.lens]))}</i>`;
     l.el.classList.toggle('on', S.sel === l.i);
-    l.el.setAttribute('aria-label', dn(d));
-    l.w = 0;
+    l.el.setAttribute('aria-label', `${dn(d)}: ${lensFmt(S.lens, lensVal(S.lens, d))}`);
+    l.w = 0; l.at = 0;
   });
   requestRender();
 }
 const _v = new THREE.Vector3();
 function placeLabels() {
   // compass needle follows the map's rotation (north is −z)
-  const a = Math.round((camState().a * 180) / Math.PI);
+  const cs = camState(), a = Math.round((cs.a * 180) / Math.PI);
   if (a !== E.northA) { E.northA = a; const n = $('#bNorth .nn'); if (n) n.style.transform = `rotate(${a}deg)`; }
+  // the tilt button names the view it switches to
+  const flat = cs.p <= TILT_FLAT, tl = flat ? L('Наклонить карту', 'Tilt the map', 'Картаны еңкейту') : L('Вид сверху', 'View from above', 'Жоғарыдан қарау');
+  if (tl !== E.tiltL) { E.tiltL = tl; const b = $('#bTilt'); if (b) { b.textContent = flat ? '3D' : '2D'; b.setAttribute('aria-label', tl); b.title = tl; } }
   if (!E.labels.length || !CITY) return;
   const placed = [], W = E.W, H = E.H, off = panelOffset();
   const order = E.labels.slice().sort((a, b) => (b.i === S.sel) - (a.i === S.sel) || (CITY.ds[b.i] ? CITY.ds[b.i].area : 0) - (CITY.ds[a.i] ? CITY.ds[a.i].area : 0));
   const show = E.U.rise.value > 0.6;
+  // the box of a label at one of its places, or null where it would leave the clear map or touch another label
+  const fits = (l, q, w) => {
+    _v.set(q[0], q[1], q[2]).project(E.cam);
+    if (_v.z >= 1 || _v.z <= -1) return null;
+    const x = (_v.x * 0.5 + 0.5) * W, y = (-_v.y * 0.5 + 0.5) * H, r = [x - w / 2, y - l.h / 2, x + w / 2, y + l.h / 2];
+    if (r[0] < off.l + 4 || r[2] > W - 8 || r[1] < 8 || r[3] > H - off.b - 4) return null;
+    // the toolbar and the map buttons stand in the right-hand corners only
+    if (off.r > 0 && r[2] > W - off.r - 4 && r[3] > H - 330) return null;
+    if (r[1] < off.t + 4 && r[2] > off.tl - 8) return null;
+    for (const p of placed) if (r[0] < p[2] + 6 && r[2] > p[0] - 6 && r[1] < p[3] + 4 && r[3] > p[1] - 4) return null;
+    return r;
+  };
+  // the place it already has first, so a label does not hop about while the map moves
+  const seat = (l, w) => {
+    let r = fits(l, l.spots[l.at], w);
+    for (let k = 0; !r && k < l.spots.length; k++) if (k !== l.at && (r = fits(l, l.spots[k], w))) l.at = k;
+    return r;
+  };
   for (const l of order) {
-    _v.set(l.x, l.y, l.z).project(E.cam);
-    let vis = show && _v.z < 1 && _v.z > -1;
-    const x = (_v.x * 0.5 + 0.5) * W, y = (-_v.y * 0.5 + 0.5) * H;
-    if (!l.w) { l.w = l.el.offsetWidth || 90; l.h = l.el.offsetHeight || 34; }
-    const r = [x - l.w / 2, y - l.h / 2, x + l.w / 2, y + l.h / 2];
-    if (r[0] < off.l + 4 || r[2] > W - off.r - 4 || r[1] < off.t + 4 || r[3] > H - off.b - 4) vis = false;
-    if (vis) for (const p of placed) if (r[0] < p[2] + 6 && r[2] > p[0] - 6 && r[1] < p[3] + 4 && r[3] > p[1] - 4) { vis = false; break; }
-    if (vis) { placed.push(r); l.el.style.transform = `translate(${Math.round(r[0])}px,${Math.round(r[1])}px)`; }
-    l.el.classList.toggle('hid', !vis);
+    if (!l.w) { l.el.classList.remove('num'); l.w = l.el.offsetWidth || 90; l.h = l.el.offsetHeight || 28; l.sw = (l.el.lastElementChild || l.el).offsetWidth || 32; l.num = false; }
+    // the whole plate; where there is no room for it, the number alone still stands on its district
+    let r = show ? seat(l, l.w) : null;
+    const num = show && !r && !!(r = seat(l, l.sw));
+    if (num !== l.num) { l.num = num; l.el.classList.toggle('num', num); }
+    if (r) { placed.push(r); l.el.style.transform = `translate(${Math.round(r[0])}px,${Math.round(r[1])}px)`; }
+    l.el.classList.toggle('hid', !r);
   }
 }
 
@@ -981,7 +1196,7 @@ function apply3D() {
   E.U.satCh.value = k === 'green' ? 1 : 0;
   if (sat) setRamp(satRampFn(k));
   E.U.greenOn.value = sat ? 0 : 1;
-  if (E.treePts) E.treePts.visible = !sat;
+  E.treesOn = !sat;
   E.U.dim.value = S.sel >= 0 ? 1 : 0;
   E.U.stopOn.value = k === 'transit' ? 1 : 0;
   setOutline('sel', S.sel);

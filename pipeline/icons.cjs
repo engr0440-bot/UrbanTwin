@@ -1,10 +1,10 @@
-// app icons from src/logo.svg: any-purpose icons on white, a maskable icon with the logo inside the safe circle,
+// app icons from src/logo.svg on the app's petrol: any-purpose icons, a maskable one with the logo inside the safe circle,
 // the iPhone home-screen icon, and a white silhouette badge for Android's status bar. Run: node pipeline/icons.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..'), svg = fs.readFileSync(path.join(root, 'src/logo.svg'), 'utf8');
-const ICONS = [['icon-192.png', 192, 0.62, '#FFFFFF', false], ['icon-512.png', 512, 0.62, '#FFFFFF', false], ['maskable-512.png', 512, 0.46, '#FFFFFF', false], ['apple-touch-icon.png', 180, 0.62, '#FFFFFF', false], ['badge-96.png', 96, 0.8, 'transparent', true]];
+const ICONS = [['icon-192.png', 192, 0.62, '#0F2A38', false], ['icon-512.png', 512, 0.62, '#0F2A38', false], ['maskable-512.png', 512, 0.46, '#0F2A38', false], ['apple-touch-icon.png', 180, 0.62, '#0F2A38', false], ['badge-96.png', 96, 0.8, 'transparent', true]];
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage();

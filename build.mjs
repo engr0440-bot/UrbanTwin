@@ -19,11 +19,15 @@ const favicon = 'data:image/png;base64,' + src('favicon_b64.txt').trim();
 const app = ("(() => {\n'use strict';\n" + body + '\n})();').replace(/<\/script/gi, '<\\/script');
 const html = src('index.html').replace('__CSS__', () => src('style.css')).replace('__THREE__', () => three).replace('__INTRO__', () => src('intro.js')).replace('__APP__', () => app).replace('__LOGOSVG__', () => logoSvg).replace('__FAVICON__', () => favicon);
 writeFileSync(here('./dist/index.html'), html);
+// the page's own fonts (style.css asks for them by relative address; the worker keeps them for offline)
+const fonts = readdirSync(here('./fonts')).filter(f => f.endsWith('.woff2')).sort();
 // the installable app: its manifest, icons and service worker (brief.js first, then the worker; the version names its cache)
 const ver = createHash('sha1').update(html).digest('hex').slice(0, 10);
-const sw = `/* UrbanTwin service worker ${ver} */\n` + src('brief.js') + '\n' + src('sw.js').replace('__VERSION__', ver);
+const sw = `/* UrbanTwin service worker ${ver} */\n` + src('brief.js') + '\n' + src('sw.js').replace("'ut-__VERSION__'", `'ut-${ver}'`).replace('...__FONTS__', fonts.map(f => `'./fonts/${f}'`).join(', '));
 const icons = readdirSync(here('./icons')).filter(f => f.endsWith('.png'));
 mkdirSync(here('./dist/icons'), { recursive: true });
+mkdirSync(here('./dist/fonts'), { recursive: true });
+for (const f of readdirSync(here('./fonts'))) copyFileSync(here('./fonts/' + f), here('./dist/fonts/' + f));
 for (const dir of process.argv.includes('--root') ? ['./dist/', './'] : ['./dist/']) {
   writeFileSync(here(dir + 'sw.js'), sw);
   writeFileSync(here(dir + 'manifest.webmanifest'), src('manifest.webmanifest'));

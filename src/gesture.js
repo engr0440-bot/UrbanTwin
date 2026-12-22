@@ -2,6 +2,7 @@
 const GEST = {
   DECIDE_PX: 12,                    // finger travel before a two-finger gesture is classified
   TILT_DIST: 0.05, TILT_ANG: (5 * Math.PI) / 180,   // a tilt keeps finger spacing within 5% and their angle within 5°
+  TILT_BOTH: 0.5,                   // and moves both fingers: the slower one at least half as far as the other
   ROT_START: (12 * Math.PI) / 180,  // a pinch turns the map only after the fingers have turned 12° together
   NOTCH: 1.3,                       // camera distance factor per wheel notch (deltaY 100)
   DBL_MS: 300, DBL_PX: 25,          // double tap: second tap within 300 ms and 25 px
@@ -22,7 +23,9 @@ function classifyTwo(a, b) {
   while (da > Math.PI) da -= 2 * Math.PI;
   while (da < -Math.PI) da += 2 * Math.PI;
   const dx = (b[0][0] + b[1][0] - a[0][0] - a[1][0]) / 2, dy = (b[0][1] + b[1][1] - a[0][1] - a[1][1]) / 2;
-  const together = Math.abs(d1 - d0) / Math.max(1, d0) < GEST.TILT_DIST && Math.abs(da) < GEST.TILT_ANG && Math.abs(dy) > 2 * Math.abs(dx);
+  // one finger that starts first moves the midpoint too: with the fingers far apart that is a pinch, not a tilt
+  const both = Math.min(m0, m1) >= GEST.TILT_BOTH * Math.max(m0, m1);
+  const together = both && Math.abs(d1 - d0) / Math.max(1, d0) < GEST.TILT_DIST && Math.abs(da) < GEST.TILT_ANG && Math.abs(dy) > 2 * Math.abs(dx);
   return together ? 'tilt' : 'pinch';
 }
 

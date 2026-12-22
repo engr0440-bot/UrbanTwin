@@ -29,10 +29,11 @@ function progress(txt, f) {
 }
 async function switchCity(id, first = false) {
   const seq = ++LOADSEQ, cfg = cityById(id);
-  S.city = id; S.sel = -1; S.cmp = -1;
+  S.city = id; S.sel = -1; S.cmp = -1; LOADERR = false;
   toggleCityMenu(false);
   tipHide();
-  renderTop();
+  // the card and the legend wait for the new city instead of showing the old one under its name
+  renderTop(); renderLens(); renderPanel();
   saveState();
   const msg = L(`Загружаю карту: ${cn(cfg)}`, `Loading the map: ${cn(cfg)}`, `Карта жүктелуде: ${cn(cfg)}`);
   progress(msg, 0.02);
@@ -42,7 +43,10 @@ async function switchCity(id, first = false) {
     C = await fetchCity(id, (got, tot) => { if (seq === LOADSEQ) progress(`${msg}, ${nf(got / 1048576, 1)} ${L('МБ', 'MB', 'МБ')}`, tot ? 0.04 + (0.46 * got) / tot : Math.min(0.48, 0.04 + got / 14e6)); });
   } catch (e) {
     if (seq !== LOADSEQ) return;
-    progress(L('Не удалось загрузить карту города. Обновите страницу.', 'Could not load the city map. Reload the page.', 'Қала картасы жүктелмеді. Бетті жаңартыңыз.'), 1);
+    LOADERR = true;
+    const w = $('#wload'); if (w) { w.textContent = loadErrText(); w.style.setProperty('--p', '0'); }
+    hideLoading(); renderPanel();
+    if (isPhone()) setSheet('half');
     introEnd(true);
     return;
   }
@@ -147,8 +151,8 @@ function draw2D() {
   const u = C.meta.u, T = C.meta.tile;
   C.tiles.forEach(t => { const a = t.a, bx = t.tx * T, bz = t.tz * T; for (let i = 0; i < a.length;) { i += 2; const kk = a[i++]; g.beginPath(); for (let r = 0; r < kk; r++) { const m = a[i++]; let x = a[i++], z = a[i++]; g.moveTo(ox + (bx + x * u) * k, oz + (bz + z * u) * k); for (let v = 1; v < m; v++) { x += a[i++]; z += a[i++]; g.lineTo(ox + (bx + x * u) * k, oz + (bz + z * u) * k); } g.closePath(); } g.fill('evenodd'); } });
   CITY.ds.forEach(d => { path(d.rings); g.strokeStyle = S.sel === d.i ? COL.sel : COL.border; g.lineWidth = S.sel === d.i ? 3 : 1; g.stroke(); });
-  g.font = '600 13px Onest, system-ui, sans-serif'; g.textAlign = 'center';
-  CITY.ds.forEach(d => { const X = ox + d.cen[0] * k, Y = oz + d.cen[1] * k; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(dl(d), X, Y); g.fillStyle = '#121A21'; g.fillText(dl(d), X, Y); });
+  g.font = "500 15px 'Fira Sans Condensed', 'Roboto Condensed', sans-serif"; g.textAlign = 'center';
+  CITY.ds.forEach(d => { const X = ox + d.cen[0] * k, Y = oz + d.cen[1] * k; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(dl(d), X, Y); g.fillStyle = INK; g.fillText(dl(d), X, Y); });
 }
 function flatPick(e) {
   if (!E.flat || !CITY) return -1;
@@ -167,15 +171,19 @@ function act(a, el, ev) {
   const [k, v] = a.split(':');
   if (k !== 'langmenu' && k !== 'lang') toggleLangMenu(false);
   switch (k) {
-    case 'city': if (v !== S.city) { CUSTOM[v] = CUSTOM[v]; switchCity(v); } else toggleCityMenu(false); break;
+    case 'city': if (v !== S.city) { switchCity(v); if (!$('#welcome').hidden) showWelcome(); } else toggleCityMenu(false); break;
+    case 'retry': switchCity(S.city, !E.city); break;
     case 'citymenu': toggleCityMenu(); break;
     case 'lens': setLens(v); break;
-    case 'tab': S.tab = v; renderPanel(); $('#pbody').scrollTop = 0; if (isPhone() && S.sheet === 'peek') setSheet('half'); saveState(); break;
+    // the city tab pressed again on a district goes back to the whole city, as a phone's tab bar does
+    case 'tab': if (v === 'city' && S.tab === 'city' && S.sel >= 0 && !(isPhone() && S.sheet === 'peek')) unselect(); else { S.tab = v; renderPanel(); } $('#pbody').scrollTop = 0; if (isPhone() && S.sheet === 'peek') setSheet('half'); saveState(); break;
+    case 'near': nearD(+v); break;
+    case 'today': showToday(); break;
     case 'pick': selectD(+v); break;
     case 'rsort': rankSort(v); break;
     case 'airnow': airNow(); break;
     case 'share': toggleCityMenu(false); shareLink(); break;
-    case 'unsel': unselect(); break;
+    case 'unsel': unselect(); $('#pbody').scrollTop = 0; break;
     case 'role': chooseRole(v); break;
     case 'chat': toggleChat(); break;
     case 'ask': askAI(el.dataset.q); break;
@@ -186,15 +194,20 @@ function act(a, el, ev) {
     case 'notifyon': closeDialog(); notifyOn(); break;
     case 'copyfeed': copyFeed(el.dataset.u); break;
     case 'dlgclose': closeDialog(); break;
-    case 'lang': toggleLangMenu(false); setLang(v); $('#bLang').focus(); break;
+    case 'lang': toggleLangMenu(false); setLang(v); if ($('#welcome').hidden) $('#bLang').focus(); break;
     case 'zin': if (E.ok) zoomBy(0.6); break;
     case 'zout': if (E.ok) zoomBy(1.6); break;
     case 'tilt': if (E.ok) tiltToggle(); break;
     case 'north': if (E.ok) flyTo({ ...camState(), a: 0 }, 600); break;
-    case 'panel': CHATFOLD = false; document.body.classList.toggle('panel-min'); renderTop(); updOff(); if (E.ok) requestRender(); else if (CURC) draw2D(); break;
+    case 'panel':
+      CHATFOLD = false;
+      document.body.classList.toggle('panel-min');
+      if (S.chatOpen && innerWidth < 1200 && !document.body.classList.contains('panel-min')) toggleChat(false);
+      renderTop(); updOff(); if (E.ok) requestRender(); else if (CURC) draw2D(); break;
     case 'search': if (typeof openSearch === 'function') openSearch(); break;
     case 'searchclose': closeSearch(); break;
     case 'spick': pickResult(SR.res[+v]); break;
+    case 'spickd': closeSearch(); selectD(+v); break;
     case 'show': if (typeof startShow === 'function') startShow(); break;
     case 'shownext': showNext(); break;
     case 'showprev': showPrev(); break;
@@ -214,6 +227,14 @@ function act(a, el, ev) {
     default: break;
   }
 }
+// the masthead's weather line opens the full weather block of the city card
+function showToday() {
+  S.tab = 'city';
+  if (S.sel >= 0) unselect(); else renderPanel();
+  if (isPhone()) setSheet('full');
+  const t = $('#today'), b = $('#pbody');
+  if (t) b.scrollTo({ top: b.scrollTop + t.getBoundingClientRect().top - b.getBoundingClientRect().top - 12, behavior: reduceMotion() ? 'auto' : 'smooth' });
+}
 function dataURLBlob(u) { const [h, b] = u.split(','), bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: (h.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream' }); }
 function chooseRole(k) {
   hideWelcome();
@@ -224,8 +245,10 @@ function chooseRole(k) {
   } else S.role = S.role || 'skip';
   saveState(); syncHash();
   renderLens(); renderPanel(); apply3D(); updOff();
+  // on a phone the answer to the chosen question lies in the sheet: open it half-way
+  if (isPhone()) setSheet(k === 'skip' ? 'peek' : 'half');
   if (!$('#loading').hidden && CITY && E.city) hideLoading();
-  else if (!CITY) setLoading($('#wload') ? $('#wload').textContent : L('Загружаю карту…', 'Loading the map…', 'Карта жүктелуде…'), 0.3);
+  else if (!CITY && !LOADERR) setLoading($('#wload') ? $('#wload').textContent : L('Загружаю карту…', 'Loading the map…', 'Карта жүктелуде…'), 0.3);
 }
 function bindEvents() {
   document.addEventListener('click', e => {
@@ -239,14 +262,12 @@ function bindEvents() {
     const t = e.target;
     if (t.dataset && t.dataset.w) {
       S.w[t.dataset.w] = +t.value / 100;
-      const sum = MK.reduce((s, k) => s + S.w[k], 0) || 1;
-      MK.forEach(k => { const b = $('#wv-' + k); if (b) b.textContent = nf((100 * S.w[k]) / sum, 0) + '%'; });
-      refreshIndex(); apply3D(); renderLens();
+      refreshIndex(); updWeights(); apply3D(); renderLens();
     }
   });
   document.addEventListener('change', e => {
     const t = e.target;
-    if (t.dataset && t.dataset.w) { saveState(); renderPanel(); }
+    if (t.dataset && t.dataset.w) saveState();
     else if (t.id === 'corX' || t.id === 'corY') { S.cor[t.id === 'corX' ? 'x' : 'y'] = t.value; renderPanel(); }
     else if (t.id === 'cmpSel') { S.cmp = +t.value; renderPanel(); }
     else if (t.id === 'file') { handleFile(t.files && t.files[0]); t.value = ''; }
@@ -261,6 +282,13 @@ function bindEvents() {
       else if (S.chatOpen) toggleChat(false);
       else if (S.sel >= 0) unselect();
     } else if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-act]')) act(e.target.dataset.act, e.target, e);
+    else if (/^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key) && e.target.closest && e.target.closest('[role=tablist]')) {
+      // arrows walk along the sections and the layers; the map does not move meanwhile
+      const b = [...e.target.closest('[role=tablist]').querySelectorAll('[role=tab]')], i = b.indexOf(e.target);
+      const n = e.key === 'Home' ? 0 : e.key === 'End' ? b.length - 1 : (i + (/Right|Down/.test(e.key) ? 1 : b.length - 1)) % b.length;
+      e.preventDefault(); e.stopPropagation();
+      act(b[n].dataset.act, b[n], e); b[n].focus();
+    }
     else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.closest && e.target.closest('#langMenu')) {
       e.preventDefault();
       const b = [...$('#langMenu').querySelectorAll('button')], i = b.indexOf(e.target);
@@ -290,7 +318,7 @@ function bindEvents() {
   // On release it settles where the finger was heading: a quick flick moves one step, a slow drag goes to the nearest state.
   const pb = $('#pbody'), dock = $('#lens');
   let sd = null, sdEndAt = 0;
-  const sdFrom = t => (t.closest('.grip, #peek, .phead, #lens') ? 'head' : t.closest('#pbody') ? 'body' : null);
+  const sdFrom = t => (t.closest('.grip, .phead, #lens') ? 'head' : t.closest('#pbody') ? 'body' : null);
   // times come from the input events themselves, so a slow frame does not turn a flick into a slow drag
   const sdStart = (t, y, ts) => {
     sd = null;
@@ -389,14 +417,17 @@ async function boot(hot) {
   // short landscape screens keep the side panel folded so the map has room
   if (!isPhone() && innerHeight < 500) document.body.classList.add('panel-min');
   renderTop(); renderLens(); renderPanel();
-  initEngine($('#stage'));
+  // without 3D the map is a drawing: the buttons that move the camera would do nothing
+  if (!initEngine($('#stage'))) document.body.classList.add('flat');
   setSheet(S.sheet);
   bindEvents();
   initTour();
   initApp();
   initCaps();
   // weather and air from Open-Meteo: on the website only, Claude does not let the page reach other sites
-  if (!inClaude()) loadLive(() => { if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });
+  if (!inClaude()) loadLive(() => { renderNow(); if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });
+  // sizes measured before the page's own font arrived are taken again
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderTabs(); fitLens(); fillLabels(); updOff(); if (S.tab === 'ana') drawScatter(); });
   if (window.claude && window.claude.hot) window.claude.hot.snapshot(() => ({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, tab: S.tab, sheet: S.sheet, sel: S.sel, w: S.w, cor: S.cor }));
   const firstVisit = !S.role && !(hot && hot.role) && !H;
   if (firstVisit) { showWelcome(); introTry(); }

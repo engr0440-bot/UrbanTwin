@@ -15,7 +15,9 @@ function findD(t) {
 const worstI = () => CITY.ds.reduce((w, d) => (d.idx < CITY.ds[w].idx ? d.i : w), 0);
 const bestI = () => CITY.ds.reduce((w, d) => (d.idx > CITY.ds[w].idx ? d.i : w), 0);
 const probList = d => diagnose(d).map(x => PROB[x.k].n(x.s).toLowerCase()).join(', ') || L('явных проблем нет', 'no flagged problems', 'айқын мәселе жоқ');
-const NOTE = () => `<p class="note">${L('Воздух и жара по районам — оценки модели; эффект мер посчитан по линейным коэффициентам из статьи. Это ориентир, а не прогноз.', 'District air and heat are model estimates; measure effects use the paper’s linear coefficients. A guide, not a forecast.', 'Аудандар бойынша ауа мен ыстық — модель бағалауы; шаралардың әсері мақаладағы сызықтық коэффициенттермен есептелген. Бұл болжам емес, бағдар.')}</p>`;
+const heatModel = () => CITY.ds.some(d => d.src.lst === 'model');
+const NOTE = () => `<p class="note">${heatModel() ? L('Воздух и жара по районам — оценки модели; эффект мер посчитан по линейным коэффициентам из статьи. Это ориентир, а не прогноз.', 'District air and heat are model estimates; measure effects use the paper’s linear coefficients. A guide, not a forecast.', 'Аудандар бойынша ауа мен ыстық — модель бағалауы; шаралардың әсері мақаладағы сызықтық коэффициенттермен есептелген. Бұл болжам емес, бағдар.')
+  : L('Воздух по районам — оценка модели, жара измерена со спутника; эффект мер посчитан по линейным коэффициентам из статьи. Это ориентир, а не прогноз.', 'District air is a model estimate, heat is measured by satellite; measure effects use the paper’s linear coefficients. A guide, not a forecast.', 'Аудандар бойынша ауа — модель бағасы, ыстық серіктен өлшенген; шаралардың әсері мақаладағы сызықтық коэффициенттермен есептелген. Бұл болжам емес, бағдар.')}</p>`;
 
 function aiSummary(i) {
   const d = CITY.ds[i], m = rankMeasures(i)[0];
@@ -61,7 +63,7 @@ function aiHelp() {
 function aiCorr() {
   const c = corrStat('green', 'lst');
   return { steps: [L('Считаю корреляцию по районам', 'Computing correlation across districts', 'Аудандар бойынша корреляцияны есептеймін')], tab: 'ana',
-    html: `<p>${L('Зелень и жара', 'Greenery and heat', 'Жасыл желек және ыстық')}: r = <b>${nf(c.r, 2)}</b>, n = ${c.n}. ${L(`${rStrength(c.r)} связь`, `${rStrength(c.r)} link`, `${rStrength(c.r)} байланыс`)}.${c.n < 10 ? ' ' + L('Районов меньше 10 — это подсказка, а не вывод.', 'Fewer than 10 districts: a hint, not a conclusion.', 'Аудан саны 10-нан аз — бұл қорытынды емес, тек кеңес.') : ''}</p><p class="note">${L('Жара здесь — оценка модели, частично построенная из зелени, поэтому связь отчасти заложена в модель.', 'Heat here is a model estimate partly built from greenery, so the link is partly built in.', 'Мұндағы ыстық — ішінара жасыл желектен құрылған модель бағасы, сондықтан байланыс модельге ішінара енгізілген.')}</p>` };
+    html: `<p>${L('Зелень и жара', 'Greenery and heat', 'Жасыл желек және ыстық')}: r = <b>${nf(c.r, 2)}</b>, n = ${c.n}. ${L(`${rStrength(c.r)} связь`, `${rStrength(c.r)} link`, `${rStrength(c.r)} байланыс`)}.${c.n < 10 ? ' ' + L('Районов меньше 10 — это подсказка, а не вывод.', 'Fewer than 10 districts: a hint, not a conclusion.', 'Аудан саны 10-нан аз — бұл қорытынды емес, тек кеңес.') : ''}</p>${heatModel() ? `<p class="note">${L('Жара здесь — оценка модели, частично построенная из зелени, поэтому связь отчасти заложена в модель.', 'Heat here is a model estimate partly built from greenery, so the link is partly built in.', 'Мұндағы ыстық — ішінара жасыл желектен құрылған модель бағасы, сондықтан байланыс модельге ішінара енгізілген.')}</p>` : ''}` };
 }
 function aiLocal(q) {
   const raw = normKz(q), t = raw.replace(/pm\s?2[.,]5|pm\s?10/g, 'pm'), hits = findD(raw), has = re => re.test(t);
@@ -111,12 +113,14 @@ function fmtClaude(t) {
 }
 const chatEmpty = () => `<div class="msg a"><p>${L('Спросите о районах города. Я посчитаю ответ по данным карты и модели платформы.', 'Ask about the city’s districts. I will compute the answer from the map data and the platform’s model.', 'Қала аудандары туралы сұраңыз. Жауапты карта деректері мен платформа моделі бойынша есептеймін.')}</p></div>`;
 function renderChatPanel() {
-  const c = $('#chat');
+  const c = $('#chat'), typing = !isPhone() && document.activeElement && document.activeElement.id === 'q';
   c.innerHTML = `<header><h2>${L('ИИ-аналитик', 'AI analyst', 'ЖИ-талдаушы')}</h2>${SAMPLE ? `<div class="mini" role="group" aria-label="${L('Режим', 'Mode', 'Режим')}"><button type="button" data-act="aimode:local" aria-pressed="${S.aiMode !== 'claude'}">${L('По формулам', 'Formulas', 'Формулалар')}</button><button type="button" data-act="aimode:claude" aria-pressed="${S.aiMode === 'claude'}">Claude</button></div>` : ''}<button type="button" class="ib" data-act="chat" aria-label="${L('Закрыть', 'Close', 'Жабу')}">${ico('close')}</button></header>
   <div class="msgs" id="msgs" aria-live="polite">${S.chat.length ? S.chat.map(msgHTML).join('') : chatEmpty()}</div>
   <div class="chips">${suggestions().map(q => `<button type="button" class="chip" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
   <form class="askf" id="askF"><input id="q" autocomplete="off" maxlength="300" placeholder="${L('Ваш вопрос', 'Your question', 'Сұрағыңыз')}" aria-label="${L('Вопрос аналитику', 'Question for the analyst', 'Талдаушыға сұрақ')}"><button type="submit" class="btn pri" aria-label="${L('Отправить', 'Send', 'Жіберу')}">${ico('send')}</button></form>`;
   scrollChat();
+  // the next question can be typed right away
+  if (typing) $('#q').focus({ preventScroll: true });
 }
 function scrollChat() { const b = $('#msgs'); if (b) b.scrollTop = b.scrollHeight; }
 function updMsg(m) { const el = $('#m' + m.id); if (el) { el.outerHTML = msgHTML(m); scrollChat(); } }

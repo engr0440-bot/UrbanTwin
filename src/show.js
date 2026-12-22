@@ -141,34 +141,42 @@ function showPause() {
   renderShow();
 }
 function renderShow() {
-  const el = $('#show'), st = SH.steps[SH.n], N = SH.steps.length;
+  const el = $('#show'), st = SH.steps[SH.n], N = SH.steps.length, last = SH.n === N - 1;
   let body = '';
+  const size = t => `style="--w:${Math.max(...String(t).split(/\s+/).map(w => w.length))}"`;
   if (st.t === 'intro') {
-    const n = CITY.ds.length;
-    body = `<h1>${esc(cn(cityById(S.city)))}</h1><p class="shl">${L(`${n} ${CITY.zones ? plural(n, 'зона', 'зоны', 'зон') : plural(n, 'район', 'района', 'районов')}. Идём от самого комфортного к самому проблемному.`, `${n} ${CITY.zones ? 'zones' : 'districts'}, from the most comfortable to the most troubled.`, `${n} ${CITY.zones ? 'аймақ' : 'аудан'}. Ең жайлысынан бастап ең мәселелісіне дейін көреміз.`)}</p>`;
+    const n = CITY.ds.length, c = cn(cityById(S.city));
+    body = `<h1 ${size(c)}>${esc(c)}</h1><p class="shl">${L(`${n} ${CITY.zones ? plural(n, 'зона', 'зоны', 'зон') : plural(n, 'район', 'района', 'районов')}. Идём от самого комфортного к самому проблемному.`, `${n} ${CITY.zones ? 'zones' : 'districts'}, from the most comfortable to the most troubled.`, `${n} ${CITY.zones ? 'аймақ' : 'аудан'}. Ең жайлысынан бастап ең мәселелісіне дейін көреміз.`)}</p>
+      <p class="shk">${L('Как читать столбики: ширина — вес показателя, высота — результат района. Чем больше закрашено, тем выше индекс комфорта.', 'How to read the bars: width is the indicator’s weight, height is the district’s result. The more is filled, the higher the comfort index.', 'Бағандарды қалай оқу керек: ені — көрсеткіштің салмағы, биіктігі — ауданның нәтижесі. Неғұрлым көп боялса, жайлылық индексі соғұрлым жоғары.')}</p>`;
   } else if (st.t === 'd') {
-    const d = CITY.ds[st.i], pr = diagnose(d)[0], best = rankMeasures(st.i)[0];
-    body = `<h1>${esc(dn(d))}</h1>
-      <div class="shs"><b style="color:${lensInk('idx', d)}">${nf(d.idx, 0)}</b><span>${L('Индекс комфорта', 'Comfort index', 'Жайлылық индексі')}<br>${L(`${rankOf(st.i)}-е место из ${CITY.ds.length}`, `#${rankOf(st.i)} of ${CITY.ds.length}`, `${CITY.ds.length} ішінен ${rankOf(st.i)}-орын`)}</span></div>
+    const d = CITY.ds[st.i], pr = diagnose(d)[0], best = rankMeasures(st.i)[0], name = cap(dn(d));
+    body = `<h1 ${size(name)}>${esc(name)}</h1>
+      <div class="shs"><b>${nf(d.idx, 0)}</b><span>${L('Индекс комфорта', 'Comfort index', 'Жайлылық индексі')}<br>${L(`${rankOf(st.i)}-е место из ${CITY.ds.length}`, `#${rankOf(st.i)} of ${CITY.ds.length}`, `${CITY.ds.length} ішінен ${rankOf(st.i)}-орын`)}</span></div>
+      ${skyline(d, null, true)}
+      <p class="shk">${L('Под чертой — в среднем по городу', 'Below the line: the city average', 'Сызық астында — қала орташасы')}</p>
       <dl class="shf"><div><dt>${L('Главная проблема', 'Main problem', 'Басты мәселе')}</dt><dd>${pr ? esc(PROB[pr.k].n(pr.s)) : L('Острых проблем нет', 'No pressing problems', 'Өткір мәселе жоқ')}</dd></div>
       ${best && best.g > 0.05 ? `<div><dt>${L('Больше всего даст', 'Biggest gain', 'Ең көп пайда береді')}</dt><dd>${esc(best.m.n())} <em>+${nf(best.g, 1)}</em></dd></div>` : ''}</dl>`;
   } else {
     const ds = CITY.ds.slice().sort((a, b) => b.idx - a.idx);
-    body = `<h1>${L('Итог', 'Summary', 'Қорытынды')}</h1><ol class="shr">${ds.map(d => `<li><span>${esc(dl(d))}</span><b style="color:${lensInk('idx', d)}">${nf(d.idx, 0)}</b></li>`).join('')}</ol>`;
+    body = `<h1>${L('Итог', 'Summary', 'Қорытынды')}</h1><ol class="shr">${ds.map(d => `<li><span>${esc(dl(d))}</span>${skyMini(d, 90, 30)}<b class="ix" style="${ixStyle(d)}">${nf(d.idx, 0)}</b></li>`).join('')}</ol>`;
   }
   // content slides in only when the step changes, not when pause or the voice re-draws the card
   const enter = SH.rn !== SH.n && !reduceMotion();
   SH.rn = SH.n;
-  el.innerHTML = `<button type="button" class="shnav prev" data-act="showprev" aria-label="${L('Назад', 'Back', 'Артқа')}"></button><button type="button" class="shnav next" data-act="shownext" aria-label="${L('Дальше', 'Next', 'Әрі қарай')}"></button>
-    <section class="shc${enter ? ' enter' : ''}${enter && SH.bk ? ' bk' : ''}" aria-live="polite">${body}
-      <div class="shprog" aria-hidden="true"><i></i></div>
+  const back = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.act : '';
+  // the bar on top is cut into the show's steps; the current one fills over the time left
+  el.innerHTML = `<button type="button" class="shnav prev" data-act="showprev" tabindex="-1" aria-hidden="true"></button><button type="button" class="shnav next" data-act="shownext" tabindex="-1" aria-hidden="true"></button>
+    <section class="shc${enter ? ' enter' : ''}${enter && SH.bk ? ' bk' : ''}" aria-live="polite">
+      <div class="shsegs" aria-hidden="true">${SH.steps.map((_, j) => (j === SH.n ? '<div class="shprog"><i></i></div>' : `<span${j < SH.n ? ' class="ok"' : ''}></span>`)).join('')}</div>
+      <div class="shm">${body}</div>
       <div class="shb"><span class="shp">${SH.n + 1} / ${N}</span>
-        <button type="button" class="ib" data-act="showprev" aria-label="${L('Назад', 'Back', 'Артқа')}" ${SH.n === 0 ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="ib" data-act="showprev" aria-label="${L('Назад', 'Back', 'Артқа')}" ${SH.n === 0 ? 'disabled' : ''}>${ico('back')}</button>
         <button type="button" class="ib" data-act="showpause" aria-label="${SH.paused ? L('Продолжить', 'Resume', 'Жалғастыру') : L('Пауза', 'Pause', 'Үзіліс')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${SH.paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14'}"/></svg></button>
-        <button type="button" class="ib" data-act="shownext" aria-label="${L('Дальше', 'Next', 'Әрі қарай')}" ${SH.n === N - 1 ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" class="ib" data-act="shownext" aria-label="${L('Дальше', 'Next', 'Әрі қарай')}" ${last ? 'disabled' : ''}>${ico('next')}</button>
         ${TTS ? `<button type="button" class="ib spk" data-act="shownarr" aria-pressed="${SH.narr}" aria-label="${L('Озвучка голосом Claude', 'Narration in Claude\'s voice', 'Claude дауысымен оқу')}" title="${L('Озвучка голосом Claude', 'Narration in Claude\'s voice', 'Claude дауысымен оқу')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/>${SH.narr ? '<path class="wv" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wv w2" d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M22 9l-6 6M16 9l6 6"/>'}</svg></button>` : ''}
-        <button type="button" class="ib" data-act="showstop" aria-label="${L('Выйти из показа', 'Leave the presentation', 'Көрсетілімнен шығу')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <button type="button" class="ib" data-act="showstop" aria-label="${L('Выйти из презентации', 'Leave the presentation', 'Көрсетілімнен шығу')}">${ico('close')}</button></div>
     </section>`;
+  if (back) { const b = el.querySelector(`.shb [data-act="${back}"]`); if (b && !b.disabled) b.focus(); }
   if (enter && st.t === 'd') countUp(el.querySelector('.shs b'), CITY.ds[st.i].idx, 900);
   showBar();
 }

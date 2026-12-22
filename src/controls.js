@@ -171,6 +171,8 @@ class MapCtl {
         if (now - b.t < 80) this.vel = { x: sx / dt, z: sz / dt };
       }
       this.mode = null;
+      // the fingers are off: the loop wakes up to bring the full picture back
+      this.emit('change');
     } else this.begin();
   }
   // single tap waits for a possible second tap; a double tap zooms in instead

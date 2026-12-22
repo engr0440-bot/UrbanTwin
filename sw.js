@@ -1,4 +1,4 @@
-/* UrbanTwin service worker 0c03ec6e3e */
+/* UrbanTwin service worker 3b0ae4fc22 */
 // ============ brief: one day's weather and air in a line, with advice ============
 // Shared by the app (today's card), the service worker (the morning notification) and the calendar feed built every
 // morning on GitHub (pipeline/daily_feed.mjs). No page, no app state: every function takes the language.
@@ -119,9 +119,9 @@ function icsFeed(city, days, lang, url, now = new Date()) {
 
 // ============ service worker: the installed app opens fast and offline; the morning brief arrives as a notification ============
 // build.mjs puts brief.js in front of this file (dayBrief, briefNote, forecastDays, forecastURLs) and the build's version
-// in place of 0c03ec6e3e. The page tells it the city, language and whether the morning brief is on (message 'prefs').
-const CACHE = 'ut-__VERSION__', PREFS = 'ut-prefs';
-const SHELL = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png'];
+// in place of __VERSION__, and the list of the page's own fonts in place of __FONTS__. The page tells it the city, language and whether the morning brief is on (message 'prefs').
+const CACHE = 'ut-3b0ae4fc22', PREFS = 'ut-prefs';
+const SHELL = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './fonts/fira-condensed-cyrillic-500.woff2', './fonts/fira-condensed-cyrillic-ext-500.woff2', './fonts/fira-condensed-latin-500.woff2', './fonts/fira-cyrillic-400.woff2', './fonts/fira-cyrillic-600.woff2', './fonts/fira-cyrillic-ext-400.woff2', './fonts/fira-cyrillic-ext-600.woff2', './fonts/fira-extracondensed-cyrillic-600.woff2', './fonts/fira-extracondensed-cyrillic-ext-600.woff2', './fonts/fira-extracondensed-latin-600.woff2', './fonts/fira-latin-400.woff2', './fonts/fira-latin-600.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -139,9 +139,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(k => k.put('./', c)); } return res; }).catch(() => caches.match('./', { ignoreSearch: true })));
     return;
   }
-  // the app's own files and the font: the saved copy at once, refreshed in the background
-  const own = u.origin === self.location.origin, font = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
-  if (!own && !font) return;
+  // the app's own files: the saved copy at once, refreshed in the background
+  if (u.origin !== self.location.origin) return;
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(r);
     const net = fetch(r).then(res => { if (res.ok || res.type === 'opaque') c.put(r, res.clone()); return res; }).catch(() => hit || Response.error());

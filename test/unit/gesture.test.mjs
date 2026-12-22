@@ -12,6 +12,10 @@ test('GEST values from the spec', () => {
 test('two fingers moving up together → tilt', () => assert.equal(G.classifyTwo([[100, 400], [260, 400]], [[101, 370], [261, 371]]), 'tilt'));
 test('fingers spreading → pinch', () => assert.equal(G.classifyTwo([[150, 400], [250, 400]], [[120, 405], [290, 395]]), 'pinch'));
 test('fingers twisting → pinch', () => assert.equal(G.classifyTwo([[150, 400], [250, 400]], [[152, 385], [248, 415]]), 'pinch'));
+test('fingers far apart, one starts first → pinch, not tilt', () => {
+  assert.equal(G.classifyTwo([[200, 180], [200, 500]], [[200, 180], [200, 487]]), 'pinch');
+  assert.equal(G.classifyTwo([[200, 180], [200, 500]], [[201, 193], [200, 498]]), 'pinch');
+});
 test('both fingers moved under 12 px → undecided', () => assert.equal(G.classifyTwo([[150, 400], [250, 400]], [[150, 395], [250, 395]]), null));
 test('pinchDelta: spread to double distance halves the camera distance', () => {
   const r = G.pinchDelta([[100, 0], [200, 0]], [[50, 10], [250, 10]]);

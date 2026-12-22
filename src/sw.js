@@ -1,8 +1,8 @@
 // ============ service worker: the installed app opens fast and offline; the morning brief arrives as a notification ============
 // build.mjs puts brief.js in front of this file (dayBrief, briefNote, forecastDays, forecastURLs) and the build's version
-// in place of __VERSION__. The page tells it the city, language and whether the morning brief is on (message 'prefs').
+// in place of __VERSION__, and the list of the page's own fonts in place of __FONTS__. The page tells it the city, language and whether the morning brief is on (message 'prefs').
 const CACHE = 'ut-__VERSION__', PREFS = 'ut-prefs';
-const SHELL = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png'];
+const SHELL = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', ...__FONTS__];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -20,9 +20,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(k => k.put('./', c)); } return res; }).catch(() => caches.match('./', { ignoreSearch: true })));
     return;
   }
-  // the app's own files and the font: the saved copy at once, refreshed in the background
-  const own = u.origin === self.location.origin, font = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
-  if (!own && !font) return;
+  // the app's own files: the saved copy at once, refreshed in the background
+  if (u.origin !== self.location.origin) return;
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(r);
     const net = fetch(r).then(res => { if (res.ok || res.type === 'opaque') c.put(r, res.clone()); return res; }).catch(() => hit || Response.error());

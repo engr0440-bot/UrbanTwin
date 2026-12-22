@@ -724,14 +724,38 @@ test('ui: lens indicator follows the active layer', async open => {
     await env.ctx.close();
   }
 });
-test('ui: index ring with a counted number', async open => {
+test('ui: the district score is a plate with a counted number and a spoken label', async open => {
   const { page } = await open();
   await ready(page);
   await page.evaluate(() => UT.selectD(0));
-  const r = await page.evaluate(() => { const g = document.querySelector('.score .ring'); return g && { label: g.getAttribute('aria-label'), role: g.getAttribute('role'), idx: Math.round(UT.CITY.ds[0].idx) }; });
-  assert(r && r.role === 'img' && r.label.includes(String(r.idx)), 'ring with label: ' + JSON.stringify(r));
+  const r = await page.evaluate(() => { const g = document.querySelector('.hero .ixn'); return g && { label: g.getAttribute('aria-label'), role: g.getAttribute('role'), idx: Math.round(UT.CITY.ds[0].idx) }; });
+  assert(r && r.role === 'img' && r.label.includes(String(r.idx)), 'plate with label: ' + JSON.stringify(r));
   await page.waitForTimeout(1000);
-  eq(await page.$eval('.score b', b => b.textContent), String(r.idx), 'number counted up to the index');
+  eq(await page.$eval('.hero .ixn b', b => b.textContent), String(r.idx), 'number counted up to the index');
+});
+// the skyline: a tower per indicator, as wide as its weight, as tall as its score; what is filled is the index itself
+test('ui: the skyline adds up to the comfort index, and its twin to the city average', async open => {
+  for (const o of [{}, { mobile: true }]) {
+    const { page, ctx } = await open(o);
+    await ready(page);
+    if (o.mobile) await page.evaluate(() => UT.setSheet('full'));
+    for (const i of [0, 3, 6]) {
+      await page.evaluate(i => UT.selectD(i), i);
+      if (o.mobile) await page.evaluate(() => UT.setSheet('full'));
+      await page.waitForTimeout(200);
+      await calm(page); // the towers have risen
+      const r = await page.evaluate(i => {
+        const tw = [...document.querySelectorAll('.hero .sky .tw')], h = (t, s) => t.querySelector(s).getBoundingClientRect().height, w = tw.map(t => t.getBoundingClientRect().width), W = w.reduce((a, b) => a + b, 0);
+        const H = h(tw[0], '.tu'), up = tw.reduce((s, t, k) => s + (w[k] / W) * (h(t, '.tu i') / H), 0), dn = tw.reduce((s, t, k) => s + (w[k] / W) * (h(t, '.td i') / H), 0), ds = UT.CITY.ds;
+        return { n: tw.length, up: 100 * up, dn: 100 * dn, idx: ds[i].idx, avg: ds.reduce((s, d) => s + d.idx, 0) / ds.length, names: tw.map(t => t.querySelector('.tn').textContent), wide: tw.every(t => t.querySelector('.tn').scrollWidth <= t.clientWidth + 1) };
+      }, i);
+      eq(r.n, 5, 'towers');
+      assert(Math.abs(r.up - r.idx) < 2.5, `district ${i}: filled area ${r.up.toFixed(1)}, index ${r.idx.toFixed(1)}`);
+      assert(Math.abs(r.dn - r.avg) < 2.5, `district ${i}: twin's area ${r.dn.toFixed(1)}, city average ${r.avg.toFixed(1)}`);
+      assert(r.wide, 'every caption fits under its tower: ' + r.names.join(', '));
+    }
+    await ctx.close();
+  }
 });
 test('ui: content animates only when the view changes', async open => {
   const { page } = await open();
@@ -881,6 +905,87 @@ test('perf: phone dock and map buttons follow the sheet with transform', async o
   assert(y1.lens < y0 - 100 && Math.abs(y1.lens - (y1.sheet - 10)) <= 2, 'dock sits 10 px above the half sheet: ' + JSON.stringify({ y0, ...y1 }));
 });
 
+// ---------------- the map under the fingers (a phone) ----------------
+// counts what a frame sends to the graphics chip and how many shaders it compiles
+const GLCOUNT = `(() => {
+  const P = WebGL2RenderingContext.prototype, G = window.__gl = { link: 0, up: 0, big: 0 };
+  const wrap = (n, f) => { const o = P[n]; P[n] = function (...a) { f(a); return o.apply(this, a); }; };
+  const size = x => (typeof x === 'number' ? x : (x && x.byteLength) || 0);
+  wrap('linkProgram', () => { G.link++; });
+  wrap('bufferData', a => { G.up += size(a[1]); });
+  wrap('bufferSubData', a => { G.up += size(a[2]); });
+  const raf = window.requestAnimationFrame.bind(window), tick = () => { G.big = Math.max(G.big, G.up); G.up = 0; raf(tick); };
+  raf(tick);
+})()`;
+const fingers = async (ctx, page) => { const cdp = await ctx.newCDPSession(page); return (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }); };
+async function pinchIn(page, touch, keep = false) {
+  await touch('touchStart', [[165, 260], [225, 260]]);
+  for (let i = 1; i <= 10; i++) { await touch('touchMove', [[165 - i * 8, 260], [225 + i * 8, 260]]); await page.waitForTimeout(16); }
+  if (!keep) await touch('touchEnd', []);
+}
+test('perf: the first pinch on a phone finds the shaders and the buildings ready', async open => {
+  const { page, ctx } = await open({ mobile: true, init: GLCOUNT });
+  await ready(page);
+  await page.waitForTimeout(3000);
+  const touch = await fingers(ctx, page), d0 = await page.evaluate(() => { __gl.link = 0; __gl.big = 0; return UT.camState().d; });
+  for (let k = 0; k < 4; k++) { await pinchIn(page, touch); await page.waitForTimeout(450); }
+  const r = await page.evaluate(() => ({ link: __gl.link, mb: __gl.big / 1e6, d: UT.camState().d }));
+  assert(r.d < d0 / 20, `the pinches zoom in: ${Math.round(d0)} → ${Math.round(r.d)} m`);
+  eq(r.link, 0, 'shaders compiled while zooming');
+  assert(r.mb < 1.5, `the most one frame sends to the graphics chip: ${r.mb.toFixed(1)} MB`);
+});
+test('perf: on a phone the map is lighter while it moves and drawn in full when it rests', async open => {
+  const { page, ctx } = await open({ mobile: true });
+  await ready(page);
+  await page.waitForTimeout(1500);
+  // the weakest quality tiers draw fewer pixels; this test is about the tier a phone starts with
+  await page.evaluate(() => { UT.E.R.render = () => {}; });
+  const px = () => page.evaluate(() => ({ k: UT.E.R.domElement.width / innerWidth, light: UT.E.light }));
+  const touch = await fingers(ctx, page), rest = await px();
+  await pinchIn(page, touch, true);
+  const moving = await px();
+  await page.waitForTimeout(700);
+  const held = await px();
+  await touch('touchEnd', []);
+  await page.waitForTimeout(700);
+  const after = await px();
+  assert(Math.abs(rest.k - 1.5) < 0.01 && !rest.light, 'at rest: ' + JSON.stringify(rest));
+  assert(moving.k <= 1.01 && moving.light, 'under the fingers: ' + JSON.stringify(moving));
+  assert(held.light, 'fingers still down: no switch back and forth: ' + JSON.stringify(held));
+  eq(after, rest, 'the full picture returns');
+});
+test('perf: a slow phone gets a lighter picture without compiling a shader', async open => {
+  const { page } = await open({ mobile: true, init: GLCOUNT });
+  await ready(page);
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(async () => {
+    const E = UT.E, draw = E.R.render.bind(E.R), t0 = E.tier;
+    __gl.link = 0;
+    E.R.render = (...a) => { draw(...a); const t = performance.now(); while (performance.now() - t < 220); };
+    UT.homeView(2600);
+    await new Promise(r => setTimeout(r, 3200));
+    return { from: t0, to: E.tier, link: __gl.link };
+  });
+  eq(r.from, 'mid', 'a phone starts at the middle tier');
+  assert(r.to !== 'mid', 'frames of 220 ms and more lower the tier: ' + JSON.stringify(r));
+  eq(r.link, 0, 'shaders compiled by the step down');
+});
+test('perf: a phone that saves its battery (30 frames a second) keeps the full picture', async open => {
+  // every request for a frame is answered on every second refresh of the screen
+  const { page } = await open({ mobile: true, init: `(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(() => raf(f)); })()` });
+  await ready(page);
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(async () => {
+    const E = UT.E; let n = 0;
+    E.R.render = () => { n++; };
+    UT.homeView(3000);
+    await new Promise(r => setTimeout(r, 3300));
+    return { tier: E.tier, fps: n / 3 };
+  });
+  assert(r.fps < 34 && r.fps > 15, 'the screen refreshes about 30 times a second: ' + r.fps.toFixed(1));
+  eq(r.tier, 'mid', 'quality tier');
+});
+
 // ---------------- UrbanTwin 4: design system and component polish ----------------
 const TOKENS = {
   colour: ['--bg', '--paper', '--sunken', '--raised', '--ink', '--ink2', '--ink3', '--rule', '--line', '--acc', '--acc2', '--accs', '--b1', '--b2', '--good', '--goods', '--warn', '--warns', '--bad', '--bads'],
@@ -895,18 +1000,16 @@ test('ds: tokens exist', async open => {
   const all = Object.values(TOKENS).flat();
   const v = await page.evaluate(T => { const cs = getComputedStyle(document.documentElement); return Object.fromEntries(T.map(t => [t, cs.getPropertyValue(t).trim()])); }, all);
   eq(all.filter(t => !v[t]), [], 'missing tokens');
-  eq(TOKENS.type.map(t => v[t]), ['11px', '12px', '13px', '14px', '15px', '17px', '22px', '30px'], 'type scale');
+  eq(TOKENS.type.map(t => v[t]), ['12px', '13px', '14px', '15px', '17px', '20px', '26px', '34px'], 'type scale');
   eq(TOKENS.space.map(t => v[t]), ['4px', '8px', '12px', '16px', '20px', '24px', '32px', '40px'], 'spacing on a 4-px scale');
-  eq(TOKENS.radius.map(t => v[t]), ['8px', '12px', '16px', '22px'], 'radii');
+  eq(TOKENS.radius.map(t => v[t]), ['4px', '8px', '12px', '16px'], 'radii');
   eq(TOKENS.motion.slice(0, 3).map(t => v[t]), ['140ms', '240ms', '420ms'], 'durations');
   // every elevation is a hairline ring plus a soft shadow
   TOKENS.elevation.forEach(t => assert(/^0 0 0 1px rgba\(/.test(v[t]) && v[t].split('),').length >= 3, `${t} is not ring + two shadows: ${v[t]}`));
 });
 // colours, shadows and radii in the stylesheet come from the tokens; the few literal colours left are listed with their reason
 const LITERAL_OK = [
-  /^#intro/, // the intro paints before the app styles matter: its own light radial backdrop
-  /^#welcome$/, // the welcome veil fades the map with the background colour at several alphas
-  /^\.lb\b/ // map labels: a near-opaque white tablet keeps the name readable over the 3D city
+  /^#intro/ // the intro paints before the app styles matter: its own light radial backdrop
 ];
 test('ds: colours, shadows and radii come from the tokens', async open => {
   const { page } = await open(); await ready(page);
@@ -1029,26 +1132,35 @@ test('rank: the chosen district row is marked', async open => {
   await page.click('[data-act="tab:rank"]'); await page.waitForTimeout(500);
   eq(await page.$$eval('.rank tr.cur', trs => trs.map(tr => tr.dataset.act)), ['pick:4'], 'marked rows');
 });
-test('ui: district hero shows ring, name, rank and a verdict against the city', async open => {
+test('ui: district hero shows score, name, rank and a verdict against the city', async open => {
   const { page } = await open(); await ready(page);
   await page.evaluate(() => UT.selectD(1)); await page.waitForTimeout(1000);
   const h = await page.evaluate(() => {
     const q = s => document.querySelector('.hero ' + s), d = UT.CITY.ds[1], m = UT.CITY.ds.reduce((s, x) => s + x.idx, 0) / UT.CITY.ds.length;
-    return { ring: !!q('.ring'), name: q('h1') && q('h1').textContent, rank: q('.rk') && q('.rk').textContent, vs: q('.vs') && q('.vs').textContent, delta: Math.round(d.idx - m) };
+    return { score: !!q('.ixn'), name: q('h1') && q('h1').textContent, rank: (document.querySelector('.dnav .rk') || {}).textContent, vs: q('.vs') && q('.vs').textContent, delta: Math.round(d.idx - m) };
   });
-  assert(h.ring && h.name && /из 7/.test(h.rank || ''), 'hero parts: ' + JSON.stringify(h));
+  assert(h.score && h.name && /из 7/.test(h.rank || ''), 'hero parts: ' + JSON.stringify(h));
   assert(h.vs && h.vs.includes(String(Math.abs(h.delta))) && /средн/.test(h.vs), 'verdict against the city mean: ' + JSON.stringify(h));
 });
-test('ui: the chosen lens is a raised pill on a sunken track', async open => {
+test('ui: the chosen layer wears its own colour, and its name reads on it', async open => {
   const { page } = await open(); await ready(page);
-  const s = await page.evaluate(() => {
-    const seg = getComputedStyle(document.querySelector('#lens .seg')), ind = getComputedStyle(document.querySelector('#lens .sind')), on = getComputedStyle(document.querySelector('#lens .seg [aria-selected="true"]'));
-    const root = getComputedStyle(document.documentElement), hex = c => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
-    return { track: seg.backgroundColor, sunken: hex(root.getPropertyValue('--sunken')), pill: ind.backgroundColor, paper: hex(root.getPropertyValue('--paper')), shadow: ind.boxShadow, weight: +on.fontWeight };
-  });
-  eq(s.track, s.sunken, 'track colour');
-  eq(s.pill, s.paper, 'pill colour');
-  assert(s.shadow !== 'none' && s.weight >= 600, 'raised pill with a strong label: ' + JSON.stringify(s));
+  const seen = new Set();
+  for (const k of ['idx', 'pm', 'lst', 'green', 'transit']) {
+    await page.evaluate(k => UT.setLens(k), k);
+    await settle(page, '#lens .sind');
+    await page.waitForTimeout(320);
+    const s = await page.evaluate(k => {
+      const cs = getComputedStyle, on = document.querySelector('#lens .seg [aria-selected="true"]'), off = document.querySelector('#lens .seg [aria-selected="false"]');
+      const hex = c => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = cs(e).color; e.remove(); return v; };
+      return { chosen: on.dataset.act, plate: cs(document.querySelector('#lens .sind')).backgroundColor, want: hex(cs(document.documentElement).getPropertyValue('--l-' + k)), ink: cs(on).color, track: cs(document.querySelector('#lens .seg')).backgroundColor, paper: hex(cs(document.documentElement).getPropertyValue('--paper')), offInk: cs(off).color };
+    }, k);
+    eq(s.chosen, 'lens:' + k, 'chosen layer');
+    eq(s.plate, s.want, `${k}: the plate's colour`);
+    eq(s.track, s.paper, 'the other layers stay on paper');
+    assert(crOf(rgbOf(s.ink), rgbOf(s.plate)) >= 4.5 && crOf(rgbOf(s.offInk), rgbOf(s.track)) >= 4.5, `${k}: names read on their ground: ${JSON.stringify(s)}`);
+    seen.add(s.plate);
+  }
+  eq(seen.size, 5, 'five layers, five colours');
 });
 test('ui: tab and lens indicators slide with transform only', async open => {
   const { page } = await open(); await ready(page);
@@ -1161,14 +1273,14 @@ test('layout: the card is wider on big screens and stays narrow on tablets', asy
   assert(W[768].rank === W[768].city && W[1024].rank === W[1024].city, 'the ranking keeps the tablet card: ' + JSON.stringify(W));
   assert(W[1366].rank > W[1366].city, 'the ranking widens the laptop card: ' + JSON.stringify(W));
 });
-test('layout: the city title stays on one line on tablets and phones', async open => {
-  for (const [w, h] of [[768, 1024], [1024, 768], [390, 844], [360, 800]]) {
-    const env = await open({ viewport: { width: w, height: h }, touch: true }); await ready(env.page);
-    if (w < 760) await env.page.evaluate(() => UT.setSheet('half'));
+test('layout: the longest city name stays whole and on one line on every screen', async open => {
+  for (const [w, h] of [[1440, 900], [1024, 768], [768, 1024], [844, 390], [390, 844], [360, 800], [320, 568]]) {
+    const env = await open({ viewport: { width: w, height: h }, touch: w < 1100 }); await ready(env.page);
     await calm(env.page);
-    const lines = await env.page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('#pbody .ph h1')); return new Set([...r.getClientRects()].map(q => Math.round(q.top))).size; });
+    const r = await env.page.evaluate(() => { const e = document.querySelector('#cityName'), g = document.createRange(); g.selectNodeContents(e); return { text: e.textContent, lines: new Set([...g.getClientRects()].map(q => Math.round(q.top))).size, cut: e.scrollWidth - e.clientWidth }; });
     await env.ctx.close();
-    eq(lines, 1, `title lines at ${w}`);
+    eq([r.text, r.lines], ['Усть-Каменогорск', 1], `name and lines at ${w}×${h}`);
+    assert(r.cut <= 1, `the name is cut by ${r.cut} px at ${w}×${h}`);
   }
 });
 test('rank: a district card highlights as one piece on hover', async open => {
@@ -1347,14 +1459,19 @@ test('design: the land around the city fades into the page background', async op
     return { far: far && pick(far[0], far[1]), at: far, city: pick(cx, cy) };
   });
   assert(r.far, 'a point far outside the city is on screen');
-  const bg = [238, 240, 236], dist = p => Math.hypot(p[0] - bg[0], p[1] - bg[1], p[2] - bg[2]);
+  const bg = [231, 237, 240], dist = p => Math.hypot(p[0] - bg[0], p[1] - bg[1], p[2] - bg[2]);
   assert(dist(r.far) < 14, `far land close to the background: ${r.far} at ${r.at.map(Math.round)}`);
   assert(dist(r.city) > 14, `the city itself keeps its colours: ${r.city}`);
 });
 test('design: Ask AI is the one filled button in the top bar', async open => {
   const { page } = await open();
   await ready(page);
-  const r = await page.evaluate(() => ['#bAsk', '#bSearch', '#bShow', '#bShare', '#bLang'].map(s => { const e = document.querySelector(s), cs = getComputedStyle(e); return [s, cs.backgroundColor, cs.color, getComputedStyle(e.querySelector('.i') || e).color]; }));
+  // the ground a button stands on: its own, or that of the toolbar it lies on
+  const r = await page.evaluate(() => ['#bAsk', '#bSearch', '#bShow', '#bShare', '#bLang'].map(s => {
+    const e = document.querySelector(s), cs = getComputedStyle(e);
+    let g = e; while (g && /, 0\)$|transparent/.test(getComputedStyle(g).backgroundColor)) g = g.parentElement;
+    return [s, g ? getComputedStyle(g).backgroundColor : 'none', cs.color, getComputedStyle(e.querySelector('.i') || e).color];
+  }));
   const [, abg, afg, aic] = r[0];
   assert(lumOf(rgbOf(abg)) < 0.08, 'Ask AI is filled dark: ' + abg);
   assert(crOf(rgbOf(afg), rgbOf(abg)) >= 4.5 && crOf(rgbOf(aic), rgbOf(abg)) >= 3, `Ask AI text and icon read on it: ${afg}, ${aic} on ${abg}`);
@@ -1363,7 +1480,7 @@ test('design: Ask AI is the one filled button in the top bar', async open => {
 test('design: the district score sits on a plate tinted with its comfort colour', async open => {
   const { page } = await open();
   await ready(page);
-  const plate = async i => { await page.evaluate(i => UT.selectD(i), i); await page.waitForTimeout(250); return page.$eval('.score', e => getComputedStyle(e).backgroundColor); };
+  const plate = async i => { await page.evaluate(i => UT.selectD(i), i); await page.waitForTimeout(250); return page.$eval('.hero .ixn', e => getComputedStyle(e).backgroundColor); };
   const ds = await page.evaluate(() => UT.CITY.ds.map(d => d.idx));
   const best = ds.indexOf(Math.max(...ds)), worst = ds.indexOf(Math.min(...ds));
   const [br, bg, bb] = rgbOf(await plate(best)), [wr, wg, wb] = rgbOf(await plate(worst));
@@ -1394,7 +1511,7 @@ const cityOnScreen = page => page.evaluate(() => {
   const E = UT.E, W = innerWidth, H = innerHeight, off = UT.E && window.__off ? window.__off : null;
   const top = document.querySelector('#top').getBoundingClientRect().bottom, lens = document.querySelector('#lens').getBoundingClientRect();
   const phone = innerWidth < 760, pr = document.querySelector('#panel').getBoundingClientRect();
-  const area = phone ? { l: 0, r: W, t: top, b: lens.top } : { l: pr.right, r: W, t: top, b: lens.top };
+  const area = phone ? { l: 0, r: W, t: top, b: lens.top } : { l: lens.right, r: W, t: 0, b: H };
   const pts = UT.CITY.ds.map(d => { const v = new THREE.Vector3(d.cen[0], UT.hT(d.cen[0], d.cen[1]), d.cen[1]).project(E.cam); return [Math.round((v.x * 0.5 + 0.5) * W), Math.round((-v.y * 0.5 + 0.5) * H)]; });
   return { area, pts, out: pts.filter(([x, y]) => x < area.l || x > area.r || y < area.t || y > area.b), a: UT.camState().a };
 });
@@ -1440,6 +1557,19 @@ test('tour: a tap on the map stops it, turns the map north and picks no district
   await page.waitForTimeout(1500);
   assert(!(await page.evaluate(() => document.body.classList.contains('touring'))), 'it does not start again right away');
 });
+test('tour: a pinch that stops it keeps its zoom, even when one finger holds still', async open => {
+  const { page, ctx } = await tourOpen(open, { mobile: true });
+  await page.waitForFunction(() => document.body.classList.contains('touring') && UT.E.ctl.autoRotate, null, { timeout: 15000 });
+  const d0 = await page.evaluate(() => UT.camState().d), touch = await fingers(ctx, page);
+  // the thumb rests at one place, the forefinger moves away from it
+  await touch('touchStart', [[150, 330]]);
+  await touch('touchStart', [[150, 330], [200, 300]]);
+  for (let i = 1; i <= 10; i++) { await touch('touchMove', [[150, 330], [200 + i * 11, 300 - i * 11]]); await page.waitForTimeout(16); }
+  await touch('touchEnd', []);
+  await page.waitForTimeout(1300);
+  const d1 = await page.evaluate(() => UT.camState().d);
+  assert(d1 < d0 * 0.5, `the map stays where the fingers left it: ${Math.round(d0)} → ${Math.round(d1)} m`);
+});
 test('tour: after a long time untouched the camera pulls back and circles again', async open => {
   const { page } = await tourOpen(open, {}, { entry: 600000, lens: 900, long: 2500 });
   await page.mouse.click(700, 30);
@@ -1465,6 +1595,9 @@ test('tour: no tour with reduced motion, in the presentation or under the welcom
     await env.ctx.close();
   }
 });
+// the map has come to rest: the test browser draws in software, and a frame still being drawn would hold the finger's
+// next move back, so that a flick arrives as a slow drag
+const mapRests = page => page.waitForFunction(() => !UT.E.raf && !UT.E.anims.length && !UT.E.light, null, { timeout: 30000, polling: 60 });
 // a finger on the phone screen (touch events through the browser's input pipeline, as on a real phone)
 async function finger(page, x, y) {
   const cdp = await page.context().newCDPSession(page);
@@ -1480,7 +1613,7 @@ const sheetBox = page => page.evaluate(() => ({ top: Math.round(document.querySe
 test('sheet: a finger on the header lifts the sheet without a jump, and the layer dock rides with it', async open => {
   const { page } = await open({ mobile: true });
   await ready(page);
-  await page.waitForTimeout(500);
+  await mapRests(page);
   // touch input reaches the page with the next frame: wait one before reading positions
   const s0 = await sheetBox(page), f = await finger(page, 200, s0.top + 30);
   await f.to(200, s0.top + 20, 2);
@@ -1501,21 +1634,24 @@ test('sheet: a finger on the header lifts the sheet without a jump, and the laye
 test('sheet: a quick flick moves the sheet one step in its direction', async open => {
   const { page } = await open({ mobile: true });
   await ready(page);
-  await page.waitForTimeout(500);
+  await mapRests(page);
   let s = await sheetBox(page), f = await finger(page, 200, s.top + 30);
   await f.to(200, s.top - 30, 4, 12);
   await f.up();
   await page.waitForTimeout(600);
+  await mapRests(page);
   eq((await sheetBox(page)).sheet, 'half', 'a 60 px flick up from peek opens half');
   s = await sheetBox(page); f = await finger(page, 200, s.top + 20);
   await f.to(200, s.top - 40, 4, 12);
   await f.up();
   await page.waitForTimeout(600);
+  await mapRests(page);
   eq((await sheetBox(page)).sheet, 'full', 'a flick up from half opens full');
   s = await sheetBox(page); f = await finger(page, 200, s.top + 20);
   await f.to(200, s.top + 80, 4, 12);
   await f.up();
   await page.waitForTimeout(600);
+  await mapRests(page);
   eq((await sheetBox(page)).sheet, 'half', 'a flick down from full goes to half');
 });
 test('sheet: a full sheet scrolls its content, and pulled down from the top it comes down', async open => {

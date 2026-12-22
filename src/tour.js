@@ -49,6 +49,8 @@ function tourTick() {
 // every press, key or wheel counts as someone using the app
 function tourInput(e) {
   TOUR.last = performance.now();
+  // a second finger: the touch that stopped the tour was the start of a pinch, not a tap
+  if (e.type === 'pointerdown' && TOUR.tap) { TOUR.tap = null; TOUR.eat = false; return; }
   if (!TOUR.on) return;
   const onMap = e.type === 'pointerdown' && E.R && e.target === E.R.domElement;
   tourStop();

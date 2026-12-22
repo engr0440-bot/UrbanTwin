@@ -106,6 +106,8 @@ const RAMP = {
   green: [[0, '#ECEADD'], [0.5, '#9EC487'], [1, '#2C7A4B']],
   transit: [[0, '#ECEDEE'], [0.5, '#93B4DB'], [1, '#2B57A3']]
 };
+// the interface's ink, for text and digits placed on data colours
+const INK = '#0F2A38';
 const hex2 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const rgb2hex = a => '#' + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
 // WCAG contrast ratio of two #RRGGBB colours
@@ -178,16 +180,20 @@ function refreshIndex() { CITY.ds.forEach(d => { d.idx = comfort(d); }); }
 const verdict = c => (c >= 66 ? L('высокий', 'high', 'жоғары') : c >= 40 ? L('средний', 'medium', 'орташа') : L('низкий', 'low', 'төмен'));
 
 // lens value & colour for a district
+// the comfort colours run from the city's lowest index to its highest, as the legend says; at least 20 points wide,
+// so that near-equal districts are not painted as opposites
+function idxSpan() {
+  const v = CITY.ds.map(d => d.idx), lo = Math.min(...v), hi = Math.max(...v), pad = Math.max(0, 20 - (hi - lo)) / 2;
+  return [lo - pad, hi + pad];
+}
 function lensVal(k, d) { return k === 'idx' ? d.idx : d[k]; }
 function lensT(k, d) {
-  if (k === 'idx') return d.idx / 100;
-  const [lo, hi] = CITY.bounds[k];
+  const [lo, hi] = k === 'idx' ? idxSpan() : CITY.bounds[k];
   if (k === 'lst') { const a = Math.max(Math.abs(lo), Math.abs(hi), 0.5); return 0.5 + d.lst / (2 * a); }
   return hi - lo > 1e-9 ? (d[k] - lo) / (hi - lo) : 0.5;
 }
 const lensHex = (k, d) => ramp(RAMP[k], lensT(k, d));
 const lensFmt = (k, v) => (k === 'idx' ? nf(v, 0) : fmv(k, v));
-const lensInk = (k, d) => inkFor(lensHex(k, d));
 const lensGood = k => (k === 'idx' ? 1 : BAD[k] ? -1 : 1);
 
 // diagnosis rules (paper, Table 2)
@@ -297,7 +303,12 @@ async function loadLive(done) {
   done && done();
 }
 const liveOf = id => (LIVE.st === 'live' || LIVE.st === 'cache' ? LIVE.c[id] || null : null);
-const windName = deg => { if (deg == null) return ''; const ru = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'], en = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], kk = ['С', 'СШ', 'Ш', 'ОШ', 'О', 'ОБ', 'Б', 'СБ']; const k = Math.round((((deg % 360) + 360) % 360) / 45) % 8; return (S.lang === 'en' ? en : S.lang === 'kk' ? kk : ru)[k]; };
+// where the wind blows from, in words: a lone letter after the speed read as a figure ("3 м/с З")
+const WIND = { ru: ['северный', 'северо-восточный', 'восточный', 'юго-восточный', 'южный', 'юго-западный', 'западный', 'северо-западный'],
+  en: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
+  kk: ['солтүстік', 'солтүстік-шығыс', 'шығыс', 'оңтүстік-шығыс', 'оңтүстік', 'оңтүстік-батыс', 'батыс', 'солтүстік-батыс'] };
+const windName = deg => (deg == null ? '' : (WIND[S.lang] || WIND.ru)[Math.round((((deg % 360) + 360) % 360) / 45) % 8]);
+const windSay = (deg, v) => { const w = windName(deg), n = nf(v, 0); return w ? L(`ветер ${w}, ${n} м/с`, `${w} wind, ${n} m/s`, `${w} желі, ${n} м/с`) : L(`ветер ${n} м/с`, `wind ${n} m/s`, `жел ${n} м/с`); };
 function liveHTML() {
   const lv = liveOf(S.city);
   if (!lv || lv.pm == null) return '';
@@ -306,11 +317,26 @@ function liveHTML() {
     ? L(`Это весь город прямо сейчас. Карта показывает оценку за год по районам: в среднем ${nf(avg, 1)} мкг/м³.`, `This is the whole city right now. The map shows a yearly estimate by district: ${nf(avg, 1)} µg/m³ on average.`, `Бұл — қазір бүкіл қала. Картада аудандар бойынша жылдық баға: орташа ${nf(avg, 1)} мкг/м³.`)
     : k === 'lst' ? L('Это температура воздуха сейчас. Карта показывает другое: как нагревается поверхность в жаркие дни лета 2025 — где в городе жарче, а где прохладнее, а не погоду.', 'This is the air temperature now. The map shows something else: how hot the ground gets on hot days of summer 2025 — where the city runs hotter or cooler, not the weather.', 'Бұл — қазір ауа температурасы. Картада басқа нәрсе: 2025 жылғы жаздың ыстық күндері жер беті қалай қызады — қаланың қай жері ыстық, қай жері салқын, ауа райы емес.')
     : L('Это погода сейчас. Карта показывает данные спутника и карты города, а не погоду.', 'This is the weather now. The map shows satellite and map data, not the weather.', 'Бұл — қазіргі ауа райы. Картада ауа райы емес, серік пен қала картасының деректері.');
-  return `<section class="live"><h2>${L('Погода сейчас', 'Weather now', 'Қазіргі ауа райы')} <i class="tag live">LIVE</i></h2>
-    <p class="hint">${note}</p>
-    <div class="kpis"><div><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${L('в', '', 'ДДСҰ тәуліктік нормасынан')} ${nf(lv.pm / BRIEF_WHO, 1)} ${L('раза выше суточной нормы ВОЗ', '× the WHO daily guideline', 'есе жоғары')}</span></div>${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air', 'ауа')}${lv.ws != null ? `<br>${L('ветер', 'wind', 'жел')} ${nf(lv.ws, 0)} ${L('м/с', 'm/s', 'м/с')} ${windName(lv.wd)}` : ''}</span></div>` : ''}</div>
+  return `<section class="live" id="today"><h2>${L('Погода сейчас', 'Weather now', 'Қазіргі ауа райы')} <i class="tag live">LIVE</i></h2>
+    <div class="kpis">${lv.t != null ? `<div><b>${nf(lv.t, 0)}°</b><span>${L('воздух', 'air', 'ауа')}${lv.ws != null ? `<br>${windSay(lv.wd, lv.ws)}` : ''}</span></div>` : ''}<div class="a${pmBand(lv.pm)}"><b>${nf(lv.pm, 0)}</b><span>PM2.5, ${MET.pm.u()}<br>${whoDay(lv.pm)}</span></div></div>
     ${dayHTML(lv)}
+    <p class="hint">${note}</p>
     <p class="src">Open-Meteo, CAMS ${L('(модель атмосферы, ~40 км)', '(atmospheric model, ~40 km)', '(атмосфера моделі, ~40 км)')}, <time datetime="${esc(lv.time)}">${esc(lv.time.replace('T', ' '))}</time></p></section>`;
+}
+// how a PM2.5 reading compares with the WHO daily guideline, in words; and its band: 0 within it … 3 very polluted
+const pmBand = v => (v <= BRIEF_WHO ? 0 : v <= 35 ? 1 : v <= 55 ? 2 : 3);
+const whoDay = v => (v <= BRIEF_WHO ? L('в пределах суточной нормы ВОЗ', 'within the WHO daily guideline', 'ДДСҰ тәуліктік нормасы шегінде')
+  : L(`в ${nf(v / BRIEF_WHO, 1)} раза выше суточной нормы ВОЗ`, `${nf(v / BRIEF_WHO, 1)}× the WHO daily guideline`, `ДДСҰ тәуліктік нормасынан ${nf(v / BRIEF_WHO, 1)} есе жоғары`));
+// the masthead's line under the city name: the weather and air now where they are known, otherwise the city in figures
+function nowHTML() {
+  const lv = liveOf(S.city), C = CITY && CITY.id === S.city ? CITY.C : null;
+  if (lv && lv.pm != null) {
+    const d = todayOf(lv.days), sky = d && bOk(d.code) ? wmoText(d.code, S.lang) : '';
+    return `<button type="button" data-act="today" aria-label="${L('Погода и воздух сейчас, подробнее', 'Weather and air now, details', 'Қазіргі ауа райы мен ауа, толығырақ')}">${lv.t != null ? `<b>${nf(lv.t, 0)}°</b>` : ''}${sky ? `<span>${esc(sky)}</span>` : ''}<b class="aq a${pmBand(lv.pm)}">PM2.5 ${nf(lv.pm, 0)}</b><span class="wh">${lv.pm > BRIEF_WHO ? L(`в ${nf(lv.pm / BRIEF_WHO, 1)} раза выше нормы`, `${nf(lv.pm / BRIEF_WHO, 1)}× the guideline`, `нормадан ${nf(lv.pm / BRIEF_WHO, 1)} есе жоғары`) : L('в пределах нормы', 'within the guideline', 'норма шегінде')}</span></button>`;
+  }
+  if (!C) return '';
+  const n = CITY.ds.length, c = C.meta.counts;
+  return `<p>${L(`${n} ${CITY.zones ? plural(n, 'зона', 'зоны', 'зон') : plural(n, 'район', 'района', 'районов')}, ${big(c.buildings)} зданий, ${nf(c.roads_km, 0)} км улиц`, `${n} ${CITY.zones ? 'zones' : 'districts'}, ${big(c.buildings)} buildings, ${nf(c.roads_km, 0)} km of streets`, `${n} ${CITY.zones ? 'аймақ' : 'аудан'}, ${big(c.buildings)} ғимарат, ${nf(c.roads_km, 0)} км көше`)}</p>`;
 }
 // today's forecast in one line, with up to two tips, and the button for the morning brief
 function dayHTML(lv) {
@@ -362,7 +388,7 @@ function airHTML() {
   else body = `${a.pm != null ? `<div class="airv ${band[AIRBAND(a.pm)]}"><b>${nf(a.pm, a.pm < 10 ? 1 : 0)}</b><span>PM2.5, ${MET.pm.u()}${a.place || a.time ? `<br>${esc([a.place, a.time].filter(Boolean).join(', '))}` : ''}</span></div>` : ''}
     ${a.note ? `<p class="airn">${esc(a.note)}</p>` : ''}
     ${a.src && a.src.length ? `<p class="src">${L('Источники', 'Sources', 'Дереккөздер')}: ${a.src.map(x => `<a class="lnk" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(String(x.title || hostOf(x.url)).slice(0, 60))}</a>`).join(', ')}</p>` : ''}
-    <p class="src">${L('Найдено Claude в интернете', 'Found on the web by Claude', 'Claude интернеттен тапты')}, ${new Date(a.at).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })} · <button type="button" class="lnk" data-act="airnow">${L('Обновить', 'Refresh', 'Жаңарту')}</button></p>`;
+    <p class="src">${L('Найдено Claude в интернете', 'Found on the web by Claude', 'Claude интернеттен тапты')}, ${new Date(a.at).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })}. <button type="button" class="lnk" data-act="airnow">${L('Обновить', 'Refresh', 'Жаңарту')}</button></p>`;
   return `<section id="air"><h2>${L('Воздух сейчас', 'Air right now', 'Ауа қазір')}</h2>${body}</section>`;
 }
 function renderAir() { const el = $('#air'), h = airHTML(); if (el) { if (h) el.outerHTML = h; else el.remove(); } }

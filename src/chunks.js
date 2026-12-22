@@ -351,12 +351,14 @@ function farFlat(list) {
 // ---------------- time-sliced build: far blocks first, then chunks nearest to the focus ----------------
 const yieldTask = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
 // run a generator in slices of at most `ms` milliseconds, letting the browser paint and handle input in between
+// while the map moves or a finger is on it, a slice is shorter, so that building leaves the frame to the gesture
+const busyMap = () => typeof E !== 'undefined' && E.ctl && (E.ctl.ptrs.size > 0 || !!E.fly || E.light);
 async function runSliced(gen, alive, ms = 8) {
   let t0 = performance.now();
   for (;;) {
     const r = gen.next();
     if (r.done) return { done: true, value: r.value };
-    if (performance.now() - t0 > ms) { await yieldTask(); if (!alive()) return { done: false }; t0 = performance.now(); }
+    if (performance.now() - t0 > (busyMap() ? ms / 2 : ms)) { await yieldTask(); if (!alive()) return { done: false }; t0 = performance.now(); }
   }
 }
 // add.block(B) once a block's far meshes exist, add.chunk(ch, B) per chunk; add.far() when every block is in.

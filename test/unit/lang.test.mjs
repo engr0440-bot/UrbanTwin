@@ -119,10 +119,10 @@ test('numbers and time in the Kazakh format', () => {
 
 test('wind directions in Kazakh', () => {
   inLang('kk', () => {
-    assert.equal(M.windName(0), 'С');
-    assert.equal(M.windName(90), 'Ш');
-    assert.equal(M.windName(180), 'О');
-    assert.equal(M.windName(225), 'ОБ');
+    assert.equal(M.windName(0), 'солтүстік');
+    assert.equal(M.windName(90), 'шығыс');
+    assert.equal(M.windName(180), 'оңтүстік');
+    assert.equal(M.windName(225), 'оңтүстік-батыс');
   });
-  assert.equal(inLang('ru', () => M.windName(90)), 'В');
+  assert.equal(inLang('ru', () => M.windName(90)), 'восточный');
 });

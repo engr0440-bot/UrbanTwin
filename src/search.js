@@ -53,10 +53,16 @@ function searchIndex() {
   });
   return SR.idx;
 }
+// the other cities are found too: from any city, a name typed here opens that city
+function cityHits(q) {
+  const n = searchNorm(q);
+  if (n.length < 2) return [];
+  return CITIES.filter(c => c.id !== S.city && c.n.some(x => { const k = searchNorm(x); return k.startsWith(n) || latin(k).startsWith(n); })).map(c => ({ t: 'c', id: c.id, name: cn(c) }));
+}
 function openSearch() {
   const el = $('#search');
   el.innerHTML = `<div class="sbox"><button type="button" class="ib" data-act="searchclose" aria-label="${L('Закрыть поиск', 'Close search', 'Іздеуді жабу')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <input id="sq" type="search" autocomplete="off" enterkeyhint="search" placeholder="${L('Район или улица', 'District or street', 'Аудан немесе көше')}" aria-label="${L('Район или улица', 'District or street', 'Аудан немесе көше')}" aria-controls="sres"></div>
+    <input id="sq" type="search" autocomplete="off" enterkeyhint="search" placeholder="${L('Район, улица или город', 'District, street or city', 'Аудан, көше немесе қала')}" aria-label="${L('Район, улица или город', 'District, street or city', 'Аудан, көше немесе қала')}" aria-controls="sres"></div>
     <div id="sres" role="listbox"></div>`;
   el.hidden = false;
   document.body.classList.add('search-on');
@@ -81,7 +87,8 @@ function closeSearch() {
 function searchInput() {
   const inp = $('#sq');
   if (!inp) return;
-  SR.res = query(SR.idx || [], inp.value, 8);
+  const hits = query(SR.idx || [], inp.value, 8), ds = hits.filter(e => e.t === 'd');
+  SR.res = [...ds, ...cityHits(inp.value), ...hits.filter(e => e.t !== 'd')].slice(0, 9);
   SR.act = 0;
   renderResults();
 }
@@ -94,14 +101,20 @@ function renderResults() {
   const box = $('#sres');
   if (!box) return;
   const q = ($('#sq') || {}).value || '';
-  if (!q.trim()) { box.innerHTML = SR.loading ? `<p class="smsg">${L('Загружаю улицы…', 'Loading streets…', 'Көшелер жүктелуде…')}</p>` : ''; return; }
+  // nothing typed yet: the districts of this city, ready to pick
+  if (!q.trim()) {
+    box.innerHTML = (CITY ? `<p class="sgrp">${CITY.zones ? L('Зоны', 'Zones', 'Аймақтар') : L('Районы', 'Districts', 'Аудандар')}</p><div class="sall">${CITY.ds.slice().sort((a, b) => b.idx - a.idx).map(d => `<button type="button" class="chip" data-act="spickd:${d.i}">${esc(dl(d))}</button>`).join('')}</div>` : '')
+      + (SR.loading ? `<p class="smsg">${L('Загружаю улицы…', 'Loading streets…', 'Көшелер жүктелуде…')}</p>` : '');
+    return;
+  }
   if (!SR.res.length) { box.innerHTML = `<p class="smsg">${SR.loading ? L('Загружаю улицы…', 'Loading streets…', 'Көшелер жүктелуде…') : L('Ничего не нашлось. Проверьте название или введите часть слова.', 'Nothing found. Check the name or type part of a word.', 'Ештеңе табылмады. Атауын тексеріңіз немесе сөздің бір бөлігін енгізіңіз.')}</p>`; return; }
   let html = '', last = '';
   SR.res.forEach((e, n) => {
     if (e.t === 'd' && !(CITY && CITY.ds[e.i])) return;
-    if (e.t !== last) { last = e.t; html += `<p class="sgrp">${e.t === 'd' ? (CITY && CITY.zones ? L('Зоны', 'Zones', 'Аймақтар') : L('Районы', 'Districts', 'Аудандар')) : L('Улицы', 'Streets', 'Көшелер')}</p>`; }
-    const nm = e.t === 'd' ? dl(CITY.ds[e.i]) : S.lang === 'en' && e.en ? e.en : S.lang === 'kk' && e.kk ? e.kk : e.name;
-    const sub = e.t === 'd' ? lensFmt(S.lens, lensVal(S.lens, CITY.ds[e.i])) : streetPlace(e);
+    if (e.t !== last) { last = e.t; html += `<p class="sgrp">${e.t === 'd' ? (CITY && CITY.zones ? L('Зоны', 'Zones', 'Аймақтар') : L('Районы', 'Districts', 'Аудандар')) : e.t === 'c' ? L('Города', 'Cities', 'Қалалар') : L('Улицы', 'Streets', 'Көшелер')}</p>`; }
+    const lv = e.t === 'c' ? liveOf(e.id) : null;
+    const nm = e.t === 'd' ? dl(CITY.ds[e.i]) : e.t === 'c' ? e.name : S.lang === 'en' && e.en ? e.en : S.lang === 'kk' && e.kk ? e.kk : e.name;
+    const sub = e.t === 'd' ? lensFmt(S.lens, lensVal(S.lens, CITY.ds[e.i])) : e.t === 'c' ? (lv && lv.t != null ? nf(lv.t, 0) + '°' : '') : streetPlace(e);
     html += `<button type="button" role="option" class="sopt" aria-selected="${n === SR.act}" data-act="spick:${n}"><span>${esc(nm)}</span><small>${esc(sub)}</small></button>`;
   });
   box.innerHTML = html;
@@ -111,6 +124,7 @@ function pickResult(e) {
   SR.last = e;
   closeSearch();
   if (e.t === 'd') { selectD(e.i); return; }
+  if (e.t === 'c') { switchCity(e.id); return; }
   if (!E.ok) return;
   const [x0, z0, x1, z1] = e.bb, s = camState(), p = 0.9, d = clamp(fitDist(x1 - x0, z1 - z0, p), 400, 30000), sh = viewShift(d, p, s.a);
   flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a: s.a }, 1200);

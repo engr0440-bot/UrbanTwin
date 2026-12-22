@@ -10,141 +10,145 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-karaganda-kk-20261221@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261221T030000Z
-DTEND:20261221T031500Z
-SUMMARY:Қарағанды: −18…−14°\, қар\, PM2.5 ең көбі 
- 23 — ДДСҰ тәуліктік нормасынан 1\,5 есе жоғ
- ары
-DESCRIPTION:−18…−14°\, қар\, PM2.5 ең көбі 23 — ДДСҰ 
- тәуліктік нормасынан 1\,5 есе жоғары.\nАуа 
- ДДСҰ нормасынан жоғары: күндіз және үлке
- н жолдардан алыс серуендеңіз.\nАяз: бірне
- ше қабат киініңіз.\n\nАудандар картасы: http
- s://engr0440-bot.github.io/UrbanTwin/#karaganda
-URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Қарағанды: −18…−14°\, қар\, PM2.5 ең кө
- бі 23 — ДДСҰ тәуліктік нормасынан 1\,5 есе 
- жоғары
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-karaganda-kk-20261222@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261222T030000Z
 DTEND:20261222T031500Z
-SUMMARY:Қарағанды: −24…−18°\, бұлтты\, PM2.5 ең к
- өбі 12
-DESCRIPTION:−24…−18°\, бұлтты\, PM2.5 ең көбі 12.\nАя
- з: бірнеше қабат киініңіз.\nАуа таза — се
- руендеуге жақсы күн.\n\nАудандар картасы: 
- https://engr0440-bot.github.io/UrbanTwin/#karaganda
-URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Қарағанды: −24…−18°\, бұлтты\, PM2.5 ең
-  көбі 12
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-karaganda-kk-20261223@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261223T030000Z
-DTEND:20261223T031500Z
-SUMMARY:Қарағанды: −24…−15°\, қар\, PM2.5 ең көбі 
- 9
-DESCRIPTION:−24…−15°\, қар\, PM2.5 ең көбі 9.\nАяз: бі
- рнеше қабат киініңіз.\nАуа таза — серуен
- деуге жақсы күн.\n\nАудандар картасы: https://
- engr0440-bot.github.io/UrbanTwin/#karaganda
-URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Қарағанды: −24…−15°\, қар\, PM2.5 ең кө
- бі 9
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-karaganda-kk-20261224@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261224T030000Z
-DTEND:20261224T031500Z
-SUMMARY:Қарағанды: −15…−12°\, қар\, PM2.5 ең көбі 
- 7
-DESCRIPTION:−15…−12°\, қар\, PM2.5 ең көбі 7.\nАяз: бі
- рнеше қабат киініңіз.\nАуа таза — серуен
- деуге жақсы күн.\n\nАудандар картасы: https://
- engr0440-bot.github.io/UrbanTwin/#karaganda
-URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Қарағанды: −15…−12°\, қар\, PM2.5 ең кө
- бі 7
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-karaganda-kk-20261225@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261225T030000Z
-DTEND:20261225T031500Z
-SUMMARY:Қарағанды: −13…−11°\, қар\, PM2.5 ең көбі 
- 16 — ДДСҰ тәуліктік нормасынан 1\,0 есе жоғ
- ары
-DESCRIPTION:−13…−11°\, қар\, PM2.5 ең көбі 16 — ДДСҰ 
- тәуліктік нормасынан 1\,0 есе жоғары.\nАуа 
- ДДСҰ нормасынан жоғары: күндіз және үлке
- н жолдардан алыс серуендеңіз.\n\nАудандар
-  картасы: https://engr0440-bot.github.io/UrbanTwin/#karaganda
-URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Қарағанды: −13…−11°\, қар\, PM2.5 ең кө
- бі 16 — ДДСҰ тәуліктік нормасынан 1\,0 есе 
- жоғары
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-karaganda-kk-20261226@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261226T030000Z
-DTEND:20261226T031500Z
-SUMMARY:Қарағанды: −12…−8°\, бұлтты
-DESCRIPTION:−12…−8°\, бұлтты.\n\nАудандар картас
+SUMMARY:Қарағанды: −24…−17°\, бұлтты\, PM2.5 ең к
+ өбі 15 — ДДСҰ тәуліктік нормасынан 1\,0 есе
+  жоғары
+DESCRIPTION:−24…−17°\, бұлтты\, PM2.5 ең көбі 15 — Д
+ ДСҰ тәуліктік нормасынан 1\,0 есе жоғары.\n
+ Ауа ДДСҰ нормасынан жоғары: күндіз және 
+ үлкен жолдардан алыс серуендеңіз.\nАяз: б
+ ірнеше қабат киініңіз.\n\nАудандар картас
  ы: https://engr0440-bot.github.io/UrbanTwin/#karaganda
 URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Қарағанды: −12…−8°\, бұлтты
+DESCRIPTION:Қарағанды: −24…−17°\, бұлтты\, PM2.5 ең
+  көбі 15 — ДДСҰ тәуліктік нормасынан 1\,0 е
+ се жоғары
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-kk-20261223@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261223T030000Z
+DTEND:20261223T031500Z
+SUMMARY:Қарағанды: −24…−16°\, қар\, PM2.5 ең көбі 
+ 13
+DESCRIPTION:−24…−16°\, қар\, PM2.5 ең көбі 13.\nАяз: б
+ ірнеше қабат киініңіз.\nАуа таза — серуе
+ ндеуге жақсы күн.\n\nАудандар картасы: https:
+ //engr0440-bot.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Қарағанды: −24…−16°\, қар\, PM2.5 ең кө
+ бі 13
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-kk-20261224@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261224T030000Z
+DTEND:20261224T031500Z
+SUMMARY:Қарағанды: −16…−12°\, бұлтты\, PM2.5 ең к
+ өбі 8
+DESCRIPTION:−16…−12°\, бұлтты\, PM2.5 ең көбі 8.\nАяз
+ : бірнеше қабат киініңіз.\nАуа таза — сер
+ уендеуге жақсы күн.\n\nАудандар картасы: ht
+ tps://engr0440-bot.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Қарағанды: −16…−12°\, бұлтты\, PM2.5 ең
+  көбі 8
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-kk-20261225@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261225T030000Z
+DTEND:20261225T031500Z
+SUMMARY:Қарағанды: −15…−11°\, бұлтты\, PM2.5 ең к
+ өбі 20 — ДДСҰ тәуліктік нормасынан 1\,3 есе
+  жоғары
+DESCRIPTION:−15…−11°\, бұлтты\, PM2.5 ең көбі 20 — Д
+ ДСҰ тәуліктік нормасынан 1\,3 есе жоғары.\n
+ Ауа ДДСҰ нормасынан жоғары: күндіз және 
+ үлкен жолдардан алыс серуендеңіз.\n\nАуда
+ ндар картасы: https://engr0440-bot.github.io/UrbanTwin/#karagan
+ da
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Қарағанды: −15…−11°\, бұлтты\, PM2.5 ең
+  көбі 20 — ДДСҰ тәуліктік нормасынан 1\,3 е
+ се жоғары
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-kk-20261226@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261226T030000Z
+DTEND:20261226T031500Z
+SUMMARY:Қарағанды: −12…−9°\, бұлтты\, PM2.5 ең кө
+ бі 19 — ДДСҰ тәуліктік нормасынан 1\,3 есе 
+ жоғары
+DESCRIPTION:−12…−9°\, бұлтты\, PM2.5 ең көбі 19 — ДД
+ СҰ тәуліктік нормасынан 1\,3 есе жоғары.\nА
+ уа ДДСҰ нормасынан жоғары: күндіз және ү
+ лкен жолдардан алыс серуендеңіз.\n\nАудан
+ дар картасы: https://engr0440-bot.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Қарағанды: −12…−9°\, бұлтты\, PM2.5 ең 
+ көбі 19 — ДДСҰ тәуліктік нормасынан 1\,3 ес
+ е жоғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-karaganda-kk-20261227@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261227T030000Z
 DTEND:20261227T031500Z
-SUMMARY:Қарағанды: −13…−9°\, тұман
-DESCRIPTION:−13…−9°\, тұман.\n\nАудандар картасы
+SUMMARY:Қарағанды: −11…−8°\, тұман
+DESCRIPTION:−11…−8°\, тұман.\n\nАудандар картасы
  : https://engr0440-bot.github.io/UrbanTwin/#karaganda
 URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Қарағанды: −13…−9°\, тұман
+DESCRIPTION:Қарағанды: −11…−8°\, тұман
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-kk-20261228@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261228T030000Z
+DTEND:20261228T031500Z
+SUMMARY:Қарағанды: −9…−7°\, бұлтты
+DESCRIPTION:−9…−7°\, бұлтты.\n\nАудандар картас
+ ы: https://engr0440-bot.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Қарағанды: −9…−7°\, бұлтты
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

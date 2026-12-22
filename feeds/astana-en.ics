@@ -9,33 +9,13 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-astana-en-20261221@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261221T030000Z
-DTEND:20261221T031500Z
-SUMMARY:Astana: −19…−13°\, snow\, PM2.5 up to 18 — 1.2× the WHO d
- aily guideline
-DESCRIPTION:−19…−13°\, snow\, PM2.5 up to 18 — 1.2× the WHO daily
-  guideline.\nAir above the WHO guideline: walk around midday and away from
-  busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr0440-bo
- t.github.io/UrbanTwin/#astana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Astana: −19…−13°\, snow\, PM2.5 up to 18 — 1.2× the W
- HO daily guideline
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-astana-en-20261222@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261222T030000Z
 DTEND:20261222T031500Z
-SUMMARY:Astana: −26…−19°\, overcast\, PM2.5 up to 26 — 1.7× the W
+SUMMARY:Astana: −25…−18°\, overcast\, PM2.5 up to 24 — 1.6× the W
  HO daily guideline
-DESCRIPTION:−26…−19°\, overcast\, PM2.5 up to 26 — 1.7× the WHO d
+DESCRIPTION:−25…−18°\, overcast\, PM2.5 up to 24 — 1.6× the WHO d
  aily guideline.\nSevere frost: cover your face and hands\, keep outdoor ti
  me short.\nAir above the WHO guideline: walk around midday and away from b
  usy roads.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#asta
@@ -44,92 +24,111 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Astana: −26…−19°\, overcast\, PM2.5 up to 26 — 1.7× t
+DESCRIPTION:Astana: −25…−18°\, overcast\, PM2.5 up to 24 — 1.6× t
  he WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-astana-en-20261223@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261223T030000Z
 DTEND:20261223T031500Z
-SUMMARY:Astana: −21…−14°\, snow\, wind up to 7 m/s\, PM2.5 up to 14
-DESCRIPTION:−21…−14°\, snow\, wind up to 7 m/s\, PM2.5 up to 14.\nFr
- ost: dress in layers.\nClean air: a good day for a walk.\n\nDistrict map: 
+SUMMARY:Astana: −21…−14°\, snow\, wind up to 6 m/s\, PM2.5 up to 15 
+ — 1.0× the WHO daily guideline
+DESCRIPTION:−21…−14°\, snow\, wind up to 6 m/s\, PM2.5 up to 15 — 
+ 1.0× the WHO daily guideline.\nAir above the WHO guideline: walk around m
+ idday and away from busy roads.\nFrost: dress in layers.\n\nDistrict map: 
  https://engr0440-bot.github.io/UrbanTwin/#astana
 URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Astana: −21…−14°\, snow\, wind up to 7 m/s\, PM2.5 up to
-  14
+DESCRIPTION:Astana: −21…−14°\, snow\, wind up to 6 m/s\, PM2.5 up to
+  15 — 1.0× the WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-astana-en-20261224@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261224T030000Z
 DTEND:20261224T031500Z
-SUMMARY:Astana: −14…−11°\, snow\, PM2.5 up to 11
-DESCRIPTION:−14…−11°\, snow\, PM2.5 up to 11.\nClean air: a good day
-  for a walk.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#as
- tana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Astana: −14…−11°\, snow\, PM2.5 up to 11
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-astana-en-20261225@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261225T030000Z
-DTEND:20261225T031500Z
-SUMMARY:Astana: −11…−7°\, overcast\, PM2.5 up to 12
-DESCRIPTION:−11…−7°\, overcast\, PM2.5 up to 12.\nClean air: a good 
- day for a walk.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/
- #astana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Astana: −11…−7°\, overcast\, PM2.5 up to 12
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-astana-en-20261226@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261226T030000Z
-DTEND:20261226T031500Z
-SUMMARY:Astana: −9…−6°\, overcast
-DESCRIPTION:−9…−6°\, overcast.\n\nDistrict map: https://engr0440-bot
+SUMMARY:Astana: −15…−10°\, snow\, PM2.5 up to 9
+DESCRIPTION:−15…−10°\, snow\, PM2.5 up to 9.\nFrost: dress in layers
+ .\nClean air: a good day for a walk.\n\nDistrict map: https://engr0440-bot
  .github.io/UrbanTwin/#astana
 URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Astana: −9…−6°\, overcast
+DESCRIPTION:Astana: −15…−10°\, snow\, PM2.5 up to 9
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-en-20261225@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261225T030000Z
+DTEND:20261225T031500Z
+SUMMARY:Astana: −10…−8°\, snow\, PM2.5 up to 9
+DESCRIPTION:−10…−8°\, snow\, PM2.5 up to 9.\nClean air: a good day f
+ or a walk.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#asta
+ na
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Astana: −10…−8°\, snow\, PM2.5 up to 9
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-en-20261226@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261226T030000Z
+DTEND:20261226T031500Z
+SUMMARY:Astana: −9…−5°\, overcast\, PM2.5 up to 8
+DESCRIPTION:−9…−5°\, overcast\, PM2.5 up to 8.\nClean air: a good da
+ y for a walk.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#a
+ stana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Astana: −9…−5°\, overcast\, PM2.5 up to 8
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-astana-en-20261227@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261227T030000Z
 DTEND:20261227T031500Z
-SUMMARY:Astana: −13…−6°\, overcast
-DESCRIPTION:−13…−6°\, overcast.\n\nDistrict map: https://engr0440-bo
+SUMMARY:Astana: −8…−4°\, overcast
+DESCRIPTION:−8…−4°\, overcast.\n\nDistrict map: https://engr0440-bot
+ .github.io/UrbanTwin/#astana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Astana: −8…−4°\, overcast
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-en-20261228@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261228T030000Z
+DTEND:20261228T031500Z
+SUMMARY:Astana: −10…−5°\, overcast
+DESCRIPTION:−10…−5°\, overcast.\n\nDistrict map: https://engr0440-bo
  t.github.io/UrbanTwin/#astana
 URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Astana: −13…−6°\, overcast
+DESCRIPTION:Astana: −10…−5°\, overcast
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

@@ -10,13 +10,13 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-almaty-ru-20261221@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261221T030000Z
-DTEND:20261221T031500Z
-SUMMARY:Алматы: −6…−1°\, снег\, PM2.5 до 50 — в 3\,3 
- раза выше суточной нормы ВОЗ
-DESCRIPTION:−6…−1°\, снег\, PM2.5 до 50 — в 3\,3 раза 
+UID:urbantwin-almaty-ru-20261222@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261222T030000Z
+DTEND:20261222T031500Z
+SUMMARY:Алматы: −14…−5°\, снег\, PM2.5 до 44 — в 2\,9
+  раза выше суточной нормы ВОЗ
+DESCRIPTION:−14…−5°\, снег\, PM2.5 до 44 — в 2\,9 раза 
  выше суточной нормы ВОЗ.\nВоздух грязный:
   на улице лучше в маске\, особенно утром и
   вечером.\nСнегопад: заложите больше врем
@@ -26,41 +26,19 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −6…−1°\, снег\, PM2.5 до 50 — в 3
- \,3 раза выше суточной нормы ВОЗ
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-almaty-ru-20261222@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
-DTSTART:20261222T030000Z
-DTEND:20261222T031500Z
-SUMMARY:Алматы: −16…−6°\, снег\, PM2.5 до 44 — в 2\,9
-  раза выше суточной нормы ВОЗ
-DESCRIPTION:−16…−6°\, снег\, PM2.5 до 44 — в 2\,9 раза 
- выше суточной нормы ВОЗ.\nВоздух грязный:
-  на улице лучше в маске\, особенно утром и
-  вечером.\nМороз: одевайтесь в несколько 
- слоёв.\n\nКарта районов: https://engr0440-bot.github.io/U
- rbanTwin/#almaty
-URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Алматы: −16…−6°\, снег\, PM2.5 до 44 — в 
+DESCRIPTION:Алматы: −14…−5°\, снег\, PM2.5 до 44 — в 
  2\,9 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-ru-20261223@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261223T030000Z
 DTEND:20261223T031500Z
-SUMMARY:Алматы: −18…−14°\, туман\, PM2.5 до 70 — в 4
- \,7 раза выше суточной нормы ВОЗ
-DESCRIPTION:−18…−14°\, туман\, PM2.5 до 70 — в 4\,7 раз
+SUMMARY:Алматы: −17…−13°\, туман\, PM2.5 до 64 — в 4
+ \,2 раза выше суточной нормы ВОЗ
+DESCRIPTION:−17…−13°\, туман\, PM2.5 до 64 — в 4\,2 раз
  а выше суточной нормы ВОЗ.\nВоздух очень 
  грязный: на улице маска FFP2\, окна открыва
  йте ненадолго днём.\nМороз: одевайтесь в 
@@ -70,19 +48,19 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −18…−14°\, туман\, PM2.5 до 70 — 
- в 4\,7 раза выше суточной нормы ВОЗ
+DESCRIPTION:Алматы: −17…−13°\, туман\, PM2.5 до 64 — 
+ в 4\,2 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-ru-20261224@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261224T030000Z
 DTEND:20261224T031500Z
-SUMMARY:Алматы: −17…−13°\, туман\, PM2.5 до 61 — в 4
- \,1 раза выше суточной нормы ВОЗ
-DESCRIPTION:−17…−13°\, туман\, PM2.5 до 61 — в 4\,1 раз
+SUMMARY:Алматы: −18…−13°\, туман\, PM2.5 до 68 — в 4
+ \,5 раза выше суточной нормы ВОЗ
+DESCRIPTION:−18…−13°\, туман\, PM2.5 до 68 — в 4\,5 раз
  а выше суточной нормы ВОЗ.\nВоздух очень 
  грязный: на улице маска FFP2\, окна открыва
  йте ненадолго днём.\nМороз: одевайтесь в 
@@ -92,19 +70,19 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −17…−13°\, туман\, PM2.5 до 61 — 
- в 4\,1 раза выше суточной нормы ВОЗ
+DESCRIPTION:Алматы: −18…−13°\, туман\, PM2.5 до 68 — 
+ в 4\,5 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-ru-20261225@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261225T030000Z
 DTEND:20261225T031500Z
-SUMMARY:Алматы: −17…−11°\, туман\, PM2.5 до 46 — в 3
- \,1 раза выше суточной нормы ВОЗ
-DESCRIPTION:−17…−11°\, туман\, PM2.5 до 46 — в 3\,1 раз
+SUMMARY:Алматы: −19…−11°\, туман\, PM2.5 до 55 — в 3
+ \,7 раза выше суточной нормы ВОЗ
+DESCRIPTION:−19…−11°\, туман\, PM2.5 до 55 — в 3\,7 раз
  а выше суточной нормы ВОЗ.\nВоздух грязны
  й: на улице лучше в маске\, особенно утром
   и вечером.\nМороз: одевайтесь в нескольк
@@ -114,42 +92,64 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −17…−11°\, туман\, PM2.5 до 46 — 
- в 3\,1 раза выше суточной нормы ВОЗ
+DESCRIPTION:Алматы: −19…−11°\, туман\, PM2.5 до 55 — 
+ в 3\,7 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-ru-20261226@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261226T030000Z
 DTEND:20261226T031500Z
-SUMMARY:Алматы: −19…−10°\, туман
-DESCRIPTION:−19…−10°\, туман.\nМороз: одевайтесь
-  в несколько слоёв.\n\nКарта районов: https://e
- ngr0440-bot.github.io/UrbanTwin/#almaty
+SUMMARY:Алматы: −20…−11°\, ясно\, PM2.5 до 44 — в 2\,
+ 9 раза выше суточной нормы ВОЗ
+DESCRIPTION:−20…−11°\, ясно\, PM2.5 до 44 — в 2\,9 раза
+  выше суточной нормы ВОЗ.\nВоздух грязный
+ : на улице лучше в маске\, особенно утром 
+ и вечером.\nМороз: одевайтесь в несколько
+  слоёв.\n\nКарта районов: https://engr0440-bot.github.io/
+ UrbanTwin/#almaty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −19…−10°\, туман
+DESCRIPTION:Алматы: −20…−11°\, ясно\, PM2.5 до 44 — в
+  2\,9 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-ru-20261227@engr0440-bot.github.io
-DTSTAMP:20261221T014918Z
+DTSTAMP:20261222T012901Z
 DTSTART:20261227T030000Z
 DTEND:20261227T031500Z
-SUMMARY:Алматы: −20…−13°\, туман
-DESCRIPTION:−20…−13°\, туман.\nМороз: одевайтесь
+SUMMARY:Алматы: −19…−11°\, туман
+DESCRIPTION:−19…−11°\, туман.\nМороз: одевайтесь
   в несколько слоёв.\n\nКарта районов: https://e
  ngr0440-bot.github.io/UrbanTwin/#almaty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Алматы: −20…−13°\, туман
+DESCRIPTION:Алматы: −19…−11°\, туман
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-almaty-ru-20261228@engr0440-bot.github.io
+DTSTAMP:20261222T012901Z
+DTSTART:20261228T030000Z
+DTEND:20261228T031500Z
+SUMMARY:Алматы: −17…−9°\, туман
+DESCRIPTION:−17…−9°\, туман.\nМороз: одевайтесь 
+ в несколько слоёв.\n\nКарта районов: https://en
+ gr0440-bot.github.io/UrbanTwin/#almaty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Алматы: −17…−9°\, туман
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

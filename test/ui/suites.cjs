@@ -986,6 +986,33 @@ test('perf: a phone that saves its battery (30 frames a second) keeps the full p
   eq(r.tier, 'mid', 'quality tier');
 });
 
+// ---------------- a file of one's own ----------------
+test('data: a bad file says what is wrong, a good one shows where it is used and the way back', async open => {
+  const { page, errors } = await open();
+  await ready(page);
+  await page.click('[data-act="tab:data"]');
+  const put = (name, text) => page.setInputFiles('#file', { name, mimeType: 'text/plain', buffer: Buffer.from(text) });
+  const pm = () => page.evaluate(() => UT.CITY.ds.find(d => d.ru === 'Центр').pm), was = await pm();
+  for (const [name, text, why] of [['bad.csv', 'нет таблицы', /нет строк/], ['names.csv', 'name,pm25\nМосква,1\n', /не совпало/], ['bad.geojson', '{"type": oops', /не похоже на GeoJSON/], ['empty.geojson', '{"type":"FeatureCollection","features":[]}', /нет полигонов/]]) {
+    await put(name, text);
+    await page.waitForFunction(n => { const e = document.querySelector('.frow.err'); return e && e.textContent.includes(n); }, name, { timeout: 30000 });
+    const t = await page.$eval('.frow.err', e => e.textContent);
+    assert(why.test(t), `${name}: ${t}`);
+    eq(await page.$$eval('.frow:not(.err)', e => e.length), 0, `${name}: nothing is said to be in use`);
+  }
+  eq(await pm(), was, 'bad files change nothing');
+  await put('mine.csv', 'name,pm25\nЦентр,55\nУльба,12\n');
+  await page.waitForSelector('.frow:not(.err)', { timeout: 30000 });
+  eq(await page.$$eval('.frow.err', e => e.length), 0, 'the old error is gone');
+  eq(await pm(), 55, 'the value from the file');
+  for (const tab of ['city', 'rank']) { await page.click(`[data-act="tab:${tab}"]`); assert(/mine\.csv.*районов: 2/.test(await page.$eval('.frow', e => e.textContent)), `the ${tab} card says whose values these are`); }
+  await ready(page);
+  await page.click('.frow [data-act="clearcsv"]');
+  await page.waitForFunction(v => UT.ready() && UT.CITY.ds.find(d => d.ru === 'Центр').pm === v, was, { timeout: 30000 });
+  eq(await page.$$eval('.frow', e => e.length), 0, 'the original data are back');
+  eq(errors, [], 'no page errors');
+});
+
 // ---------------- UrbanTwin 4: design system and component polish ----------------
 const TOKENS = {
   colour: ['--bg', '--paper', '--sunken', '--raised', '--ink', '--ink2', '--ink3', '--rule', '--line', '--acc', '--acc2', '--accs', '--b1', '--b2', '--good', '--goods', '--warn', '--warns', '--bad', '--bads'],

@@ -470,8 +470,15 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 .drop .i{width:28px;height:28px;color:var(--acc)}
 .drop b{font:500 var(--fs5)/1.3 var(--fc)}
 .drop span{font-size:var(--fs3);color:var(--ink2)}
-.drop~.hint{margin-top:var(--s4)}
-#pbody .okmsg{color:var(--ok)}
+#pbody .drop~.hint{margin-top:var(--s4)}
+/* a file of one's own: in use, with the way back; or what was wrong with it */
+.frow{display:flex;align-items:center;gap:12px;margin-top:var(--s3);padding:8px 10px 8px 14px;border-radius:var(--r2);background:var(--oks)}
+.frow .i{color:var(--ok)}
+#pbody .frow p{flex:1;margin:0;font-size:var(--fs3);line-height:1.35;color:var(--ink2)}
+.frow b{display:block;font:500 var(--fs4)/1.35 var(--fc);color:var(--ink);overflow-wrap:anywhere}
+.frow .lnk{flex:none;max-width:42%;min-height:40px;text-align:left}
+.frow.err{background:var(--bads)}
+.frow.err .i{color:var(--bad)}
 .chip{padding:7px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);font:500 var(--fs4)/1.25 var(--fc);text-align:left;white-space:normal}
 .chip:hover{border-color:var(--ink3);background:var(--sunken)}
 .mini{display:flex;padding:2px;border-radius:var(--r2);background:var(--well)}
@@ -603,11 +610,12 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
 #tip{position:fixed;left:0;top:0;z-index:40;pointer-events:none;padding:7px 11px;border-radius:var(--r1);background:var(--ink);color:var(--inv);font:500 var(--fs4)/1.3 var(--fc);white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:var(--e1)}
 #tip b{margin-right:8px;font-weight:500;color:var(--inv2)}
 #tip .tl{display:block;font-size:var(--fs3);color:var(--inv2)}
-#toast{position:fixed;z-index:60;left:50%;bottom:28px;max-width:min(480px,calc(100vw - 32px));padding:12px 18px;border-radius:var(--r2);background:var(--ink);color:var(--inv);box-shadow:var(--e3);opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity var(--mid),transform var(--mid)}
+#toast{position:fixed;z-index:60;left:calc(50% + (var(--col) + var(--rail))/2);bottom:28px;width:max-content;max-width:min(480px,calc(100vw - var(--col) - var(--rail) - 32px));padding:12px 18px;border-radius:var(--r2);background:var(--ink);color:var(--inv);box-shadow:var(--e3);opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity var(--mid),transform var(--mid)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast.sel{height:auto;pointer-events:auto;user-select:all;-webkit-user-select:all;word-break:break-all;background-image:none;cursor:text}
 #loading{position:fixed;z-index:25;left:calc(50% + (var(--col) + var(--rail))/2);top:50%;width:min(320px,calc(100vw - 48px));display:grid;gap:12px;padding:18px 20px;border-radius:var(--r3);background:var(--ink);color:var(--inv);box-shadow:var(--e3);transform:translate(-50%,-50%);transition:opacity .35s}
-body.panel-min #loading{left:50%}
+body.panel-min #loading,body.panel-min #toast,body.show-on #toast{left:50%}
+body.panel-min #toast,body.show-on #toast{max-width:min(480px,calc(100vw - 32px))}
 /* no 3D in this browser: the map is a drawing, there is no camera to move */
 body.flat #mapbtns{display:none}
 #loading.done{opacity:0}
@@ -790,7 +798,7 @@ body.panel-min #cityMenu{width:min(392px,100vw)}
   #chat header{height:calc(56px + var(--st));padding:var(--st) 6px 0 18px}
   #chat:not([hidden]){animation:chatUp var(--mid) var(--out)}
   #loading{left:50%}
-  #toast{bottom:calc(var(--sheet) + var(--dock) + 24px)}
+  #toast{left:50%;bottom:calc(var(--sheet) + var(--dock) + 24px);max-width:calc(100vw - 32px)}
   #dlg{place-items:end stretch;padding:0}
   .dbox{width:100%;border-radius:var(--r4) var(--r4) 0 0;padding-bottom:calc(var(--s6) + var(--sb))}
   #welcome{width:100%}
@@ -8331,6 +8339,7 @@ const IC = {
   ask: 'M4 5h16v11H10l-5 4v-4H4z', up: 'M12 15V4M7 9l5-5 5 5M4 20h16', down: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2',
   share: 'M16 6l-4-4-4 4M12 2v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7', cam: 'M3 8h4l2-3h6l2 3h4v12H3zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z', reset: 'M4 4v6h6M20 12a8 8 0 10-2.3 5.7',
+  ok: 'M5 12.5l4.5 4.5L19 7.5', warn: 'M12 4.5l8.5 15h-17zM12 10v4.5M12 17h.01',
   dens: 'M4 20V9l6-3v14M10 20V4h10v16M3 20h18M13.5 8h3M13.5 12h3M13.5 16h3', table: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9'
 };
 const ico = (k, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
@@ -8704,7 +8713,7 @@ function cityView() {
     return `<span class="bt"><i style="width:${clamp((100 * v) / top, 1.5, 100).toFixed(1)}%;background:${c}"></i>${k === 'pm' ? `<u style="left:${((100 * WHO) / top).toFixed(1)}%"></u>` : ''}</span>`;
   };
   const mid = k === 'pm' ? `<span class="who"><u style="left:${((100 * WHO) / top).toFixed(1)}%">${L('норма ВОЗ', 'WHO limit', 'ДДСҰ нормасы')}</u></span>` : '';
-  return `<header class="ph lead"><h1>${say(lead[0], best, 'good')}${say(lead[1], worst, 'bad')}</h1><p class="sub">${LENS_HINT[k]()}</p></header>
+  return `<header class="ph lead"><h1>${say(lead[0], best, 'good')}${say(lead[1], worst, 'bad')}</h1><p class="sub">${LENS_HINT[k]()}</p></header>${fileInUse()}
   <section class="list l-${k}"><div class="dlh"><span>${CITY.zones ? L('Зона', 'Zone', 'Аймақ') : L('Район', 'District', 'Аудан')}</span>${mid}<span${mid ? '' : ' class="un"'}>${LENS_UNIT[k]()}</span></div>
   <ol class="bars" aria-label="${esc(lensTitle(k))}">${sorted.map(d => `<li><button type="button" data-act="pick:${d.i}"><span class="bn">${esc(dl(d))}</span>${bar(d)}<span class="bv">${k === 'idx' ? `<b class="ix" style="${ixStyle(d)}">${nf(d.idx, 0)}</b>` : esc(sv(k, d[k]))}</span></button></li>`).join('')}</ol>
   <p class="src">${LENS_MORE[k] && C && C.sat ? LENS_MORE[k]() + ' ' : ''}${srcLine(k)}</p></section>
@@ -8804,7 +8813,7 @@ function rankView() {
   const aria = k => { if (k !== sk) return 'none'; const good = k === 'idx' ? 1 : BAD[k] ? -1 : 1; return good * dir > 0 ? 'descending' : 'ascending'; };
   const head = (k, n, u, title) => `<th data-k="${k}" aria-sort="${aria(k)}"${title ? ` title="${esc(title)}"` : ''}><button type="button" data-act="rsort:${k}" class="${k === sk ? 'on' : ''}"><span class="lf">${n}${u ? `<small>${esc(u)}</small>` : ''}</span><span class="ls">${SHORT[k] ? SHORT[k]() : n}</span><svg class="i sa" viewBox="0 0 24 24" aria-hidden="true"><path d="${k === sk && aria(k) === 'ascending' ? 'M7 14l5-5 5 5' : 'M7 10l5 5 5-5'}"/></svg></button></th>`;
   const what = sk === 'idx' ? L('по индексу комфорта', 'by comfort index', 'жайлылық индексі бойынша') : L(`по показателю «${MET[sk].n()}»`, `by ${MET[sk].n().toLowerCase()}`, `«${MET[sk].n()}» көрсеткіші бойынша`);
-  return `<header class="ph"><h1>${L('Рейтинг районов', 'District ranking', 'Аудандар рейтингі')}</h1><p class="sub">${L(`Сейчас ${what}. Нажмите на показатель, чтобы отсортировать, и на район, чтобы открыть его.`, `Sorted ${what}. Tap an indicator to sort and a district to open it.`, `Қазір ${what} сұрыпталған. Сұрыптау үшін көрсеткішті, ашу үшін ауданды басыңыз.`)}</p></header>
+  return `<header class="ph"><h1>${L('Рейтинг районов', 'District ranking', 'Аудандар рейтингі')}</h1><p class="sub">${L(`Сейчас ${what}. Нажмите на показатель, чтобы отсортировать, и на район, чтобы открыть его.`, `Sorted ${what}. Tap an indicator to sort and a district to open it.`, `Қазір ${what} сұрыпталған. Сұрыптау үшін көрсеткішті, ашу үшін ауданды басыңыз.`)}</p></header>${fileInUse()}
   <div class="scroll"><table class="rank${sk === 'idx' ? '' : ' srt'}"><thead><tr><th class="rn">#</th><th class="nm">${L('Район', 'District', 'Аудан')}</th>${head('idx', L('Индекс', 'Index', 'Индекс'), '', '')}${MK.map(k => head(k, MET[k].n(), MET[k].u(), MET[k].full())).join('')}</tr></thead><tbody>
   ${A.map((d, r) => `<tr data-act="pick:${d.i}" tabindex="0"${d.i === S.sel ? ' class="cur" aria-current="true"' : ''}><td class="rn">${r + 1}</td><td class="nm" data-r="${r + 1}">${esc(dl(d))}</td><td class="ixc"><b class="ix" style="${ixStyle(d)}">${nf(d.idx, 0)}</b></td>${MK.map(k => `<td class="mv${k === sk ? ' on' : ''}" data-l="${esc(SHORT[k]())}" style="background-color:${tintOf(k, d)}">${MET[k].rel ? sg(d[k], MET[k].d) : nf(d[k], MET[k].d)}</td>`).join('')}</tr>`).join('')}
   </tbody></table></div>
@@ -8928,8 +8937,20 @@ function drawScatter() {
   svg.innerHTML = h;
 }
 
+// the person's own file: what it put on the map and the way back to the original data; and why the last one did not work
+let FILEERR = null; // { city, file, msg }
+const ownFile = () => { const cu = CUSTOM[S.city]; return cu && cu.file && (cu.zones || cu.hit) ? cu : null; };
+function fileInUse() {
+  const cu = ownFile();
+  if (!cu) return '';
+  const n = cu.zones ? cu.zones.length : cu.hit;
+  return `<div class="frow">${ico('ok')}<p><b>${esc(cu.file)}</b>${cu.zones ? L(`Показаны ваши зоны: ${n}`, `Your zones are shown: ${n}`, `Өз аймақтарыңыз көрсетілген: ${n}`) : L(`Показаны ваши значения, районов: ${n}`, `Your values are shown, districts: ${n}`, `Өз мәндеріңіз көрсетілген, аудан саны: ${n}`)}</p><button type="button" class="lnk" data-act="clearcsv">${L('Вернуть исходные', 'Restore the original', 'Бастапқысын қайтару')}</button></div>`;
+}
+function fileFail() {
+  const e = FILEERR && FILEERR.city === S.city ? FILEERR : null;
+  return e ? `<div class="frow err" role="alert">${ico('warn')}<p><b>${L(`Файл ${esc(e.file)} не загрузился`, `${esc(e.file)} did not load`, `${esc(e.file)} файлы жүктелмеді`)}</b>${esc(e.msg)}</p></div>` : '';
+}
 function dataView() {
-  const cu = CUSTOM[S.city] || {};
   return `<header class="ph"><h1>${L('Данные', 'Data', 'Деректер')}</h1><p class="sub">${L('Скачайте отчёт или загрузите свои значения и границы.', 'Download a report, or upload your own values and boundaries.', 'Есепті жүктеп алыңыз немесе өз мәндеріңіз бен шекараларыңызды жүктеңіз.')}</p></header>
   <section><h2>${L('Отчёт', 'Report', 'Есеп')}</h2><div class="btns">
   <button type="button" class="btn pri" data-act="report">${ico('down')}${L('Скачать отчёт', 'Download report', 'Есепті жүктеп алу')}</button>
@@ -8937,7 +8958,7 @@ function dataView() {
   ${E.ok ? `<button type="button" class="btn" data-act="shot">${ico('cam')}${L('Снимок карты', 'Map snapshot', 'Карта суреті')}</button>` : ''}</div></section>
   <section><h2>${L('Свои данные', 'Your data', 'Өз деректеріңіз')}</h2>
   <label class="drop" id="drop"><input type="file" id="file" class="vh" accept=".csv,.geojson,.json,text/csv,application/json">${ico('up')}<b>${L('Выберите или перетащите файл', 'Choose or drop a file', 'Файлды таңдаңыз немесе сүйреп әкеліңіз')}</b><span>${L('CSV со значениями по районам или GeoJSON со своими границами зон', 'CSV with district values or GeoJSON with your own zone boundaries', 'Аудан мәндері бар CSV немесе өз аймақ шекаралары бар GeoJSON')}</span></label>
-  ${cu.file ? `<p class="okmsg">${esc(cu.file)}${cu.hit != null ? L(`: сопоставлено районов — ${cu.hit}`, `: districts matched — ${cu.hit}`, `: сәйкестендірілген аудандар — ${cu.hit}`) : ''} <button type="button" class="lnk" data-act="clearcsv">${L('Убрать', 'Remove', 'Алып тастау')}</button></p>` : ''}
+  ${fileFail()}${fileInUse()}
   <p class="hint">${L('CSV: столбец name и любые из pm25, green, lst, transit, density. Районы сопоставляются по названию. GeoJSON: полигоны в градусах; показатели для каждой зоны посчитаются по карте автоматически.', 'CSV: a name column and any of pm25, green, lst, transit, density. Districts are matched by name. GeoJSON: polygons in degrees; indicators for each zone are computed from the map automatically.', 'CSV: name бағаны және pm25, green, lst, transit, density бағандарының кез келгені. Аудандар атауы бойынша сәйкестендіріледі. GeoJSON: градуспен берілген полигондар; әр аймақтың көрсеткіштері карта бойынша автоматты түрде есептеледі.')}</p>
   <button type="button" class="btn" data-act="tpl">${ico('down')}${L('Шаблон CSV для этого города', 'CSV template for this city', 'Осы қалаға арналған CSV үлгісі')}</button></section>
   <section><h2>${L('О проекте', 'About', 'Жоба туралы')}</h2>
@@ -9176,10 +9197,12 @@ function shareLink() {
 // ---------------- uploads ----------------
 async function handleFile(f) {
   if (!f) return;
+  const name = f.name.slice(0, 80), fail = msg => { FILEERR = { city: S.city, file: name, msg }; renderPanel(); const e = $('.frow.err'); if (e) e.scrollIntoView({ block: 'nearest' }); };
+  FILEERR = null;
   try {
-    const txt = await f.text(), name = f.name.slice(0, 80);
+    const txt = await f.text();
     if (/\.(geo)?json$/i.test(name) || /^\s*\{/.test(txt)) {
-      const zones = parseGeoJSON(txt, E.C.meta);
+      const zones = parseGeoJSON(txt, CURC.meta);
       CUSTOM[S.city] = { zones, file: name };
       toast(L('Считаю показатели для ваших зон по карте…', 'Computing indicators for your zones from the map…', 'Аймақтарыңыздың көрсеткіштерін карта бойынша есептеймін…'));
       await rebuildCity(true);
@@ -9189,10 +9212,12 @@ async function handleFile(f) {
       CUSTOM[S.city] = { rows, file: name };
       await rebuildCity(false);
       const hit = CUSTOM[S.city].hit || 0;
-      toast(hit ? L(`Загружено: сопоставлено районов — ${hit} из ${rows.length}`, `Loaded: ${hit} of ${rows.length} districts matched`, `Жүктелді: ${rows.length} ішінен ${hit} аудан сәйкестендірілді`) : L('Ни одно название не совпало с районами города. Проверьте столбец name.', 'No names matched the city districts. Check the name column.', 'Бірде-бір атау қала аудандарымен сәйкес келмеді. name бағанын тексеріңіз.'));
+      if (hit) toast(L(`Загружено: сопоставлено районов — ${hit} из ${rows.length}`, `Loaded: ${hit} of ${rows.length} districts matched`, `Жүктелді: ${rows.length} ішінен ${hit} аудан сәйкестендірілді`));
+      else fail(L('Ни одно название не совпало с районами города. Проверьте столбец name.', 'No names matched the city districts. Check the name column.', 'Бірде-бір атау қала аудандарымен сәйкес келмеді. name бағанын тексеріңіз.'));
     }
   } catch (e) {
-    toast(L('Не получилось прочитать файл: ', 'Could not read the file: ', 'Файлды оқу мүмкін болмады: ') + (e && e.message ? e.message : e), 6000);
+    // stays under the drop area until the next file, not just for a few seconds
+    fail(e instanceof SyntaxError ? L('Это не похоже на GeoJSON: файл не удалось разобрать.', 'This does not look like GeoJSON: the file could not be parsed.', 'Бұл GeoJSON-ға ұқсамайды: файлды талдау мүмкін болмады.') : String((e && e.message) || e) + '.');
   }
 }
 function csvTemplate() {
@@ -9211,6 +9236,7 @@ function reportHTML() {
 <div class="t"><table><thead><tr><th>#</th><th>${L('Район', 'District', 'Аудан')}</th><th>${L('Индекс', 'Index', 'Индекс')}</th><th>${L('Из чего складывается', 'What it is made of', 'Неден құралады')}</th>${MK.map(k => `<th>${MET[k].n()}<small>${esc(MET[k].u())}</small></th>`).join('')}<th>${L('Проблемы', 'Problems', 'Мәселелер')}</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="mu">${L('Столбики слева направо — воздух, зелень, жара, транспорт, застройка: чем выше, тем лучше район среди остальных.', 'Bars from left to right are air, greenery, heat, transit and built-up land: taller means better among the city’s districts.', 'Бағандар солдан оңға қарай — ауа, жасыл желек, ыстық, көлік, құрылыс: неғұрлым биік болса, аудан басқалар арасында соғұрлым жақсы.')}</p>
 <p class="mu">${L('Индекс комфорта 0–100: веса', 'Comfort index 0–100, weights', 'Жайлылық индексі 0–100: салмақтар')} ${MK.map(k => MET[k].n() + ' ' + Math.round(S.w[k] * 100)).join(', ')}. ${L('Среднегодовой PM2.5 в Казахстане — 23,4 мкг/м³ (IQAir 2025), норма ВОЗ — 5 мкг/м³.', 'Kazakhstan annual PM2.5 mean 23.4 µg/m³ (IQAir 2025), WHO guideline 5 µg/m³.', 'Қазақстандағы жылдық орташа PM2.5 — 23,4 мкг/м³ (IQAir 2025), ДДСҰ нормасы — 5 мкг/м³.')}</p>
+${ownFile() ? `<p class="mu">${L(`Часть значений — из вашего файла ${esc(ownFile().file)}.`, `Some values come from your file ${esc(ownFile().file)}.`, `Мәндердің бір бөлігі — ${esc(ownFile().file)} файлыңыздан.`)}</p>` : ''}
 <p class="mu">${L('Карта: © участники OpenStreetMap, Overture Maps. Жара и зелень: Landsat 8/9, лето 2025. Воздух по районам — оценка модели.', 'Map: © OpenStreetMap contributors, Overture Maps. Heat and greenery: Landsat 8/9, summer 2025. District air is a model estimate.', 'Карта: © OpenStreetMap қатысушылары, Overture Maps. Ыстық пен жасыл желек: Landsat 8/9, 2025 жылдың жазы. Аудандар бойынша ауа — модель бағасы.')}</p></main></body></html>`;
 }
 let DL = null, SAMPLE = null;

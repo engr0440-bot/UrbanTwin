@@ -1,10 +1,12 @@
 // UrbanTwin browser tests. usage: node test/ui/e2e.cjs [name-prefix ...]  (server: see lib.cjs)
+// SHARD=2/3 runs every third test starting with the second, so that a full run can be split between processes
 const { tests, launch, B, open, sleep } = require('./lib.cjs');
 require('./suites.cjs');
 
 (async () => {
   const filt = process.argv.slice(2);
-  const run = tests.filter(t => !filt.length || filt.some(f => t.name.startsWith(f)));
+  const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);
+  const run = tests.filter(t => !filt.length || filt.some(f => t.name.startsWith(f))).filter((_, i) => i % parts === part - 1);
   await launch();
   let pass = 0, fail = 0;
   for (const t of run) {

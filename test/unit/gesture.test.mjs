@@ -7,7 +7,7 @@ const deg = d => (d * Math.PI) / 180;
 
 test('GEST values from the spec', () => {
   assert.equal(G.GEST.DECIDE_PX, 12); assert.equal(G.GEST.TILT_DIST, 0.05); assert.ok(Math.abs(G.GEST.TILT_ANG - deg(5)) < 1e-12);
-  assert.equal(G.GEST.NOTCH, 1.3); assert.equal(G.GEST.D_MIN, 40); assert.equal(G.GEST.D_MAX, 75000); assert.equal(G.GEST.CAM_MIN, 15);
+  assert.equal(G.GEST.NOTCH, 1.3); assert.equal(G.GEST.D_MIN, 180); assert.equal(G.GEST.D_MAX, 75000); assert.equal(G.GEST.CAM_MIN, 15);
 });
 test('two fingers moving up together → tilt', () => assert.equal(G.classifyTwo([[100, 400], [260, 400]], [[101, 370], [261, 371]]), 'tilt'));
 test('fingers spreading → pinch', () => assert.equal(G.classifyTwo([[150, 400], [250, 400]], [[120, 405], [290, 395]]), 'pinch'));

@@ -1476,7 +1476,132 @@ async function finger(page, x, y) {
     async up() { await send('touchEnd', []); await cdp.detach(); }
   };
 }
+// several fingers at once: each call names every finger that is on the glass; a finger left out has been lifted
+async function hand(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, m) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(m).map(([id, p]) => ({ id: +id, x: p[0], y: p[1] })) });
+  return {
+    down: m => send('touchStart', m), move: m => send('touchMove', m), up: (m = {}) => send('touchEnd', m),
+    // a pinch as a hand does it: the thumb rests, the other finger slides away from it
+    async thumbPinch(steps = 14, ms = 16) {
+      const T = [170, 380];
+      await send('touchStart', { 1: T }); await page.waitForTimeout(20);
+      await send('touchStart', { 1: T, 2: [215, 335] });
+      for (let i = 1; i <= steps; i++) { await page.waitForTimeout(ms); await send('touchMove', { 1: T, 2: [215 + i * 9, 335 - i * 12] }); }
+      await page.waitForTimeout(60);
+    }
+  };
+}
 const sheetBox = page => page.evaluate(() => ({ top: Math.round(document.querySelector('#panel').getBoundingClientRect().top), lens: Math.round(document.querySelector('#lens').getBoundingClientRect().bottom), sheet: UT.S.sheet }));
+test('zoom: a pinch during the idle tour zooms in and stays there', async open => {
+  const { page, errors } = await tourOpen(open, { mobile: true }, { entry: 300, lens: 60000, long: 600000 });
+  await page.waitForFunction(() => document.body.classList.contains('touring') && UT.E.ctl.autoRotate, null, { timeout: 20000 });
+  await page.waitForTimeout(2500);
+  const d0 = await page.evaluate(() => UT.camState().d), h = await hand(page);
+  await h.thumbPinch();
+  const d1 = await page.evaluate(() => UT.camState().d);
+  await h.up({ 1: [170, 380] }); await page.waitForTimeout(40); await h.up();
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(() => ({ d: UT.camState().d, a: UT.camState().a, sel: UT.S.sel, touring: document.body.classList.contains('touring') }));
+  assert(Math.abs(r.a) < 0.03, 'the map turns back to north: ' + r.a);
+  assert(d1 < d0 * 0.45, `the pinch zooms: ${Math.round(d0)} → ${Math.round(d1)}`);
+  assert(r.d < d0 * 0.45, `and the map stays where the fingers left it: ${Math.round(d1)} → ${Math.round(r.d)} (the whole city is ${Math.round(d0)})`);
+  eq([r.sel, r.touring, errors], [-1, false, []], 'no district picked, the tour over, no errors');
+});
+test('zoom: the tour never starts under a finger', async open => {
+  const { page } = await tourOpen(open, { mobile: true }, { entry: 300, lens: 60000, long: 1500 });
+  await page.waitForFunction(() => document.body.classList.contains('touring'), null, { timeout: 20000 });
+  const h = await hand(page);
+  // a finger is already on the glass when the next city opens, and stays there
+  await h.down({ 1: [170, 350] });
+  await page.evaluate(() => UT.switchCity('oskemen'));
+  await page.waitForFunction(() => UT.ready() && UT.E.built && UT.E.U.rise.value > 0.99, null, { timeout: 60000 });
+  for (let i = 0; i < 12; i++) { await page.waitForTimeout(200); await h.move({ 1: [170 + 6 * (i % 2), 350] }); assert(!(await page.evaluate(() => document.body.classList.contains('touring'))), `no tour while the finger is down (step ${i})`); }
+  await h.up();
+  await page.waitForFunction(() => document.body.classList.contains('touring'), null, { timeout: 20000 });
+});
+// drawing itself costs `ms` of the main thread (0: nothing), so the tests below judge the rules, not this computer
+const fakeDraw = (page, ms) => page.evaluate(ms => { UT.E.R.render = () => { const t = performance.now(); while (performance.now() - t < ms); }; }, ms);
+const cityBuilt = page => page.waitForFunction(() => UT.ready() && UT.E.built && UT.E.U.rise.value > 0.99 && !UT.E.R.shadowMap.autoUpdate, null, { timeout: 60000 });
+test('zoom: a browser that gives 30 frames a second keeps the quality', async open => {
+  // Low Power Mode on an iPhone does this: every frame comes after 33 ms however little there is to draw
+  const { page } = await open({ mobile: true, init: () => {
+    const q = new Map(); let id = 0;
+    window.requestAnimationFrame = f => { q.set(++id, f); return id; };
+    window.cancelAnimationFrame = i => q.delete(i);
+    setInterval(() => { const now = performance.now(), fs = [...q.values()]; q.clear(); fs.forEach(f => f(now)); }, 1000 / 30);
+  } });
+  await ready(page); await cityBuilt(page); await fakeDraw(page, 0);
+  await page.evaluate(() => { UT.E.tier = 'mid'; UT.E.frameT.length = 0; UT.E.ctl.autoRotate = true; UT.E.ctl.emit('change'); });
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => { UT.E.ctl.autoRotate = false; });
+  await page.waitForTimeout(1200);
+  eq(await page.evaluate(() => UT.E.tier), 'mid', 'the quality tier');
+});
+test('zoom: slow drawing lowers the quality only after the fingers have left', async open => {
+  const { page } = await open({ mobile: true });
+  await ready(page); await cityBuilt(page); await fakeDraw(page, 45);
+  await page.evaluate(() => { UT.E.tier = 'mid'; UT.E.frameT.length = 0; });
+  const h = await hand(page);
+  await h.down({ 1: [170, 350] });
+  for (let i = 0; i < 40; i++) { await page.waitForTimeout(50); await h.move({ 1: [170 + 40 * Math.sin(i / 4), 350] }); }
+  eq(await page.evaluate(() => UT.E.tier), 'mid', 'the tier while the finger is down');
+  await h.up();
+  await page.waitForFunction(() => UT.E.tier === 'low', null, { timeout: 5000 });
+});
+test('zoom: no shader is compiled while the fingers zoom in', async open => {
+  const { page } = await open({ mobile: true, init: () => {
+    window.__links = 0;
+    const P = WebGL2RenderingContext.prototype, o = P.linkProgram;
+    P.linkProgram = function (p) { window.__links++; return o.call(this, p); };
+  } });
+  await ready(page); await cityBuilt(page);
+  await page.waitForTimeout(1500);
+  const h = await hand(page), links = () => page.evaluate(() => window.__links), seen = [];
+  await page.evaluate(() => { UT.E.base = 1000; });   // this computer draws slowly: keep the quality as it is
+  for (let k = 0; k < 3; k++) {
+    const a = await links();
+    await h.thumbPinch(10);
+    await h.up({ 1: [170, 380] }); await page.waitForTimeout(30); await h.up();
+    await page.waitForTimeout(1500);   // the shadows are redrawn at rest: their shaders count too
+    seen.push(await links() - a);
+  }
+  const near = await page.evaluate(() => UT.E.lodStat.near);
+  assert(near > 0, 'the zoom got to the detailed buildings: ' + near);
+  eq(seen, [0, 0, 0], 'shader programs built during each pinch and the rest after it');
+});
+test('zoom: when the browser resets the 3D the map comes back by itself, as it was', async open => {
+  const { page } = await open({ mobile: true });
+  await ready(page); await cityBuilt(page);
+  await page.evaluate(() => { const c = UT.CITY.ds.find(d => d.label === 'Центр').cen; setCam({ x: c[0], z: c[1], d: 2500, p: 0.7, a: 0 }); UT.E.tier = 'low'; UT.E.dpr = 1; UT.E.ctl.emit('change'); });
+  await page.waitForTimeout(1500);
+  const clip = { x: 0, y: 80, width: 330, height: 300 }, grab = async () => (await page.screenshot({ clip })).toString('base64'), before = await grab();
+  await page.evaluate(() => { window.__gl = UT.E.R.getContext().getExtension('WEBGL_lose_context'); window.__gl.loseContext(); });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => window.__gl.restoreContext());
+  await page.waitForTimeout(2000);
+  const diff = await page.evaluate(async ([a, b]) => {
+    const px = async s => { const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob()), c = new OffscreenCanvas(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, 0, im.width, im.height).data; };
+    const x = await px(a), y = await px(b); let s = 0; for (let i = 0; i < x.length; i++) if (i % 4 < 3) s += Math.abs(x[i] - y[i]); return s / (x.length * 0.75);
+  }, [before, await grab()]);
+  assert(diff < 6, `the picture is the same as before (mean difference ${diff.toFixed(1)} of 255)`);
+  eq(await page.evaluate(() => [...document.querySelectorAll('#toast.on, .toast.on')].map(e => e.innerText)), [], 'no alarm left on the screen');
+});
+test('zoom: close up, shadows start at the walls', async open => {
+  const { page } = await open();
+  await ready(page); await cityBuilt(page);
+  const r = await page.evaluate(async () => {
+    const out = {};
+    for (const d of [300, 3000]) {
+      const s = UT.camState(); setCam({ ...s, d, p: 0.8 }); UT.E.ctl.emit('change');
+      await new Promise(f => setTimeout(f, 1200));
+      const h = UT.E.sun.shadow, c = h.camera; out[d] = +(-h.bias * (c.far - c.near)).toFixed(2);
+    }
+    return out;
+  });
+  // how far from a wall (metres along the light) its shadow begins; it was 13 m everywhere, so low houses had none
+  assert(r[300] >= 0 && r[300] <= 0.4 && r[3000] <= 1.5, 'the gap between a wall and its shadow, metres: ' + JSON.stringify(r));
+});
 test('sheet: a finger on the header lifts the sheet without a jump, and the layer dock rides with it', async open => {
   const { page } = await open({ mobile: true });
   await ready(page);

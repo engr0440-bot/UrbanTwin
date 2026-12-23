@@ -186,6 +186,7 @@ function act(a, el, ev) {
     case 'notifyon': closeDialog(); notifyOn(); break;
     case 'copyfeed': copyFeed(el.dataset.u); break;
     case 'dlgclose': closeDialog(); break;
+    case 'reload': location.reload(); break;
     case 'lang': toggleLangMenu(false); setLang(v); $('#bLang').focus(); break;
     case 'zin': if (E.ok) zoomBy(0.6); break;
     case 'zout': if (E.ok) zoomBy(1.6); break;

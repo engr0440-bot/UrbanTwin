@@ -1,15 +1,16 @@
 // ============ tour: while nobody touches the app, the camera circles the whole city and the layers take turns ============
 // It starts a moment after a city opens if nothing has been touched since, and again after a long time untouched (the
-// camera pulls back to the whole city first). Any touch, click, key or wheel stops it at once and puts back the layer
-// that was on. A tap, or a press outside the map, also turns the map back to its usual view: the whole city, north up.
-// The tap that stops the tour only wakes the map: it does not pick the district under it.
-const TOUR = { on: false, last: 0, readyAt: 0, lensAt: 0, back: null, tap: null, eat: false, timer: 0,
+// camera pulls back to the whole city first), but never under a finger. Any touch, click, key or wheel stops it at once,
+// puts back the layer that was on and turns the map north. A tap, or a press outside the map, also brings back the whole
+// city; a pinch or a drag keeps the place and the zoom the fingers give it. The tap that stops the tour only wakes the
+// map: it does not pick the district under it.
+const TOUR = { on: false, last: 0, readyAt: 0, lensAt: 0, back: null, tap: null, eat: false, fingers: 0, timer: 0,
   cfg: { entry: 2500, lens: 7000, long: 180000, speed: 0.45 } };
 const TOUR_LENSES = ['idx', 'pm', 'lst', 'green', 'transit'];
 // a city has opened: the entry tour counts from here
 function tourReady() { TOUR.readyAt = performance.now(); }
 function tourAllowed() {
-  return !window.__UT_NOTOUR && E.ok && !!CITY && E.built && E.U.rise.value > 0.99 && !reduceMotion() && !document.hidden
+  return !window.__UT_NOTOUR && !TOUR.fingers && E.ok && !E.ctl.ptrs.size && !!CITY && E.built && E.U.rise.value > 0.99 && !reduceMotion() && !document.hidden
     && introState() === 'done' && $('#welcome').hidden && !SH.on && !S.chatOpen && $('#search').hidden;
 }
 function tourStart() {
@@ -49,26 +50,31 @@ function tourTick() {
 // every press, key or wheel counts as someone using the app
 function tourInput(e) {
   TOUR.last = performance.now();
+  // a new press ends the wait for the last tap; a second finger makes it a pinch, which is never a tap
+  if (e.type === 'pointerdown') { TOUR.eat = false; if (!e.isPrimary) TOUR.tap = null; }
   if (!TOUR.on) return;
-  const onMap = e.type === 'pointerdown' && E.R && e.target === E.R.domElement;
+  const press = e.type === 'pointerdown', onMap = press && E.R && e.target === E.R.domElement;
   tourStop();
-  if (e.type !== 'pointerdown') return;
-  // on the map, wait for the finger to lift: a tap turns the map north, a drag is the person steering it
+  // on the map, wait for the finger to lift: a tap brings back the whole city, a pinch or a drag is the person steering
+  if (press && !onMap) { homeView(700); return; }
+  turnNorth(onMap ? E.ctl.groundPt(e.clientX, e.clientY) : null);
   if (onMap) { TOUR.tap = { x: e.clientX, y: e.clientY, id: e.pointerId }; TOUR.eat = true; }
-  else homeView(700);
 }
 function tourUp(e) {
   const t = TOUR.tap;
   if (!t || e.pointerId !== t.id) return;
   TOUR.tap = null;
-  if (Math.hypot(e.clientX - t.x, e.clientY - t.y) < 10) homeView(700);
+  if (e.type === 'pointerup' && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 10) homeView(700);
   else TOUR.eat = false;
 }
+// how many fingers are on the glass, from the browser's own list; the idle time counts from the last one lifting
+function tourTouch(e) { TOUR.fingers = e.touches.length; TOUR.last = performance.now(); }
 // the map tap that ended the tour must not also pick a district
 function tourEatsTap() { if (!TOUR.eat) return false; TOUR.eat = false; return true; }
 function initTour() {
   ['pointerdown', 'keydown', 'wheel'].forEach(t => window.addEventListener(t, tourInput, { capture: true, passive: true }));
-  window.addEventListener('pointerup', tourUp, true);
+  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, tourUp, true));
+  ['touchstart', 'touchend', 'touchcancel'].forEach(t => window.addEventListener(t, tourTouch, { capture: true, passive: true }));
   clearInterval(TOUR.timer);
   TOUR.timer = setInterval(tourTick, 250);
 }

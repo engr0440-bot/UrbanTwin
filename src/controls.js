@@ -18,6 +18,8 @@ class MapCtl {
     el.addEventListener('pointermove', e => this.move(e));
     el.addEventListener('pointerup', e => this.up(e));
     el.addEventListener('pointercancel', e => this.up(e, true));
+    el.addEventListener('lostpointercapture', e => this.up(e, true));   // after a normal lift there is nothing left to do
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
     el.addEventListener('wheel', e => this.wheel(e), { passive: false });
     el.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('gesturestart', e => e.preventDefault());
@@ -38,9 +40,20 @@ class MapCtl {
     return t > 0 ? [o.x + dir.x * t, o.z + dir.z * t] : null;
   }
   groundPt(cx, cy) { return groundAt(cx, cy) || this.planeAt(cx, cy); }
+  // Past a zoom limit the map gives a little and springs back when the fingers leave: a dead stop looks like a frozen
+  // map. give() turns the distance the fingers ask for into the one shown; taken() is its inverse.
+  give(d) { const lim = clamp(d, this.minDistance, this.maxDistance); return lim * clamp(Math.pow(d / lim, GEST.GIVE), 0.65, 1.4); }
+  taken(d) { const lim = clamp(d, this.minDistance, this.maxDistance); return lim * Math.pow(d / lim, 1 / GEST.GIVE); }
+  spring() {
+    if (this.zAnim) return;
+    const d0 = camState().d, d1 = clamp(d0, this.minDistance, this.maxDistance);
+    if (Math.abs(d1 / d0 - 1) < 1e-4) { this.loose = false; return; }
+    const P = this.mid && this.planeAt(this.mid[0], this.mid[1]);
+    this.zAnim = anim(reduceMotion() ? 1 : 260, t => { const s = camState(); this.apply(this.zoomAbout(P, (d0 * Math.pow(d1 / d0, easeOut(t))) / s.d, s)); }, () => { this.zAnim = null; this.loose = false; });
+  }
   // apply limits, keep the camera above the terrain, write the camera
   apply(s) {
-    s.d = clamp(s.d, this.minDistance, this.maxDistance);
+    if (!this.loose) s.d = clamp(s.d, this.minDistance, this.maxDistance);
     s.p = clamp(s.p, 0, tiltLimit(s.d));
     for (let k = 0; k < 80; k++) {
       const cx = s.x + s.d * Math.sin(s.p) * Math.sin(s.a), cz = s.z + s.d * Math.sin(s.p) * Math.cos(s.a);
@@ -52,7 +65,7 @@ class MapCtl {
     this.emit('change');
   }
   zoomAbout(P, k, s = camState()) {
-    const d = clamp(s.d * k, this.minDistance, this.maxDistance), kk = d / s.d;
+    const d = this.loose ? s.d * k : clamp(s.d * k, this.minDistance, this.maxDistance), kk = d / s.d;
     if (P) { s.x = P[0] + (s.x - P[0]) * kk; s.z = P[1] + (s.z - P[1]) * kk; }
     s.d = d;
     return s;
@@ -72,44 +85,60 @@ class MapCtl {
   }
   zoomAt(cx, cy, k, ms = 280) {
     this.stopAnims();
+    this.loose = false;
     const P = this.groundPt(cx, cy);
     let done = 1;
     this.zAnim = anim(reduceMotion() ? 1 : ms, t => { const kk = Math.pow(k, easeOut(t)); this.apply(this.zoomAbout(P, kk / done)); done = kk; }, () => { this.zAnim = null; });
   }
   stopAnims() {
     if (this.zAnim) { E.anims = E.anims.filter(a => a !== this.zAnim); this.zAnim = null; }
-    this.zoom = null; this.vel = null;
+    this.zoom = null; this.vel = null; this.glide = null; this.flick = null;
   }
 
   // ---- pointers ----
   down(e) {
     if (!this.enabled) return;
     if (e.pointerType !== 'touch' && e.button !== 0 && e.button !== 2) return;
+    // The first finger on an empty glass. Any finger still on the list has left without the page being told (a system
+    // gesture, a call): kept, it would turn every later pinch into a three-finger gesture and the map would stand still.
+    if (e.isPrimary) this.release();
     try { this.el.setPointerCapture(e.pointerId); } catch (_) { /* not capturable */ }
-    this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: clock(), b: e.button, mod: e.ctrlKey || e.metaKey || e.shiftKey });
+    this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: clock(), b: e.button, mod: e.ctrlKey || e.metaKey || e.shiftKey, multi: false });
     this.stopAnims();
     this.emit('start');
-    this.begin();
+    if (this.ptrs.size < 3) this.begin();   // a third finger or a palm changes nothing: the first two go on
   }
+  // a finger, a button or the glide after them is moving the map
+  busy() { return this.ptrs.size > 0 || !!this.zoom || !!this.vel || !!this.zAnim || !!this.glide; }
+  release() { this.ptrs.clear(); this.mode = null; this.twoTapAt = null; }
   begin() {
     const P = [...this.ptrs.values()];
     this.track = [];
     if (P.length === 1) {
-      const p = P[0];
+      const p = P[0], L = this.lastTap;
       this.mode = p.b === 2 || p.mod ? 'orbit' : 'pan';
       this.grab = this.planeAt(p.x, p.y);
-    } else if (P.length === 2) {
+      // the second tap of a double tap, held: slide it down to zoom in, up to zoom out, with one hand
+      if (this.mode === 'pan' && !p.multi && L && p.t0 - L.t < GEST.DBL_MS && Math.hypot(p.x - L.x, p.y - L.y) < GEST.DBL_PX) {
+        this.mode = 'slide'; this.pend = null; this.slid = false;
+        this.raw = null; this.mid = [p.x, p.y]; this.slideP = this.groundPt(p.x, p.y);
+      }
+    } else {
+      for (const q of P) q.multi = true;   // a finger of a two-finger gesture never ends as a tap
       this.mode = 'two';
       this.g0 = [[P[0].x, P[0].y], [P[1].x, P[1].y]];
       this.prev = this.g0;
       this.twist = 0; this.turning = false;
+      this.raw = null; this.rate = [];
       this.twoTap = Math.max(...P.map(q => clock() - q.t0)) < 250;
-    } else this.mode = null;
+    }
   }
   move(e) {
     const q = this.ptrs.get(e.pointerId);
     if (!q) return;
     q.x = e.clientX; q.y = e.clientY;
+    // fingers win over a flight the app has started under them (a city that has just loaded, the idle tour)
+    if (E.fly) { cancelFly(); this.begin(); return; }
     const P = [...this.ptrs.values()];
     if (this.mode === 'pan' && P.length === 1) {
       const now = this.planeAt(q.x, q.y);
@@ -120,12 +149,19 @@ class MapCtl {
         this.track.push({ t: clock(), dx, dz });
         if (this.track.length > 6) this.track.shift();
       }
+    } else if (this.mode === 'slide' && P.length === 1) {
+      if (!this.slid && Math.abs(q.y - q.y0) < 6) return;
+      const s = camState(), from = this.slid ? this.slideY : q.y0;
+      this.slid = true; this.slideY = q.y; this.lastTap = null;
+      this.loose = true;
+      this.raw = (this.raw == null ? this.taken(s.d) : this.raw) * Math.exp(-(q.y - from) * 0.009);
+      this.apply(this.zoomAbout(this.slideP, this.give(this.raw) / s.d, s));
     } else if (this.mode === 'orbit' && P.length === 1) {
       const s = camState(), dx = e.movementX || 0, dy = e.movementY || 0;
       s.a -= (dx / Math.max(1, this.el.clientHeight)) * Math.PI;
       s.p += (dy / Math.max(1, this.el.clientHeight)) * Math.PI * 0.6;
       this.apply(s);
-    } else if (P.length === 2 && (this.mode === 'two' || this.mode === 'pinch' || this.mode === 'tilt')) {
+    } else if (P.length >= 2 && (this.mode === 'two' || this.mode === 'pinch' || this.mode === 'tilt')) {
       const now = [[P[0].x, P[0].y], [P[1].x, P[1].y]];
       if (this.mode === 'two') {
         const c = classifyTwo(this.g0, now);
@@ -142,7 +178,13 @@ class MapCtl {
         const g = pinchDelta(this.prev, now), from = this.planeAt((this.prev[0][0] + this.prev[1][0]) / 2, (this.prev[0][1] + this.prev[1][1]) / 2), to = this.planeAt(g.cx, g.cy);
         let s = camState();
         if (from && to) { s.x += from[0] - to[0]; s.z += from[1] - to[1]; }
-        s = this.zoomAbout(from, g.scale, s);
+        this.loose = true;
+        this.mid = [g.cx, g.cy];
+        this.raw = (this.raw == null ? this.taken(s.d) : this.raw) * g.scale;
+        const k = this.give(this.raw) / s.d;
+        s = this.zoomAbout(from, k, s);
+        this.rate.push({ t: clock(), k: Math.log(k) });
+        if (this.rate.length > 6) this.rate.shift();
         // fingers wobble a few degrees in any pinch: the map turns only after a deliberate twist
         this.twist += g.rot;
         if (Math.abs(this.twist) >= GEST.ROT_START) this.turning = true;
@@ -155,15 +197,24 @@ class MapCtl {
   up(e, cancel) {
     const q = this.ptrs.get(e.pointerId);
     if (!q) return;
+    const lead = [...this.ptrs.keys()].indexOf(e.pointerId) < 2;
     this.ptrs.delete(e.pointerId);
-    const now = clock(), tap = !cancel && Math.hypot(q.x - q.x0, q.y - q.y0) < 8 && now - q.t0 < 350;
+    const now = clock(), still = p => Math.hypot(p.x - p.x0, p.y - p.y0) < 8, tap = !cancel && still(q) && now - q.t0 < 350;
     if (this.mode === 'two' && this.twoTap && tap && this.ptrs.size === 1) {
       const o = [...this.ptrs.values()][0];
-      this.twoTapAt = [(q.x + o.x) / 2, (q.y + o.y) / 2];
+      if (still(o)) this.twoTapAt = [(q.x + o.x) / 2, (q.y + o.y) / 2];
     }
+    // a fast pinch glides on for a moment, as a fast drag does
+    if (this.mode === 'pinch' && lead && !cancel) {
+      const r = this.rate, n = r.length, v = n > 2 ? r.slice(1).reduce((a, m) => a + m.k, 0) / Math.max(1, r[n - 1].t - r[0].t) : 0;
+      if (Math.abs(v) > 6e-4 && now - r[n - 1].t < 60) this.flick = { v: clamp(v, -GEST.GLIDE, GEST.GLIDE), P: this.planeAt(this.mid[0], this.mid[1]), t: now };
+    }
+    if (this.loose && this.ptrs.size < 2) this.spring();
     if (this.ptrs.size === 0) {
+      if (this.flick && now - this.flick.t < 120 && !this.zAnim) this.glide = this.flick;
+      this.flick = null;
       if (this.twoTapAt) { this.zoomAt(this.twoTapAt[0], this.twoTapAt[1], 2); this.twoTapAt = null; }
-      else if (this.mode === 'pan' && tap) this.tap(q.x, q.y, now);
+      else if ((this.mode === 'pan' || (this.mode === 'slide' && !this.slid)) && tap && !q.multi) this.tap(q.x, q.y, now);
       else if (this.mode === 'pan' && this.track.length > 1) {
         const a = this.track[0], b = this.track[this.track.length - 1], dt = Math.max(1, b.t - a.t);
         let sx = 0, sz = 0;
@@ -171,7 +222,7 @@ class MapCtl {
         if (now - b.t < 80) this.vel = { x: sx / dt, z: sz / dt };
       }
       this.mode = null;
-    } else this.begin();
+    } else if (lead) this.begin();
   }
   // single tap waits for a possible second tap; a double tap zooms in instead
   tap(x, y, now) {
@@ -190,6 +241,7 @@ class MapCtl {
     e.preventDefault();
     const pend = this.zoom ? this.zoom.k : 1;   // zoom from earlier events that the smoothing has not applied yet
     this.stopAnims();
+    this.loose = false;
     this.emit('start');
     const k = wheelScale(e.deltaY, e.deltaMode, e.ctrlKey), P = this.groundPt(e.clientX, e.clientY);
     this.zoom = { k: pend * k, P };
@@ -211,7 +263,7 @@ class MapCtl {
     act();
   }
 
-  // ---- per frame: wheel smoothing (≈120 ms), pan inertia, auto-rotation, pending single tap ----
+  // ---- per frame: wheel smoothing (≈120 ms), pan and pinch inertia, auto-rotation, pending single tap ----
   update() {
     const now = clock(), dt = clamp(now - this.lastT, 0, 100);
     this.lastT = now;
@@ -232,6 +284,13 @@ class MapCtl {
       this.vel.x *= k; this.vel.z *= k;
       const mpp = (2 * camState().d * Math.tan((this.cam.fov * Math.PI) / 360)) / Math.max(1, this.el.clientHeight);
       if ((Math.hypot(this.vel.x, this.vel.z) * 16) / mpp < 0.2) this.vel = null;
+      moved = true;
+    }
+    if (this.glide) {
+      const g = this.glide;
+      this.apply(this.zoomAbout(g.P, Math.exp(g.v * dt)));
+      g.v *= Math.exp(-dt / 110);
+      if (Math.abs(g.v) < 2e-4) this.glide = null;
       moved = true;
     }
     if (this.autoRotate && dt > 0) {

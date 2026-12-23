@@ -35,10 +35,10 @@ function initEngine(host) {
   const cam = new THREE.PerspectiveCamera(30, 1, 5, 300000);
   cam.position.set(0, 20000, 20000);
   E.cam = cam;
-  scene.add(new THREE.HemisphereLight('#F3F6FA', '#D6D1C7', 0.85));
-  const sun = new THREE.DirectionalLight('#FFF3E4', 2.85);
+  scene.add(new THREE.HemisphereLight('#F3F6FA', '#D6D1C7', 1.0));
+  const sun = new THREE.DirectionalLight('#FFF3E4', 2.65);
   sun.castShadow = true;
-  sun.shadow.bias = -0.0005;
+  sun.shadow.intensity = 0.62;   // open shade, not black: the plan stays readable under the houses
   sun.shadow.normalBias = 0;
   scene.add(sun, sun.target);
   E.sun = sun;
@@ -79,7 +79,8 @@ function initEngine(host) {
   new ResizeObserver(resize).observe(host);
   resize();
   bindPointer(R.domElement);
-  R.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toast(L('Видеокарта сбросила 3D. Обновите страницу.', 'The GPU reset the 3D view. Reload the page.', 'Бейнекарта 3D көріністі тастап жіберді. Бетті жаңартыңыз.')); });
+  R.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); onLost(); });
+  R.domElement.addEventListener('webglcontextrestored', onRestored);
   E.ok = true;
   requestRender();
   return true;
@@ -88,20 +89,72 @@ function initEngine(host) {
 // quality tiers: pixel ratio cap, shadow map size (0 = no shadows); K (pixels a building must span) comes from LOD.K
 const TIERS = { high: { dpr: 2, shadow: 4096 }, mid: { dpr: 1.5, shadow: 2048 }, low: { dpr: 1.25, shadow: 0 } };
 function setTier(name) {
-  const t = TIERS[name], R = E.R, was = R.shadowMap.enabled, size = Math.min(t.shadow, R.capabilities.maxTextureSize);
+  const t = TIERS[name], R = E.R, size = Math.min(t.shadow, R.capabilities.maxTextureSize);
   E.tier = name; E.K = LOD.K[name];
   E.dprMax = Math.min(window.devicePixelRatio || 1, t.dpr); E.dpr = E.dprMax;
   R.setPixelRatio(E.dpr);
-  R.shadowMap.enabled = size > 0; E.sun.castShadow = size > 0;
+  shadowsOn(size > 0);
   if (size > 0 && E.sun.shadow.mapSize.x !== size) { E.sun.shadow.mapSize.set(size, size); if (E.sun.shadow.map) { E.sun.shadow.map.dispose(); E.sun.shadow.map = null; } }
-  if (was !== R.shadowMap.enabled) E.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
   R.shadowMap.needsUpdate = true;
   if (E.cam) resize();
 }
+// One step lighter. Turning shadows off needs new shaders for the whole city: they are built first, with the last picture
+// still on the screen, and only then the canvas changes (setPixelRatio clears it).
 function stepDownTier() {
-  if (E.tier === 'high') setTier('mid');
-  else if (E.tier === 'mid') setTier('low');
-  else if (E.dpr > 1) { E.dpr = 1; E.R.setPixelRatio(1); resize(); }
+  if (E.tier === 'low') { if (E.dpr > 1) { E.dpr = 1; E.R.setPixelRatio(1); resize(); } return; }
+  const next = E.tier === 'high' ? 'mid' : 'low', off = !TIERS[next].shadow && E.R.shadowMap.enabled;
+  if (!off) { setTier(next); return; }
+  E.tier = next;
+  shadowsOn(false);
+  const h = E.hold = { next, ready: false }, done = () => { h.ready = true; requestRender(); };
+  buildShaders().then(done, done);
+  setTimeout(done, 3000);
+}
+function shadowsOn(on) {
+  const R = E.R, was = R.shadowMap.enabled;
+  R.shadowMap.enabled = on; E.sun.castShadow = on;
+  if (was !== on) E.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
+}
+// Shaders are built at their first use, and that stops the picture. The app builds them ahead instead, off the main
+// thread where the browser can: one mesh per material is enough.
+function buildShaders(meshes) {
+  const seen = new Set(), list = [];
+  if (!meshes) E.scene.traverse(o => { if (o.material && !seen.has(o.material)) { seen.add(o.material); list.push(o); } });
+  return Promise.all((meshes || list).map(o => E.R.compileAsync(o, E.cam, E.scene)));
+}
+// The detailed buildings and their shadows are first needed in the middle of a zoom: build their shaders while the city
+// loads, on empty stand-ins. The shadow pass draws into a texture, without fog, with the sides swapped.
+function warmCity(mats, depthMats) {
+  const geo = new THREE.BufferGeometry(), R = E.R, fog = E.scene.fog;
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+  const stand = m => { const o = new THREE.Mesh(geo, m); o.receiveShadow = true; return o; };
+  buildShaders(mats.map(stand)).catch(() => { /* built at first use then */ });
+  if (!R.shadowMap.enabled) return;
+  const rt = new THREE.WebGLRenderTarget(1, 1);
+  depthMats.forEach((m, i) => { m.side = mats[i].side === THREE.FrontSide ? THREE.BackSide : mats[i].side; });
+  E.scene.fog = null; R.setRenderTarget(rt);
+  buildShaders(depthMats.map(stand)).catch(() => { /* built at first use then */ });
+  R.setRenderTarget(null); E.scene.fog = fog;
+  rt.dispose();
+}
+// The browser took the 3D context away (iPhones do it when memory is short). It usually gives it back at once: three.js
+// uploads everything again, the shadows are redrawn here, and the map is one step lighter if this happened in use.
+function onLost() {
+  E.lostSeen = !document.hidden;
+  clearTimeout(E.lostT);
+  E.lostT = setTimeout(() => {
+    if (document.hidden) return;
+    E.lostDlg = true;
+    dialog(L('3D-карта остановилась', 'The 3D map has stopped', '3D карта тоқтап қалды'), `<p>${L('Браузер отключил 3D, чтобы освободить память. Обновите страницу, город и слой останутся те же.', 'The browser turned 3D off to free memory. Reload the page: the city and the layer stay the same.', 'Браузер жадты босату үшін 3D-ні өшірді. Бетті жаңартыңыз: қала мен қабат сол күйінде қалады.')}</p><div class="dact"><button type="button" class="btn pri" data-act="reload">${L('Обновить страницу', 'Reload the page', 'Бетті жаңарту')}</button></div>`);
+  }, 4000);
+}
+function onRestored() {
+  clearTimeout(E.lostT);
+  if (E.lostDlg) { E.lostDlg = false; closeDialog(); }
+  if (E.lostSeen) stepDownTier();
+  E.sf = null;
+  fitShadow(true);
+  requestRender();
 }
 
 function resize() {
@@ -288,7 +341,12 @@ const BLDFRAG = `#include <color_fragment>
 { vec4 pc = texture2D(uPal, vec2((vDid + 0.5) / ${PAL_N}.0, 0.5));
   if (uSatOn > 0.5 && uSatCh < 0.5) { vec3 fn = normalize(cross(dFdx(vWb), dFdy(vWb))); if (abs(fn.y) > 0.6) { vec4 s = texture2D(uSat, (vWb.xz - uSB.xy) * uSB.zw); if (s.b > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uRamp, vec2(s.r, 0.5)).rgb, 0.72); } }
   diffuseColor.rgb *= mix(1.0, 0.8, uDim * (1.0 - pc.a));
-  diffuseColor.rgb *= mix(0.7, 1.0, smoothstep(0.0, 7.0, vY)); }`;
+  diffuseColor.rgb *= mix(0.7, 1.0, smoothstep(0.0, 7.0, vY));
+  // floors: a hairline every 3 m on the walls, drawn only when the wall is near enough to show them
+  float fl = vY / 3.0, fw = fwidth(fl);
+  if (fw < 0.4 && fl > 0.5) { vec3 wn = normalize(cross(dFdx(vWb), dFdy(vWb)));
+    float ln = 1.0 - smoothstep(0.4, 1.4, abs(fract(fl + 0.5) - 0.5) / max(fw, 1e-4));
+    diffuseColor.rgb *= 1.0 - 0.17 * ln * (1.0 - smoothstep(0.2, 0.4, abs(wn.y))) * (1.0 - smoothstep(0.15, 0.4, fw)); } }`;
 function bldMat() {
   const m = new THREE.MeshLambertMaterial({ color: COL.bld, flatShading: true });
   m.onBeforeCompile = sh => {
@@ -543,6 +601,7 @@ async function buildScene(C, zones, onStep) {
   if (ol.length) addMesh(ribbonGeo(ol, 80, 1.0), ribbonMat([10], [1.7], [COL.edge], 16), 10, false);
   const T = C.meta.tile, u = C.meta.u, NB = LOD.BLOCK;
   const bm = bldMat(), dm = bldDepthMat(), xm = boxMat(), xdm = boxDepthMat(), fm = flatMat();
+  warmCity([bm, xm, fm], [dm, xdm]);
   let sx = 0, sz = 0, sw = 0;
   zones.forEach(d => { const w = (d.m && d.m.nb) || 1; sx += d.cen[0] * w; sz += d.cen[1] * w; sw += w; });
   const focus = sw ? [sx / sw, sz / sw] : [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -713,7 +772,8 @@ function loop(now) {
     const moved = E.ctl.update();
     const an = tickAnims(now);
     if (moved || an) E.lastMove = now;
-    if (moved || an || E.dirty) {
+    if (waitFrame(now)) again = true;
+    else if (moved || an || E.dirty) {
       E.dirty = false;
       draw(now, moved || !!E.fly);
       E.idle = 0;
@@ -724,6 +784,28 @@ function loop(now) {
   }
   if (!again) { E.frameT.length = 0; E.lastDraw = 0; onIdle(); }
 }
+// Frames that are not drawn: while lighter shaders are being built, and while the app finds out why the map was slow. Slow
+// drawing, or a browser that gives fewer frames by itself (an iPhone in Low Power Mode gives 30 a second)? Eight frames
+// without drawing tell. Fingers never wait: with one on the map everything is drawn and nothing about the quality changes.
+function waitFrame(now) {
+  if (E.ctl.busy() || E.fly) { if (E.slow) E.slow.t.length = E.slow.last = 0; return false; }
+  if (E.hold) {
+    if (!E.hold.ready) return true;
+    const next = E.hold.next;
+    E.hold = null;
+    setTier(next);
+  }
+  const q = E.slow;
+  if (!q) return false;
+  if (q.last) q.t.push(now - q.last);
+  q.last = now;
+  if (q.t.length < 8) return true;
+  E.slow = null; E.lastDraw = 0; E.dirty = true;
+  E.base = clamp(pct(q.t.slice(2), 0.5), 8, 34);   // the first two frames may still wait for the last drawing
+  if (q.ms > slowAt()) stepDownTier();
+  return !!E.hold;
+}
+const slowAt = () => Math.max(28, (E.base || 16) * 1.5);
 function draw(now, moving) {
   const cam = E.cam;
   followTerrain();
@@ -746,7 +828,7 @@ function draw(now, moving) {
     if (dt < 200) {
       E.frameT.push(dt);
       if (E.frameT.length > 20) E.frameT.shift();
-      if (E.frameT.length === 20 && pct(E.frameT, 0.5) > 28) { stepDownTier(); E.frameT.length = 0; }
+      if (E.frameT.length === 20 && !E.slow && pct(E.frameT, 0.5) > slowAt()) { E.slow = { ms: pct(E.frameT, 0.5), t: [], last: 0 }; E.frameT.length = 0; }
     }
   }
   E.lastDraw = now;
@@ -776,7 +858,7 @@ function followTerrain() {
 // static shadow map, refitted to the view when the camera rests
 function fitShadow(force) {
   if (!E.sun || !E.C) return;
-  const t = E.ctl.target, d = E.cam.position.distanceTo(t), R = clamp(d * 0.9, 450, 30000), cs = camState();
+  const t = E.ctl.target, d = E.cam.position.distanceTo(t), R = clamp(d * 0.9, 300, 30000), cs = camState();
   if (!E.R.shadowMap.enabled) return;
   // the map holds only the chunks that were in view when it was drawn, so a turn or tilt of 30° needs a new one
   const turned = E.sf ? Math.abs(Math.atan2(Math.sin(cs.a - E.sf.a), Math.cos(cs.a - E.sf.a))) : 0, tilted = E.sf ? Math.abs(cs.p - E.sf.p) : 0;
@@ -787,6 +869,9 @@ function fitShadow(force) {
   s.target.position.set(t.x, t.y, t.z);
   s.position.set(t.x + SUN.x * L0, t.y + SUN.y * L0, t.z + SUN.z * L0);
   c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 100; c.far = L0 * 2.2;
+  // The map holds the far sides of buildings, so a gap of a third of its pixel is enough. (A fixed share of the depth
+  // came to 13 m: low houses had no shadow at all, and the shadows of tall ones stood apart from them.)
+  s.shadow.bias = (-0.35 * 2 * R) / s.shadow.mapSize.x / (c.far - c.near);
   c.updateProjectionMatrix();
   s.target.updateMatrixWorld(); s.updateMatrixWorld();
   E.R.shadowMap.needsUpdate = true;
@@ -805,8 +890,17 @@ function setCam(s) {
   E.cam.lookAt(t);
 }
 function cancelFly() { if (E.fly) { E.anims = E.anims.filter(a => a !== E.fly); E.fly = null; } }
+// turn the map back to north about a ground point; the place and the zoom stay with the fingers, so it runs along with a
+// pinch or a drag
+function turnNorth(P) {
+  const s = camState(), a = Math.atan2(Math.sin(s.a), Math.cos(s.a));
+  let done = 0;
+  if (E.north) E.anims = E.anims.filter(x => x !== E.north);
+  E.north = anim(reduceMotion() ? 1 : 350 + 250 * Math.abs(a), t => { const k = easeIO(t); E.ctl.apply(E.ctl.turnAbout(P, -a * (k - done))); done = k; }, () => { E.north = null; });
+}
 function flyTo(to, ms = 1300) {
   cancelFly();
+  if (E.north) { E.anims = E.anims.filter(a => a !== E.north); E.north = null; }
   const from = camState();
   let da = to.a - from.a;
   while (da > Math.PI) da -= 2 * Math.PI;

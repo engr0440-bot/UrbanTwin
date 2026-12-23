@@ -5,7 +5,9 @@ const GEST = {
   ROT_START: (12 * Math.PI) / 180,  // a pinch turns the map only after the fingers have turned 12° together
   NOTCH: 1.3,                       // camera distance factor per wheel notch (deltaY 100)
   DBL_MS: 300, DBL_PX: 25,          // double tap: second tap within 300 ms and 25 px
-  D_MIN: 40, D_MAX: 75000,          // camera distance to the ground point in the middle of the screen, metres
+  D_MIN: 180, D_MAX: 75000,         // camera distance to the ground point in the middle of the screen, metres: closer than
+                                    // this a phone shows a bare patch of ground, on which no movement can be seen
+  GIVE: 0.18, GLIDE: 0.003,         // how far the map gives past those limits; the fastest glide after a pinch, per ms
   P_NEAR: (77 * Math.PI) / 180, P_FAR: (57 * Math.PI) / 180,   // steepest tilt near the ground and far away
   CAM_MIN: 15                       // camera stays at least this high above the terrain, metres
 };

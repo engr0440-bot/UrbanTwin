@@ -7,10 +7,10 @@ function labelSpots(inside, [x0, z0, x1, z1], mid, n = 10) {
   const N = 22, sx = (x1 - x0) / N, sz = (z1 - z0) / N, yes = [], no = [];
   for (let r = -1; r <= N; r++) for (let c = -1; c <= N; c++) { const p = [x0 + (c + 0.5) * sx, z0 + (r + 0.5) * sz]; (inside(p[0], p[1]) ? yes : no).push(p); }
   if (!yes.length) return [mid];
-  const far = (p, list) => { let m = Infinity; for (const q of list) m = Math.min(m, Math.hypot(p[0] - q[0], p[1] - q[1])); return m; };
+  const far = (p, list) => { let m = Infinity; for (let i = 0; i < list.length; i++) { const dx = p[0] - list[i][0], dz = p[1] - list[i][1], d = dx * dx + dz * dz; if (d < m) m = d; } return Math.sqrt(m); };
   const room = yes.map(p => far(p, no)), least = 0.06 * Math.hypot(x1 - x0, z1 - z0), wide = 0.4 * Math.max(...room);
   // the middle of a bent district may lie outside it or on a small island of its own: then the roomy place nearest to it
-  const best = f => { let k = 0; yes.forEach((p, i) => { if (f(p, i) > f(yes[k], k)) k = i; }); return k; };
+  const best = f => { let k = 0, v = -Infinity; for (let i = 0; i < yes.length; i++) { const q = f(yes[i], i); if (q > v) { v = q; k = i; } } return k; };
   const spots = [inside(mid[0], mid[1]) && far(mid, no) > wide ? mid : yes[best((p, i) => (room[i] < wide ? -1e9 : 0) + 2 * room[i] - far(p, [mid]))]];
   while (spots.length < n) {
     const f = (p, i) => Math.min(far(p, spots), 4 * room[i]), k = best(f);

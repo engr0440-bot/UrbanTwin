@@ -2,6 +2,7 @@
 const IC = {
   chev: 'M6 9l6 6 6-6', back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', send: 'M5 12h13M13 6l6 6-6 6',
   bell: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  get: 'M12 3v11M8 10l4 4 4-4M4 15v5h16v-5', out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', show: 'M4 5h16v10H4zM9 19h6M12 15v4',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', home: 'M3 11l9-7 9 7M6 9.5V20h12V9.5', tilt: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',
   ask: 'M4 5h16v11H10l-5 4v-4H4z', up: 'M12 15V4M7 9l5-5 5 5M4 20h16', down: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2',
@@ -112,9 +113,9 @@ function renderTop() {
 }
 function renderCityMenu() {
   const extra = [isPhone() && typeof startShow === 'function' && ['show', L('Режим показа', 'Presentation mode', 'Көрсетілім режимі')], isPhone() && ['share', L('Поделиться ссылкой', 'Share a link', 'Сілтемемен бөлісу')],
-    canInstall() && ['install', L('Установить приложение', 'Install the app', 'Қосымшаны орнату')]].filter(Boolean);
+    canInstall() && ['install', L('Установить приложение', 'Install the app', 'Қосымшаны орнату'), 'get']].filter(Boolean);
   $('#cityMenu').innerHTML = CITIES.map(c => `<button type="button" role="option" aria-selected="${c.id === S.city}" data-act="city:${c.id}">${esc(cn(c))}</button>`).join('')
-    + extra.map(([a, t], j) => `<button type="button" class="mshow${j ? ' mx' : ''}" data-act="${a}">${t}</button>`).join('');
+    + extra.map(([a, t, i], j) => `<button type="button" class="mshow${j ? ' mx' : ''}" data-act="${a}">${ico(i || a)}${t}</button>`).join('');
 }
 function toggleCityMenu(on) {
   const m = $('#cityMenu'), open = on == null ? m.hidden : on;

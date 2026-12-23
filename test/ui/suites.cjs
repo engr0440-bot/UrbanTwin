@@ -1743,3 +1743,111 @@ test('app: on an iPhone the install item explains Share → Add to Home Screen',
   const t = await page.$eval('#dlg', e => e.innerText);
   assert(/Бөлісу/.test(t) && /Басты экранға/.test(t), t);
 });
+// ---------- Round 6: the install item in every browser ----------
+const UA = {
+  chrome: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  telegram: 'Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 Telegram-Android/11.4.2 (Samsung SM-A546E; Android 14; SDK 34; AVERAGE)',
+  samsung: 'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36',
+  firefoxPC: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0'
+};
+const phone = ua => ({ claude: null, viewport: { width: 412, height: 860 }, touch: true, ua });
+async function installText(open, o) {
+  const env = await open(o), { page } = env;
+  await ready(page);
+  await page.click('#cityBtn');
+  assert(await page.$('#cityMenu [data-act="install"]'), 'the city menu has the install item');
+  await page.click('#cityMenu [data-act="install"]');
+  await page.waitForTimeout(250);
+  const r = await page.$eval('#dlg', e => ({ open: !e.hidden, text: e.innerText, links: [...e.querySelectorAll('a')].map(a => a.getAttribute('href')) }));
+  assert(r.open, 'the steps are shown');
+  await env.ctx.close();
+  return r;
+}
+test('install: Chrome on Android that offers no prompt still gets the item, with the steps in its menu', async open => {
+  const r = await installText(open, phone(UA.chrome));
+  assert(/⋮/.test(r.text) && /Установить приложение/.test(r.text) && /Добавить на главный экран/.test(r.text), r.text);
+  assert(/уже установлено/.test(r.text) && /инкогнито/.test(r.text), 'and says why the item may be missing there: ' + r.text);
+});
+test('install: opened inside a chat app it leads to Chrome', async open => {
+  const r = await installText(open, phone(UA.telegram));
+  assert(r.links.some(h => /^intent:\/\/[^#]+#Intent;scheme=http[s]?;package=com\.android\.chrome;.*end$/.test(h)), 'a button that opens this page in Chrome: ' + JSON.stringify(r.links));
+  assert(/Chrome/.test(r.text), r.text);
+});
+test('install: Samsung Internet and a computer browser get their own steps', async open => {
+  const s = await installText(open, phone(UA.samsung));
+  assert(/☰/.test(s.text) && /Главный экран/i.test(s.text), s.text);
+  const f = await installText(open, { claude: null, ua: UA.firefoxPC });
+  assert(/Chrome/.test(f.text) && /Edge/.test(f.text), f.text);
+});
+test('install: the installed app does not offer to install itself', async open => {
+  const { page } = await open({ ...phone(UA.chrome), init: () => { const m = window.matchMedia.bind(window); window.matchMedia = q => (/display-mode:\s*standalone/.test(q) ? { matches: true, addEventListener() {}, addListener() {} } : m(q)); } });
+  await ready(page);
+  await page.click('#cityBtn');
+  eq(await page.$$eval('#cityMenu [data-act="install"]', e => e.length), 0, 'install items');
+});
+test('install: the city card offers it next to the morning brief', async open => {
+  const { page } = await open({ ...phone(UA.chrome), meteo: true });
+  await ready(page);
+  await page.waitForSelector('#pbody .day [data-act="install"]', { state: 'attached', timeout: 8000 });
+});
+// the browser says the app can be installed (Chrome does, after a while of use)
+const canPrompt = page => page.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__prompted = (window.__prompted || 0) + 1; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
+const offerShown = page => page.$eval('#offer', e => !e.hidden && e.getBoundingClientRect().height > 40);
+test('install: the steps on screen turn into one button when the browser is ready', async open => {
+  const { page } = await open(phone(UA.chrome));
+  await ready(page);
+  await page.click('#cityBtn'); await page.click('#cityMenu [data-act="install"]');
+  await canPrompt(page);
+  await page.click('#dlg .btn.pri[data-act="install"]', { timeout: 3000 });
+  eq(await page.evaluate(() => window.__prompted), 1, 'the browser’s own install window opened');
+  assert(await page.$eval('#dlg', e => e.hidden), 'and the steps are gone');
+});
+test('install: a phone offers it once; closing the offer is remembered', async open => {
+  const { page } = await open({ ...phone(UA.chrome), offer: true });
+  await ready(page);
+  assert(!(await offerShown(page)), 'not at once');
+  await canPrompt(page);
+  await page.waitForFunction(() => { const e = document.querySelector('#offer'); return e && !e.hidden; }, null, { timeout: 6000 });
+  assert(/UrbanTwin/.test(await page.$eval('#offer', e => e.innerText)), 'names the app');
+  await page.click('#offer [data-act="offerno"]');
+  assert(!(await offerShown(page)), 'closed');
+  eq(await page.evaluate(() => JSON.parse(localStorage.getItem('urbantwin2.prefs')).offered), true, 'remembered');
+  await canPrompt(page); await page.waitForTimeout(1500);
+  assert(!(await offerShown(page)), 'does not come back');
+});
+test('install: an iPhone, which never announces it, gets the offer after a while of use', async open => {
+  const { page } = await open({ mobile: true, claude: null, offer: true });
+  await ready(page);
+  await page.evaluate(() => UT.appCfg({ offer: 1500 }));
+  await page.waitForFunction(() => { const e = document.querySelector('#offer'); return e && !e.hidden; }, null, { timeout: 8000 });
+  await page.click('#offer [data-act="install"]');
+  assert(/Поделиться/.test(await page.$eval('#dlg', e => e.innerText)), 'the steps for an iPhone');
+  assert(!(await offerShown(page)), 'the offer is gone');
+});
+test('install: the offer waits while something else is open, and a computer never gets it', async open => {
+  const { page, ctx } = await open({ ...phone(UA.chrome), offer: true });
+  await ready(page);
+  await page.evaluate(() => UT.toggleChat(true));
+  await canPrompt(page); await page.waitForTimeout(1500);
+  assert(!(await offerShown(page)), 'not over the chat');
+  await ctx.close();
+  const pc = await open({ claude: null, offer: true });
+  await ready(pc.page);
+  await canPrompt(pc.page); await pc.page.waitForTimeout(1500);
+  assert(!(await offerShown(pc.page)), 'not on a computer');
+});
+test('install: an offer the browser makes before the app has started is not lost', async open => {
+  const { page } = await open({ ...phone(UA.chrome), init: () => {
+    new MutationObserver((m, o) => {
+      if (!document.getElementById('intro')) return;
+      o.disconnect();
+      const e = new Event('beforeinstallprompt', { cancelable: true });
+      e.prompt = () => { window.__prompted = 1; return Promise.resolve(); };
+      window.dispatchEvent(e); window.__early = !window.UT;
+    }).observe(document, { childList: true, subtree: true });
+  } });
+  await ready(page);
+  eq(await page.evaluate(() => window.__early), true, 'the offer came first');
+  await page.click('#cityBtn'); await page.click('#cityMenu [data-act="install"]');
+  eq(await page.evaluate(() => window.__prompted), 1, 'the browser’s install window opened');
+});

@@ -41,8 +41,9 @@ async function open(o = {}) {
   // o.locale: the browser's language (navigator.language), as a person's own browser settings would give it
   // o.sw: let the app's service worker run (blocked otherwise: it would answer requests the test routes)
   const sw = o.sw ? 'allow' : 'block';
-  const ctx = await browser.newContext(o.mobile ? { ...devices['iPhone 13'], locale: o.locale, serviceWorkers: sw }
-    : { viewport: o.viewport || { width: 1440, height: 900 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.touch, hasTouch: !!o.touch, locale: o.locale, serviceWorkers: sw });
+  // o.ua: the browser the page believes it runs in
+  const ctx = await browser.newContext({ ...(o.mobile ? { ...devices['iPhone 13'], locale: o.locale, serviceWorkers: sw }
+    : { viewport: o.viewport || { width: 1440, height: 900 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.touch, hasTouch: !!o.touch, locale: o.locale, serviceWorkers: sw }), ...(o.ua ? { userAgent: o.ua } : {}) });
   if (o.perms) await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
   const page = await ctx.newPage();
   if (o.reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -58,7 +59,8 @@ async function open(o = {}) {
   // Open-Meteo: a fixed answer when asked (o.meteo), otherwise unreachable, as inside Claude
   await page.route(/open-meteo\.com\//, r => (o.meteo ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(METEO(r.request().url())) }) : r.abort()));
   // o.lang: null leaves the language unsaved, as on a first visit, so the app picks it from the browser
-  const prefs = { city: 'oskemen', lens: 'idx' };
+  // o.offer: this person has not yet closed the phone's offer to install the app
+  const prefs = { city: 'oskemen', lens: 'idx', offered: !o.offer };
   if (o.lang) prefs.lang = o.lang;
   if (!o.first) prefs.role = 'skip';
   await ctx.addInitScript(cfg => {

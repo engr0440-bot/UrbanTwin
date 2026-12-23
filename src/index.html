@@ -8,6 +8,8 @@
 <meta name="description" content="UrbanTwin — цифровой двойник городов Казахстана: воздух, жара, зелень и транспорт районов на реальной 3D-карте.">
 <meta name="theme-color" content="#EEF0EC">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* the browser may offer to install the app before the rest of the page has loaded: keep the offer (src/app.js) */
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e});</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UrbanTwin"><meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -65,6 +67,7 @@ __INTRO__
 <section id="chat" hidden></section>
 <div id="welcome" hidden></div>
 <div id="loading" hidden><div class="lt"><svg class="lgo" viewBox="0 0 79 96" aria-hidden="true"><use href="#utlogo"/></svg><span id="ltext">Загружаю карту…</span></div><div class="lbarw"><i id="lbar"></i></div></div>
+<div id="offer" role="region" aria-label="UrbanTwin" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 __THREE__

@@ -2,7 +2,7 @@
 const PKEY = 'urbantwin2.prefs';
 let CURC = null, LOADSEQ = 0;
 function saveState() {
-  try { localStorage.setItem(PKEY, JSON.stringify({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, w: S.w, narr: SH.narr, morning: !!S.morning })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem(PKEY, JSON.stringify({ lang: S.lang, role: S.role, city: S.city, lens: S.lens, w: S.w, narr: SH.narr, morning: !!S.morning, offered: !!S.offered })); } catch (e) { /* storage unavailable */ }
 }
 function loadState() {
   try {
@@ -16,6 +16,7 @@ function loadState() {
       if (p.w && MK.every(k => typeof p.w[k] === 'number')) S.w = p.w;
       SH.narr = p.narr === true;
       S.morning = p.morning === true;
+      S.offered = p.offered === true;
     }
   } catch (e) { /* ignore */ }
 }
@@ -182,6 +183,8 @@ function act(a, el, ev) {
     case 'aimode': S.aiMode = v === 'claude' && SAMPLE ? 'claude' : 'local'; renderChatPanel(); break;
     case 'langmenu': toggleLangMenu(); break;
     case 'install': toggleCityMenu(false); installApp(); break;
+    case 'offerno': offerDone(); break;
+    case 'copysite': copySite(); break;
     case 'morning': morningDialog(); break;
     case 'notifyon': closeDialog(); notifyOn(); break;
     case 'copyfeed': copyFeed(el.dataset.u); break;
@@ -424,6 +427,8 @@ function testHooks() {
     camState: () => camState(),
     // the idle tour's timings (ms) and turning speed, so tests need not wait minutes
     tourCfg: o => Object.assign(TOUR.cfg, o),
+    // how long the app is used before a phone offers to install it (ms)
+    appCfg: o => Object.assign(APP.cfg, o),
     hT: (x, z) => hT(x, z),
     maxFlatLevel: () => E.lodStat.maxLv,
     // move the view by screen pixels, as a drag would

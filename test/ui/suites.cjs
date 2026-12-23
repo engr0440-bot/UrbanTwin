@@ -724,6 +724,35 @@ test('ui: lens indicator follows the active layer', async open => {
     await env.ctx.close();
   }
 });
+test('ui: the lens indicator fits its button the moment the card or the chat opens or folds', async open => {
+  for (const [width, height] of [[844, 390], [1180, 820]]) {
+    const { page, ctx } = await open({ claude: null, touch: true, viewport: { width, height } });
+    await ready(page);
+    const gap = f => page.evaluate(f => {
+      ({ district: () => UT.selectD(2), card: () => document.querySelector('[data-act="panel"]').click(), chat: () => UT.toggleChat(true), nochat: () => UT.toggleChat(false) })[f]();
+      const i = document.querySelector('#lens .sind'), b = document.querySelector('#lens .seg [aria-selected="true"]');
+      return Math.max(Math.abs(parseFloat(i.style.width) - b.offsetWidth), Math.abs(new DOMMatrix(i.style.transform || 'none').m41 - b.offsetLeft));
+    }, f);
+    const g = {};
+    for (const f of ['district', 'card', 'card', 'chat', 'nochat']) { const v = await gap(f); g[f] = Math.max(g[f] || 0, v); await page.waitForTimeout(700); }
+    assert(Object.values(g).every(v => v <= 2), `${width}: ${JSON.stringify(g)}`);
+    await ctx.close();
+  }
+});
+test('design: the numbers of side-by-side tiles stand on one line', async open => {
+  for (const [lang, width, height] of [['ru', 820, 1180], ['kk', 360, 740], ['en', 1366, 768]]) {
+    const { page, ctx } = await open({ claude: null, lang, touch: width < 1000, viewport: { width, height } });
+    await ready(page);
+    if (width < 760) await page.evaluate(() => UT.setSheet('full'));
+    const r = await page.evaluate(() => {
+      const y = (q, side) => [...document.querySelectorAll(q)].map(e => Math.round(e.getBoundingClientRect()[side] * 2) / 2), lines = e => { const g = document.createRange(); g.selectNodeContents(e); return new Set([...g.getClientRects()].map(c => Math.round(c.top))).size; };
+      return { best: y('.pair .pc em', 'top'), sat: y('.sat2 b', 'top'), txt: y('.sat2 span', 'top'), lines: [...document.querySelectorAll('.sat2 b')].map(lines) };
+    });
+    for (const k of ['best', 'sat', 'txt']) { eq(r[k].length, 2, `${lang}: two tiles`); assert(Math.abs(r[k][0] - r[k][1]) <= 1, `${lang} ${width} ${k}: ${r[k]}`); }
+    eq(r.lines, [1, 1], `${lang} ${width}: each number on one line`);
+    await ctx.close();
+  }
+});
 test('ui: index ring with a counted number', async open => {
   const { page } = await open();
   await ready(page);
@@ -1322,6 +1351,34 @@ test('design: map labels are tablets with a value chip in the district colour', 
   const [br, bg, bb] = rgbOf(best.chip), [wr, wg, wb] = rgbOf(worst.chip);
   assert(bg > br && bb > br, 'the most comfortable district has a teal chip: ' + best.chip);
   assert(wr > wg && wr > wb, 'the least comfortable district has a clay chip: ' + worst.chip);
+});
+// every district label once the map is at rest: { n, seen, bare: value only, over: pairs that overlap, under: hidden by a bar or a button }
+const labels = page => page.evaluate(async () => {
+  const st = () => UT.E.labels.map(l => l.k + (l.sm ? 's' : '')).join(), box = e => e.getBoundingClientRect();
+  let last = '', t = performance.now();
+  for (const end = t + 12000; performance.now() < end;) { await new Promise(r => setTimeout(r, 100)); const n = st(); if (n !== last || UT.E.labBusy || UT.E.fly) { last = n; t = performance.now(); } else if (performance.now() - t > 700) break; }
+  const on = UT.E.labels.filter(l => !l.el.classList.contains('hid')), R = on.map(l => box(l.el)), hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const btns = [...document.querySelectorAll('#mapbtns button, #top button, #lens, #panel')].map(box).filter(b => b.width);
+  return { n: UT.E.labels.length, seen: on.length, bare: on.filter(l => l.sm).length, over: on.flatMap((l, i) => on.slice(i + 1).filter((m, k) => hit(R[i], R[i + 1 + k])).map(m => UT.CITY.ds[l.i].label + '/' + UT.CITY.ds[m.i].label)), under: on.filter((l, i) => btns.some(b => hit(R[i], b))).map(l => UT.CITY.ds[l.i].label) };
+});
+test('labels: over the whole city every district has one, clear of each other and of the buttons', async open => {
+  for (const [width, height, lang] of [[390, 844, 'ru'], [360, 640, 'kk'], [844, 390, 'ru'], [1366, 768, 'en']]) {
+    const { page, ctx } = await open({ claude: null, lang, touch: width < 1000, viewport: { width, height } });
+    await ready(page); await rest(page);
+    const r = await labels(page);
+    eq([r.seen, r.over, r.under], [r.n, [], []], `${width} ${lang}: ${JSON.stringify(r)}`);
+    assert(r.bare <= 2, `${width} ${lang}: most have their name, ${r.bare} do not`);
+    await ctx.close();
+  }
+});
+test('labels: beside a chosen district the others show their name or nothing', async open => {
+  const { page } = await open({ claude: null, mobile: true });
+  await ready(page);
+  for (const i of [0, 3, 5]) {
+    await page.evaluate(i => UT.selectD(i), i); await rest(page);
+    const r = await labels(page), me = await page.evaluate(i => { const l = UT.E.labels[i]; return [l.el.classList.contains('hid'), l.sm, l.el.classList.contains('on')]; }, i);
+    eq([me, r.bare, r.over], [[false, false, true], 0, []], `district ${i}: ${JSON.stringify(r)}`);
+  }
 });
 test('design: the land around the city fades into the page background', async open => {
   const { page } = await open();

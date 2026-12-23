@@ -1080,7 +1080,8 @@ function makeLabels(zones) {
     el.className = 'lb';
     el.dataset.act = 'pick:' + i;
     host.appendChild(el);
-    return { el, i, x: d.cen[0], z: d.cen[1], y: hT(d.cen[0], d.cen[1]) + 30, w: 0, h: 0 };
+    const spots = labelSpots((x, z) => E.grid.at(x, z) === i, ringsBBox(d.rings), d.cen).map(([x, z]) => [x, hT(x, z) + 30, z]);
+    return { el, i, spots, at: [], w: 0, h: 0, sw: 0, k: -1, sm: false, t: -1e9, box: null };
   });
   fillLabels();
 }
@@ -1106,23 +1107,27 @@ function placeLabels() {
   if (a !== E.northA) { E.northA = a; const n = $('#bNorth .nn'); if (n) n.style.transform = `rotate(${a}deg)`; }
   const me = placeMe();
   if (!E.labels.length || !CITY) return;
-  const placed = [], W = E.W, H = E.H, off = panelOffset();
-  const order = E.labels.slice().sort((a, b) => (b.i === S.sel) - (a.i === S.sel) || (CITY.ds[b.i] ? CITY.ds[b.i].area : 0) - (CITY.ds[a.i] ? CITY.ds[a.i].area : 0));
-  const show = E.U.rise.value > 0.6;
-  for (const l of order) {
-    _v.set(l.x, l.y, l.z).project(E.cam);
-    let vis = show && _v.z < 1 && _v.z > -1;
-    const x = (_v.x * 0.5 + 0.5) * W, y = (-_v.y * 0.5 + 0.5) * H;
-    if (!l.w) { l.w = l.el.offsetWidth || 90; l.h = l.el.offsetHeight || 34; }
-    const r = [x - l.w / 2, y - l.h / 2, x + l.w / 2, y + l.h / 2];
-    // a label that would lie over the person's own mark stands above it
-    if (me && r[0] < me[2] && r[2] > me[0] && r[1] < me[3] && r[3] > me[1]) { r[1] = me[1] - 6 - l.h; r[3] = me[1] - 6; }
-    if (r[0] < off.l + 4 || r[2] > W - off.r - 4 || r[1] < off.t + 4 || r[3] > H - off.b - 4) vis = false;
-    if (vis) for (const p of placed) if (r[0] < p[2] + 6 && r[2] > p[0] - 6 && r[1] < p[3] + 4 && r[3] > p[1] - 4) { vis = false; break; }
-    if (vis) { placed.push(r); l.el.style.transform = `translate(${Math.round(r[0])}px,${Math.round(r[1])}px)`; }
-    l.el.classList.toggle('hid', !vis);
-    l.box = vis ? r : null;
+  const W = E.W, H = E.H, off = panelOffset(), now = clock(), show = E.U.rise.value > 0.6;
+  // on a phone the buttons stand on the clear part of the map
+  const btn = isPhone() && !document.body.classList.contains('sheet-up') ? $('#mapbtns').getBoundingClientRect() : null;
+  // at rest all labels are laid out anew, five times a second at most
+  const rest = now - E.lastMove > 250 && now - (E.labT0 || 0) > 190, how = rest ? 'rest' : E.ctl.autoRotate ? 'slow' : 'move';
+  if (rest) E.labT0 = now;
+  for (const l of E.labels) {
+    if (!l.w) { l.el.classList.remove('sm'); l.w = l.el.offsetWidth || 90; l.h = l.el.offsetHeight || 34; l.sw = l.el.lastElementChild ? l.el.lastElementChild.offsetWidth + 6 : 40; }
+    l.at = l.spots.map(p => { _v.set(p[0], p[1], p[2]).project(E.cam); return show && _v.z < 1 && _v.z > -1 ? [(_v.x * 0.5 + 0.5) * W, (-_v.y * 0.5 + 0.5) * H] : null; });
   }
+  // the chosen district, then the smallest: it has the fewest places to choose from
+  for (const l of E.labels) l.on = l.i === S.sel;
+  const area = l => (CITY.ds[l.i] ? CITY.ds[l.i].area : 0), order = E.labels.slice().sort((a, b) => b.on - a.on || area(a) - area(b));
+  E.labBusy = layLabels(order, btn && btn.width ? [[btn.left, btn.top, btn.right, btn.bottom]] : [], [off.l + 4, off.t + 4, W - off.r - 4, H - off.b - 4], now, how, me);
+  for (const l of order) {
+    if (l.box) l.el.style.transform = `translate(${Math.round(l.box[0])}px,${Math.round(l.box[1])}px)`;
+    l.el.classList.toggle('sm', l.sm);
+    l.el.classList.toggle('hid', !l.box);
+  }
+  clearTimeout(E.labT);
+  if (E.labBusy && !E.manual) E.labT = setTimeout(placeLabels, 200);
 }
 
 // ---------------- lens application ----------------

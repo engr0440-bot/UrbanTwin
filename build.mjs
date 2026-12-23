@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 const here = p => new URL(p, import.meta.url).pathname;
 const src = f => readFileSync(here('./src/' + f), 'utf8');
-const parts = ['brief.js', 'core.js', 'lod.js', 'data.js', 'chunks.js', 'ground.js', 'engine.js', 'gesture.js', 'controls.js', 'ui.js', 'search.js', 'show.js', 'tour.js', 'nav.js', 'app.js', 'ai.js', 'boot.js'].filter(f => existsSync(here('./src/' + f)));
+const parts = ['brief.js', 'core.js', 'lod.js', 'labels.js', 'data.js', 'chunks.js', 'ground.js', 'engine.js', 'gesture.js', 'controls.js', 'ui.js', 'search.js', 'show.js', 'tour.js', 'nav.js', 'app.js', 'ai.js', 'boot.js'].filter(f => existsSync(here('./src/' + f)));
 const body = parts.map(src).join('\n');
 const used = [...new Set([...body.matchAll(/THREE\.([A-Za-z0-9_]+)/g)].map(m => m[1]))].sort();
 const addons = { earcut: null };

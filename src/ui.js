@@ -645,7 +645,7 @@ function selectD(i, fly = true) {
   renderPanel(); renderTabs();
   $('#pbody').scrollTop = 0;
   apply3D();
-  updOff();
+  updOff(); fitLens();
   if (fly && E.ok) flyDistrict(i);
   saveState(); syncHash();
 }

@@ -197,7 +197,7 @@ function act(a, el, ev) {
     case 'zout': if (E.ok) zoomBy(1.6); break;
     case 'tilt': if (E.ok) tiltToggle(); break;
     case 'north': if (E.ok) reView(() => ({ a: 0 }), 600); break;
-    case 'panel': CHATFOLD = false; document.body.classList.toggle('panel-min'); renderTop(); updOff(); recompose(); break;
+    case 'panel': CHATFOLD = false; document.body.classList.toggle('panel-min'); renderTop(); updOff(); fitLens(); recompose(); break;
     case 'search': if (typeof openSearch === 'function') openSearch(); break;
     case 'searchclose': closeSearch(); break;
     case 'spick': pickResult(SR.res[+v]); break;
@@ -361,7 +361,7 @@ function bindEvents() {
     const ph = isPhone(), short = !ph && innerHeight < 500;
     if (short !== wasShort) { wasShort = short; document.body.classList.toggle('panel-min', short); }
     if (ph !== wasPhone) { wasPhone = ph; setSheet(S.sheet); renderAll(); }
-    updOff();
+    updOff(); fitLens();
     // turned on its side or resized: the city is fitted again, unless a keyboard did it
     const a = document.activeElement;
     if (!a || !a.matches('input, textarea')) recomposeSoon(200);

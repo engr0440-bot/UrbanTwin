@@ -97,6 +97,9 @@ body.ui-in #welcome .wcard{animation:inUp .6s var(--out) .18s backwards}
 .lb b{font-weight:600;font-size:var(--fs3);letter-spacing:-.005em;overflow:hidden;text-overflow:ellipsis}
 .lb i{font-style:normal;font-weight:650;font-size:var(--fs2);padding:2px 7px;border-radius:999px;font-variant-numeric:tabular-nums;flex:none}
 .lb.on{background:var(--ink);color:var(--inv);box-shadow:var(--e2)}
+/* no room for the name: the value alone */
+.lb.sm{padding:3px}
+.lb.sm b{display:none}
 /* a label the map hides is also out of the keyboard's way */
 .lb.hid{opacity:0;visibility:hidden;pointer-events:none}
 
@@ -454,8 +457,15 @@ body.show-on #top,body.show-on #panel,body.show-on #lens,body.show-on #mapbtns,b
 .sat2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sat2 button{display:grid;gap:4px;text-align:left;padding:12px 14px;border-radius:var(--r2);background:var(--sunken)}
 @media (hover:hover){.sat2 button:hover{background:var(--sunken2)}}
-.sat2 b{font-size:var(--fs7);font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sat2 b{font-size:var(--fs7);font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sat2 span{font-size:var(--fs2);color:var(--ink2);line-height:1.35}
+/* two tiles side by side: what is alike in them stands on one line, however the words wrap */
+@supports (grid-template-rows:subgrid){
+  .pair,.sat2{row-gap:0}
+  .pc,.sat2 button{grid-template-rows:subgrid;align-content:start}
+  .pc{grid-row:span 3}
+  .sat2 button{grid-row:span 2}
+}
 #toast{position:fixed;z-index:60;left:50%;bottom:96px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--ink);color:var(--inv);padding:11px 16px;border-radius:var(--r2);font-size:var(--fs4);max-width:min(480px,calc(100vw - 32px));transition:opacity .2s,transform .2s;box-shadow:var(--e3)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast.sel{pointer-events:auto;user-select:all;-webkit-user-select:all;word-break:break-all}

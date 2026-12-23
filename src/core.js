@@ -318,8 +318,7 @@ function dayHTML(lv) {
   if (!d) return '';
   const b = dayBrief(d, S.lang);
   return `<div class="day ${b.level}"><p><b>${L('Сегодня', 'Today', 'Бүгін')}</b> ${esc(b.line)}</p>${b.advice.length ? `<ul>${b.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
-    <button type="button" class="btn" data-act="morning">${ico('bell')}${L('Сводка каждое утро', 'A brief every morning', 'Күн сайын таңғы шолу')}</button>${canInstall() ? `
-    <button type="button" class="btn" data-act="install">${ico('get')}${L('Установить приложение', 'Install the app', 'Қосымшаны орнату')}</button>` : ''}</div>`;
+    <button type="button" class="btn" data-act="morning">${ico('bell')}${L('Сводка каждое утро', 'A brief every morning', 'Күн сайын таңғы шолу')}</button></div>`;
 }
 
 // ---------------- air right now: on request Claude finds a fresh PM2.5 reading on the web ----------------

@@ -133,7 +133,7 @@ function toggleChat(on) {
   if (S.chatOpen) { renderChatPanel(); setTimeout(() => { const q = $('#q'); if (q && !isPhone()) q.focus(); }, 30); }
   updOff();
   fitLens();
-  if (E.ok) requestRender();
+  recompose();
 }
 let CHATFOLD = false;
 function askAI(q) {

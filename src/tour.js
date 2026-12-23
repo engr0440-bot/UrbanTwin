@@ -72,7 +72,7 @@ function tourTouch(e) { TOUR.fingers = e.touches.length; TOUR.last = performance
 // the map tap that ended the tour must not also pick a district
 function tourEatsTap() { if (!TOUR.eat) return false; TOUR.eat = false; return true; }
 function initTour() {
-  ['pointerdown', 'keydown', 'wheel'].forEach(t => window.addEventListener(t, tourInput, { capture: true, passive: true }));
+  ['pointerdown', 'keydown', 'wheel', 'gesturestart'].forEach(t => window.addEventListener(t, tourInput, { capture: true, passive: true }));
   ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, tourUp, true));
   ['touchstart', 'touchend', 'touchcancel'].forEach(t => window.addEventListener(t, tourTouch, { capture: true, passive: true }));
   clearInterval(TOUR.timer);

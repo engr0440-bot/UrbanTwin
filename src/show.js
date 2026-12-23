@@ -44,7 +44,8 @@ function showBar() {
 function startShow() {
   if (!CITY || SH.on) return;
   SH.on = true; SH.paused = false; SH.steps = showSteps(CITY.ds); SH.rn = -1; SH.n = 0;
-  SH.prev = { sel: S.sel, sheet: S.sheet };
+  const cam = E.ok && (E.fly ? E.to : camState());
+  SH.prev = { sel: S.sel, sheet: S.sheet, cam, off: E.fly ? E.off : panelOffset(), home: !!cam && !!E.home && sameCam(cam, E.home) };
   if (!$('#search').hidden) closeSearch();
   toggleCityMenu(false);
   document.body.classList.add('show-on');
@@ -65,6 +66,15 @@ function stopShow() {
   if (isPhone() && SH.prev) S.sheet = SH.prev.sheet;
   setSheet(S.sheet);
   renderAll(); apply3D(); updOff();
+  // back to what the person was looking at before the show
+  const v = SH.prev;
+  if (v && v.home) homeView(900); else if (v && v.cam) flyTo(aim(clearMid(v.cam, v.off), v.cam), 900);
+}
+// the place the current step tells about, beside the caption card
+function showView(ms) {
+  if (!E.ok) return;
+  const st = SH.steps[SH.n];
+  if (st.t === 'd') flyDistrict(st.i, ms); else homeView(ms);
 }
 function showGo(n) {
   if (!SH.on) return;
@@ -75,10 +85,11 @@ function showGo(n) {
   SH.n = n;
   SH.left = SH.total = 8000; SH.t0 = showNow();
   const st = SH.steps[n];
-  if (st.t === 'd') { S.sel = st.i; apply3D(); if (E.ok) flyDistrict(st.i, reduceMotion() ? 1 : 2500); }
-  else { S.sel = -1; apply3D(); if (E.ok) homeView(reduceMotion() ? 1 : 2500); }
+  S.sel = st.t === 'd' ? st.i : -1;
+  apply3D();
   renderShow();
-  updOff();
+  updOff();   // the caption card first: the flight keeps the place clear of it
+  showView(2500);
   // slow turn once the flight has landed
   if (E.ok) SH.orb = anim(2600, () => {}, () => { SH.orb = null; if (SH.on && !SH.paused) { orbit(true); E.ctl.autoRotateSpeed = 0.25; } });
   if (!narrate(n) && !SH.paused) showArm(8000);

@@ -68,7 +68,7 @@ function initEngine(host) {
 
   const ctl = new MapCtl(cam, R.domElement);
   ctl.onTap = (x, y) => { const p = pickAt(x, y); onMapClick(p.i, p.g); };
-  ctl.addEventListener('start', () => { E.user = true; cancelFly(); if (ctl.autoRotate) { ctl.autoRotate = false; const b = $('#bOrbit'); if (b) b.setAttribute('aria-pressed', 'false'); } requestRender(); });
+  ctl.addEventListener('start', () => { E.user = true; E.off = panelOffset(); cancelFly(); if (ctl.autoRotate) { ctl.autoRotate = false; const b = $('#bOrbit'); if (b) b.setAttribute('aria-pressed', 'false'); } requestRender(); });
   ctl.addEventListener('change', requestRender);
   E.ctl = ctl;
 
@@ -737,14 +737,17 @@ function anim(ms, fn, done) {
   requestRender();
   return a;
 }
+// A callback may start other animations or stop them, so each step works on the list as it stands at that moment.
 function tickAnims(now) {
   if (!E.anims.length) return false;
-  E.anims = E.anims.filter(a => {
+  for (const a of [...E.anims]) {
+    if (!E.anims.includes(a)) continue;   // stopped by one before it
     const t = clamp((now - a.t0) / a.ms, 0, 1);
     a.fn(t);
-    if (t >= 1) { a.done && a.done(); return false; }
-    return true;
-  });
+    if (t < 1 || !E.anims.includes(a)) continue;
+    E.anims = E.anims.filter(x => x !== a);
+    if (a.done) a.done();
+  }
   return true;
 }
 function requestRender() {
@@ -846,9 +849,9 @@ function scheduleShadow() {
 // keep the orbit target on the ground and the camera above it
 function followTerrain() {
   if (!E.C) return;
-  const t = E.ctl.target, cp = E.cam.position, [x0, z0, x1, z1] = E.C.bbox, m = 800;
-  const cx = clamp(t.x, x0 - m, x1 + m), cz = clamp(t.z, z0 - m, z1 + m);
-  if (cx !== t.x || cz !== t.z) { cp.x += cx - t.x; cp.z += cz - t.z; t.x = cx; t.z = cz; }
+  const t = E.ctl.target, cp = E.cam.position;
+  // the middle of the clear map stays over the city; fingers may pull it past the edge for a moment (MapCtl.edge, spring)
+  if (!E.ctl.loose && !E.fly) { const [x, z] = beyond(clearMid(camState(), E.off)); if (x || z) { cp.x -= x; cp.z -= z; t.x -= x; t.z -= z; } }
   const gy = hT(t.x, t.z);
   if (Math.abs(gy - t.y) > 0.01) { const dy = gy - t.y; t.y += dy; cp.y += dy; }
   const gc = hT(cp.x, cp.z) + GEST.CAM_MIN;
@@ -900,15 +903,18 @@ function turnNorth(P) {
 }
 function flyTo(to, ms = 1300) {
   cancelFly();
+  E.ctl.stopAnims(); E.ctl.loose = false;
   if (E.north) { E.anims = E.anims.filter(a => a !== E.north); E.north = null; }
-  const from = camState();
+  // the flight goes from place to place in the middle of the clear map; E.to and E.off: where it ends, and for which margins
+  const off = panelOffset(), from = camState(), A = clearMid(from, off), B = clearMid(to, off);
+  E.to = to; E.off = off;
   let da = to.a - from.a;
   while (da > Math.PI) da -= 2 * Math.PI;
   while (da < -Math.PI) da += 2 * Math.PI;
   if (reduceMotion()) ms = 1;
   E.fly = anim(ms, t => {
     const k = easeIO(t);
-    setCam({ x: lerp(from.x, to.x, k), z: lerp(from.z, to.z, k), d: Math.exp(lerp(Math.log(from.d), Math.log(to.d), k)), p: lerp(from.p, to.p, k), a: from.a + da * k });
+    setCam(aim([lerp(A[0], B[0], k), lerp(A[1], B[1], k)], { d: Math.exp(lerp(Math.log(from.d), Math.log(to.d), k)), p: lerp(from.p, to.p, k), a: from.a + da * k }, off));
   }, () => { E.fly = null; fitShadow(true); });
 }
 function fitDist(w, h, p) {
@@ -918,19 +924,54 @@ function fitDist(w, h, p) {
   const dw = w / (2 * Math.tan(fov / 2) * asp * effW);
   return Math.max(dh, dw) * 1.08;
 }
-function viewShift(d, p, a) {
-  const off = panelOffset(), fov = (E.cam.fov * Math.PI) / 180, mpp = (2 * d * Math.tan(fov / 2)) / E.H;
-  const sx = ((off.l - off.r) / 2) * mpp, sy = (((off.b - off.t) / 2) * mpp) / Math.max(0.35, Math.cos(p));
+// Where the camera must look for a place to stand in the middle of the part of the map that is left clear: the way back
+// along the ground from that middle to the middle of the screen. The view is tilted, so the ground is met by the ray itself.
+function viewShift(d, p, a, off = panelOffset()) {
+  const t2 = Math.tan((E.cam.fov * Math.PI) / 360), up = Math.min(Math.atan(((off.b - off.t) / E.H) * t2), 1.38 - p), h = d * Math.cos(p);
+  const sy = h * Math.tan(p + up) - d * Math.sin(p), sx = (((off.l - off.r) / E.H) * t2 * h * Math.cos(up)) / Math.cos(p + up);
   return { x: -sx * Math.cos(a) + sy * Math.sin(a), z: sx * Math.sin(a) + sy * Math.cos(a) };
 }
-// the usual view of a city, on every screen: all of it inside the map area the bars and the card leave clear, north up
-function homeView(ms = 1400) {
-  if (!E.C) return;
-  const [x0, z0, x1, z1] = E.C.region.length ? ringsBBox(E.C.region.map(p => p[0])) : E.C.bbox;
-  const p = isPhone() ? 0.8 : 0.9, a = 0;
-  const d = clamp(fitDist(x1 - x0, z1 - z0, p), 1200, GEST.D_MAX), sh = viewShift(d, p, a);
-  flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a }, ms);
+// the outermost points of an outline (flat rings of x, z) with the height of the ground under them
+function outlinePts(rings) {
+  const all = [];
+  for (const r of rings) for (let i = 0; i < r.length; i += 2) all.push([r[i], hT(r[i], r[i + 1]), r[i + 1]]);
+  return hull(all);
 }
+// The view, tilted by p and turned by a, that shows all of an outline inside the part of the map that is left clear;
+// `air`: the free margin around it, as a share of that part's smaller side.
+function fitView(pts, p, a, air) {
+  const off = panelOffset(), c = Math.cos(a), n = Math.sin(a), m = Math.max(12, air * Math.min(E.W - off.l - off.r, E.H - off.t - off.b));
+  const scr = { W: E.W, H: E.H, t2: Math.tan((E.cam.fov * Math.PI) / 360), off };
+  let x = 0, z = 0, d = 0;
+  // heights count from the ground in the middle of the view, which the first pass finds
+  for (let k = 0; k < 2; k++) { const y0 = hT(x, z), v = fitOutline(pts.map(q => [q[0] * c - q[2] * n, q[1] - y0, q[0] * n + q[2] * c]), scr, p, m); x = v.x * c + v.z * n; z = v.z * c - v.x * n; d = v.d; }
+  return { x, z, d, p, a };
+}
+const cityOutline = C => C.outline || (C.outline = outlinePts(C.region.length ? C.region.map(pg => pg[0]) : [[C.bbox[0], C.bbox[1], C.bbox[2], C.bbox[1], C.bbox[2], C.bbox[3], C.bbox[0], C.bbox[3]]]));
+const CITY_AIR = 0.035;   // free margin around the city, see fitView
+// the usual view of a city, on every screen: its whole outline, north up
+function homeCam() {
+  const v = fitView(cityOutline(E.C), isPhone() ? 0.8 : 0.9, 0, CITY_AIR);
+  v.d = Math.max(1200, v.d);
+  // fingers can go a little farther out than this view
+  E.ctl.maxDistance = Math.max(GEST.D_MAX, v.d * 1.15);
+  return v;
+}
+function homeView(ms = 1400) { if (E.C) flyTo(E.home = homeCam(), ms); }
+const sameCam = (a, b, k = 0.01) => Math.hypot(a.x - b.x, a.z - b.z) < b.d * k && Math.abs(a.d / b.d - 1) < k && Math.abs(a.p - b.p) < 0.02 && Math.abs(Math.sin((a.a - b.a) / 2)) < 0.01;
+// The card, the chat or the sheet took a part of the map or gave it back, or the screen was turned: the view of the whole
+// city is fitted anew, and any other place stays in the middle of the part that is left clear.
+function recompose(ms = 500) {
+  if (!E.ok) { if (CURC) draw2D(); return; }
+  requestRender();
+  if (!E.built || E.ctl.ptrs.size || (!SH.on && isPhone() && S.sheet === 'full')) return;
+  if (SH.on) { showView(ms); return; }
+  const c = E.fly ? E.to : camState(), home = TOUR.on || (E.home && sameCam(c, E.home)), v = home ? homeCam() : aim(clearMid(c, E.off), c);
+  if (sameCam(v, c, 0.002)) return;
+  if (home) homeView(ms); else flyTo(v, ms);
+}
+let ROOM = 0;
+function recomposeSoon(wait) { clearTimeout(ROOM); ROOM = setTimeout(recompose, wait); }
 // centre of the built-up core: district centroids weighted by their number of buildings
 function coreCenter() {
   let sx = 0, sz = 0, sw = 0;
@@ -939,19 +980,29 @@ function coreCenter() {
 }
 function flyDistrict(i, ms = 1200) {
   if (!E.zones || !E.zones[i]) return;
-  const [x0, z0, x1, z1] = ringsBBox(E.zones[i].rings), cs = camState();
-  const p = Math.min(cs.p, 0.95), d = clamp(fitDist(x1 - x0, z1 - z0, p), 700, 40000), sh = viewShift(d, p, cs.a);
-  flyTo({ x: (x0 + x1) / 2 + sh.x, z: (z0 + z1) / 2 + sh.z, d, p, a: cs.a }, ms);
+  const cs = camState(), v = fitView(outlinePts(E.zones[i].rings), Math.min(cs.p, 0.95), cs.a, 0.06);
+  v.d = Math.max(700, v.d);
+  flyTo(v, ms);
+}
+// While the camera goes round the whole city, a long city lies across the screen, then along it: the view glides after
+// the one that fits the outline at this angle, so the city is never cut and never small.
+function keepWhole(s, dt) {
+  const v = fitView(cityOutline(E.C), s.p, s.a, CITY_AIR), k = 1 - Math.exp(-dt / 700), A = clearMid(s), B = clearMid(v);
+  E.ctl.maxDistance = Math.max(E.ctl.maxDistance, v.d * 1.15);   // a tall city needs more distance once it lies across a phone
+  return aim([lerp(A[0], B[0], k), lerp(A[1], B[1], k)], { ...s, d: s.d * Math.pow(v.d / s.d, k) });
 }
 function orbit(on) {
   if (!E.ctl) return false;
   E.ctl.autoRotate = on;
+  E.ctl.frame = on && E.C && (TOUR.on || (E.home && sameCam(camState(), E.home))) ? keepWhole : null;
   E.ctl.autoRotateSpeed = isPhone() ? 0.9 : 0.6;
   requestRender();
   return on;
 }
-function zoomBy(k) { const s = camState(); flyTo({ ...s, d: clamp(s.d * k, E.ctl.minDistance, E.ctl.maxDistance) }, 450); }
-function tiltToggle() { const s = camState(); flyTo({ ...s, p: s.p > 0.35 ? 0.02 : 0.9 }, 700); }
+// the buttons: the place in the middle stays there, and quick presses add up
+function reView(f, ms) { const s = E.fly ? E.to : camState(); flyTo(aim(clearMid(s, E.fly ? E.off : undefined), { ...s, ...f(s) }), ms); }
+function zoomBy(k) { reView(s => { const d = clamp(s.d * k, E.ctl.minDistance, E.ctl.maxDistance); return { d, p: Math.min(s.p, tiltLimit(d)) }; }, 450); }
+function tiltToggle() { reView(s => ({ p: s.p > 0.35 ? 0.02 : 0.9 }), 700); }
 function riseIn(ms = 2300) {
   E.R.shadowMap.autoUpdate = true;
   fitShadow(true);
@@ -987,8 +1038,15 @@ function groundAt(cx, cy) {
   }
   return null;
 }
+// a label stands for its district: a press on it means that one, whatever ground lies under the letters
+function labelAt(cx, cy) {
+  const l = E.labels.find(({ box: b }) => b && cx >= b[0] - 4 && cx <= b[2] + 4 && cy >= b[1] - 4 && cy <= b[3] + 4);
+  return l ? l.i : -1;
+}
 function pickAt(cx, cy) {
   if (!E.grid) return { i: -1, g: null };
+  const on = labelAt(cx, cy);
+  if (on >= 0) return { i: on, g: null };
   const g = groundAt(cx, cy);
   if (!g) return { i: -1, g: null };
   const i = E.grid.at(g[0], g[1]);
@@ -1046,6 +1104,7 @@ function placeLabels() {
   // compass needle follows the map's rotation (north is −z)
   const a = Math.round((camState().a * 180) / Math.PI);
   if (a !== E.northA) { E.northA = a; const n = $('#bNorth .nn'); if (n) n.style.transform = `rotate(${a}deg)`; }
+  const me = placeMe();
   if (!E.labels.length || !CITY) return;
   const placed = [], W = E.W, H = E.H, off = panelOffset();
   const order = E.labels.slice().sort((a, b) => (b.i === S.sel) - (a.i === S.sel) || (CITY.ds[b.i] ? CITY.ds[b.i].area : 0) - (CITY.ds[a.i] ? CITY.ds[a.i].area : 0));
@@ -1056,10 +1115,13 @@ function placeLabels() {
     const x = (_v.x * 0.5 + 0.5) * W, y = (-_v.y * 0.5 + 0.5) * H;
     if (!l.w) { l.w = l.el.offsetWidth || 90; l.h = l.el.offsetHeight || 34; }
     const r = [x - l.w / 2, y - l.h / 2, x + l.w / 2, y + l.h / 2];
+    // a label that would lie over the person's own mark stands above it
+    if (me && r[0] < me[2] && r[2] > me[0] && r[1] < me[3] && r[3] > me[1]) { r[1] = me[1] - 6 - l.h; r[3] = me[1] - 6; }
     if (r[0] < off.l + 4 || r[2] > W - off.r - 4 || r[1] < off.t + 4 || r[3] > H - off.b - 4) vis = false;
     if (vis) for (const p of placed) if (r[0] < p[2] + 6 && r[2] > p[0] - 6 && r[1] < p[3] + 4 && r[3] > p[1] - 4) { vis = false; break; }
     if (vis) { placed.push(r); l.el.style.transform = `translate(${Math.round(r[0])}px,${Math.round(r[1])}px)`; }
     l.el.classList.toggle('hid', !vis);
+    l.box = vis ? r : null;
   }
 }
 

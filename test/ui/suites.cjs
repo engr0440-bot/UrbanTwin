@@ -131,7 +131,7 @@ test('lens: nothing clipped on a 1024 laptop', async open => {
 });
 test('lens: nothing clipped with ranking and chat open', async open => {
   const { page } = await open(); await ready(page);
-  await page.click('[data-act="tab:rank"]'); await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(900);
+  await page.click('[data-act="tab:rank"]'); await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(400); await rest(page);
   await lensFits(page, 'rank+chat');
 });
 test('lens: transit legend has % on both ends', async open => {
@@ -1394,7 +1394,8 @@ const cityOnScreen = page => page.evaluate(() => {
   const E = UT.E, W = innerWidth, H = innerHeight, off = UT.E && window.__off ? window.__off : null;
   const top = document.querySelector('#top').getBoundingClientRect().bottom, lens = document.querySelector('#lens').getBoundingClientRect();
   const phone = innerWidth < 760, pr = document.querySelector('#panel').getBoundingClientRect();
-  const area = phone ? { l: 0, r: W, t: top, b: lens.top } : { l: pr.right, r: W, t: top, b: lens.top };
+  const chat = document.querySelector('#chat'), cr = chat.hidden ? W : chat.getBoundingClientRect().left;
+  const area = phone ? { l: 0, r: W, t: top, b: lens.top } : { l: pr.right, r: cr, t: top, b: lens.top };
   const pts = UT.CITY.ds.map(d => { const v = new THREE.Vector3(d.cen[0], UT.hT(d.cen[0], d.cen[1]), d.cen[1]).project(E.cam); return [Math.round((v.x * 0.5 + 0.5) * W), Math.round((-v.y * 0.5 + 0.5) * H)]; });
   return { area, pts, out: pts.filter(([x, y]) => x < area.l || x > area.r || y < area.t || y > area.b), a: UT.camState().a };
 });
@@ -1441,13 +1442,13 @@ test('tour: a tap on the map stops it, turns the map north and picks no district
   assert(!(await page.evaluate(() => document.body.classList.contains('touring'))), 'it does not start again right away');
 });
 test('tour: after a long time untouched the camera pulls back and circles again', async open => {
-  const { page } = await tourOpen(open, {}, { entry: 600000, lens: 900, long: 2500 });
+  const { page } = await tourOpen(open, {}, { entry: 600000, lens: 900, long: 5000 });
   await page.mouse.click(700, 30);
   await page.evaluate(() => UT.selectD(2));
   await page.waitForTimeout(1500);
   const d0 = await page.evaluate(() => UT.camState().d);
   assert(!(await page.evaluate(() => document.body.classList.contains('touring'))), 'not yet');
-  await page.waitForFunction(() => document.body.classList.contains('touring'), null, { timeout: 8000 });
+  await page.waitForFunction(() => document.body.classList.contains('touring'), null, { timeout: 15000 });
   // the circling starts once the flight out has landed (slow frames here: wait for it rather than a fixed time)
   await page.waitForFunction(() => UT.E.ctl.autoRotate, null, { timeout: 15000 });
   const r = await page.evaluate(() => ({ sel: UT.S.sel, d: UT.camState().d, rot: UT.E.ctl.autoRotate }));
@@ -1700,6 +1701,10 @@ test('app: installable — manifest, icons, and a service worker that opens it o
   await ready(page);
   const m = await page.evaluate(async () => (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
   eq([m.short_name, m.display, m.start_url, m.scope], ['UrbanTwin', 'standalone', './', './'], 'manifest');
+  eq((m.shortcuts || []).map(x => x.url), ['./#almaty', './#astana', './#shymkent', './#oskemen'], 'a long press on the icon offers cities');
+  // Android shows these pictures in its install window
+  const pics = await page.evaluate(async list => Promise.all(list.map(async x => { const i = new Image(); i.src = new URL(x.src, document.querySelector('link[rel="manifest"]').href); await i.decode(); return [i.naturalWidth + 'x' + i.naturalHeight === x.sizes, x.form_factor, !!x.label, i.naturalHeight / i.naturalWidth <= 2.3]; })), m.screenshots || []);
+  assert(pics.every(([size, , label, ratio]) => size && label && ratio) && pics.filter(x => x[1] === 'narrow').length >= 3 && pics.some(x => x[1] === 'wide'), 'pictures of the right size, for phones and for computers: ' + JSON.stringify(pics));
   const icons = await page.evaluate(async m => Promise.all(m.icons.map(async i => [i.sizes, i.purpose || 'any', (await fetch(i.src)).status])), m);
   assert(icons.length >= 3 && icons.every(i => i[2] === 200) && icons.some(i => i[1] === 'maskable'), 'icons: ' + JSON.stringify(icons));
   eq(await page.evaluate(async () => (await fetch(document.querySelector('link[rel="apple-touch-icon"]').href)).status), 200, 'apple touch icon');
@@ -1785,10 +1790,14 @@ test('install: the installed app does not offer to install itself', async open =
   await page.click('#cityBtn');
   eq(await page.$$eval('#cityMenu [data-act="install"]', e => e.length), 0, 'install items');
 });
-test('install: the city card offers it next to the morning brief', async open => {
+test('install: the morning brief, which comes best to the installed app, offers it too', async open => {
   const { page } = await open({ ...phone(UA.chrome), meteo: true });
   await ready(page);
-  await page.waitForSelector('#pbody .day [data-act="install"]', { state: 'attached', timeout: 8000 });
+  await page.waitForSelector('#pbody .day [data-act="morning"]', { state: 'attached', timeout: 8000 });
+  eq(await page.$$eval('#pbody .day .btn', e => e.length), 1, 'the day’s weather itself keeps one button');
+  await page.evaluate(() => document.querySelector('#pbody .day [data-act="morning"]').click());
+  await page.click('#dlg [data-act="install"]', { timeout: 4000 });
+  assert(/⋮/.test(await page.$eval('#dlg', e => e.innerText)), 'the steps follow');
 });
 // the browser says the app can be installed (Chrome does, after a while of use)
 const canPrompt = page => page.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__prompted = (window.__prompted || 0) + 1; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
@@ -1850,4 +1859,513 @@ test('install: an offer the browser makes before the app has started is not lost
   eq(await page.evaluate(() => window.__early), true, 'the offer came first');
   await page.click('#cityBtn'); await page.click('#cityMenu [data-act="install"]');
   eq(await page.evaluate(() => window.__prompted), 1, 'the browser’s install window opened');
+});
+
+// ---------- Round 6: using it on a phone ----------
+const cityReady = async page => { await ready(page); await cityBuilt(page); };
+test('zoom: a pinch with the thumb on the layer bar zooms the map', async open => {
+  const { page } = await open({ mobile: true });
+  await cityReady(page);
+  const f = await hand(page), b = await page.$eval('#lens [data-act="lens:pm"]', e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  const d0 = await page.evaluate(() => UT.camState().d);
+  await f.down({ 1: b }); await page.waitForTimeout(40); await f.down({ 1: b, 2: [b[0] + 40, b[1] - 80] });
+  for (let i = 1; i <= 12; i++) { await page.waitForTimeout(16); await f.move({ 1: b, 2: [b[0] + 40 + i * 6, b[1] - 80 - i * 20] }); }
+  const r = await page.evaluate(() => ({ d: UT.camState().d, lens: UT.S.lens, sheet: UT.S.sheet }));
+  await f.up();
+  assert(r.d < d0 * 0.5, `zoomed in: ${Math.round(d0)} → ${Math.round(r.d)} m`);
+  eq([r.lens, r.sheet], ['idx', 'peek'], 'neither the layer nor the sheet changed');
+});
+test('zoom: a 3D map the browser never gives back says so and offers to reload', async open => {
+  const { page } = await open({ mobile: true });
+  await ready(page);
+  await page.evaluate(() => { window.__same = true; UT.E.R.getContext().getExtension('WEBGL_lose_context').loseContext(); });
+  await page.waitForTimeout(1500);
+  assert(await page.$eval('#dlg', e => e.hidden), 'silent at first: it usually comes back by itself');
+  await page.click('#dlg [data-act="reload"]', { timeout: 8000 });
+  await page.waitForFunction(() => !window.__same && window.UT && UT.ready(), null, { timeout: 30000 });
+});
+// a phone with a notch and a home indicator
+const insets = async (page, i) => { const c = await page.context().newCDPSession(page), o = { top: 0, left: 0, bottom: 0, right: 0, ...i }; await c.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...o, topMax: o.top, leftMax: o.left, bottomMax: o.bottom, rightMax: o.right } }); await page.evaluate(() => window.dispatchEvent(new Event('resize'))); await page.waitForTimeout(500); };
+const edges = (page, q) => page.$eval(q, e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
+test('phone: nothing sits under the home indicator or the status bar', async open => {
+  const { page } = await open({ claude: null, viewport: { width: 390, height: 844 }, touch: true });
+  await ready(page);
+  await insets(page, { top: 47, bottom: 34 });
+  const sum = await edges(page, '#peek .sum'), city = await edges(page, '#cityBtn'), dock = await edges(page, '#lens'), btn = await edges(page, '#mapbtns'), sheet = await edges(page, '#panel');
+  assert(sum.b <= 844 - 34 + 1, `the summary ends above the indicator: ${Math.round(sum.b)}`);
+  assert(city.t >= 47, `the top bar starts under the status bar: ${Math.round(city.t)}`);
+  assert(dock.b <= sheet.t - 4 && btn.b <= dock.t - 4, `the layer bar and the buttons ride above the sheet: ${JSON.stringify({ btn: btn.b, dock: [dock.t, dock.b], sheet: sheet.t })}`);
+  await page.click('#cityBtn');
+  assert((await edges(page, '#cityMenu')).t >= city.b, 'the menu opens under its button');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(500);
+  const head = await edges(page, '#chat .ib'), ask = await edges(page, '#chat .askf input');
+  assert(head.t >= 47 && ask.b <= 844 - 34 + 1, `the chat keeps clear of both: ${JSON.stringify({ head: head.t, ask: ask.b })}`);
+});
+test('phone: lying on its side, nothing hides behind the notch', async open => {
+  const { page } = await open({ claude: null, viewport: { width: 844, height: 390 }, touch: true });
+  await ready(page);
+  await insets(page, { left: 47, right: 47, bottom: 21 });
+  const at = {};
+  for (const q of ['.brand', '#bLang', '#mapbtns', '#lens .lbox', '#panel']) at[q] = await edges(page, q);
+  assert(at['.brand'].l >= 47 && at['#bLang'].r <= 797, 'top bar: ' + JSON.stringify([at['.brand'].l, at['#bLang'].r]));
+  assert(at['#mapbtns'].r <= 797 && at['#mapbtns'].b <= 390 - 21 + 1 && at['#mapbtns'].t >= 56, 'map buttons: ' + JSON.stringify(at['#mapbtns']));
+  assert(at['#lens .lbox'].l >= 47 && at['#lens .lbox'].b <= 390 - 21 + 1, 'layer bar: ' + JSON.stringify(at['#lens .lbox']));
+  assert(at['#panel'].l >= 47, 'card: ' + JSON.stringify(at['#panel']));
+});
+test('phone: the system’s Back closes what is open, one thing at a time', async open => {
+  const { page, errors } = await open({ ...phone(UA.chrome), init: () => {
+    const C = window.CloseWatcher; window.__cw = [];
+    window.CloseWatcher = class extends C { constructor(o) { super(o); window.__cw.push(this); this.addEventListener('close', () => { this.gone = true; }); } destroy() { this.gone = true; super.destroy(); } };
+  } });
+  await ready(page);
+  // what Android does on Back: the page's open watcher is asked to close; without one the person leaves the app
+  const back = async () => { const r = await page.evaluate(() => { const w = window.__cw.filter(x => !x.gone); if (w.length > 1) throw new Error('several watchers'); if (!w.length) return 'leaves'; w[0].requestClose(); return 'stays'; }); await page.waitForTimeout(350); return r; };
+  const st = () => page.evaluate(() => ({ dlg: !document.querySelector('#dlg').hidden, menu: !document.querySelector('#cityMenu').hidden, chat: UT.S.chatOpen, sheet: UT.S.sheet, sel: UT.S.sel }));
+  eq(await back(), 'leaves', 'nothing open');
+  await page.evaluate(() => UT.selectD(2)); await page.waitForTimeout(300);
+  await page.evaluate(() => UT.setSheet('half')); await page.click('#cityBtn'); await page.click('#cityMenu [data-act="install"]'); await page.waitForTimeout(300);
+  eq(await st(), { dlg: true, menu: false, chat: false, sheet: 'half', sel: 2 }, 'a district, the sheet and a dialog are open');
+  eq(await back(), 'stays'); eq((await st()).dlg, false, 'first the dialog');
+  eq(await back(), 'stays'); eq((await st()).sheet, 'peek', 'then the sheet');
+  eq(await back(), 'stays'); eq((await st()).sel, -1, 'then the district');
+  eq(await back(), 'leaves', 'then the app');
+  await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(300);
+  eq(await back(), 'stays'); eq((await st()).chat, false, 'the chat too');
+  eq(errors, [], 'no errors');
+});
+test('phone: share opens the phone’s own list of apps', async open => {
+  const { page } = await open({ ...phone(UA.chrome), perms: true, init: () => { navigator.share = d => { window.__shared = d; return Promise.resolve(); }; } });
+  await ready(page);
+  await page.evaluate(() => UT.setLens('pm'));
+  await page.click('#cityBtn'); await page.click('#cityMenu [data-act="share"]');
+  const d = await page.evaluate(() => window.__shared);
+  assert(d && /\/index\.html#oskemen-pm$/.test(d.url) && /Усть-Каменогорск/.test(d.title), JSON.stringify(d));
+  assert(!(await page.$eval('#toast', e => e.classList.contains('on'))), 'no message about copying');
+});
+
+// ---------- Round 6: where am I ----------
+const lonLat = (page, name) => page.evaluate(n => { const c = UT.CITY.ds.find(d => d.label === n).cen, m = UT.C.meta; return { longitude: c[0] / m.kx + m.lon, latitude: -c[1] / m.kz + m.lat, accuracy: 25 }; }, name);
+test('me: the button finds the person’s district and marks the place', async open => {
+  const { page, ctx, errors } = await open({ ...phone(UA.chrome) });
+  await ready(page);
+  await ctx.grantPermissions(['geolocation'], { origin: new URL(page.url()).origin });
+  await ctx.setGeolocation(await lonLat(page, 'Центр'));
+  await page.click('#mapbtns [data-act="locate"]');
+  await page.waitForSelector('#me', { state: 'visible', timeout: 5000 });
+  await page.waitForFunction(() => !UT.E.fly, null, { timeout: 15000 }); await page.waitForTimeout(400);
+  const r = await page.evaluate(() => { const c = UT.CITY.ds.find(d => d.label === 'Центр').cen, v = new THREE.Vector3(c[0], UT.hT(c[0], c[1]), c[1]).project(UT.E.cam), b = document.querySelector('#me').getBoundingClientRect(); return { sel: UT.CITY.ds[UT.S.sel] && UT.CITY.ds[UT.S.sel].label, dx: b.left + b.width / 2 - (v.x * 0.5 + 0.5) * innerWidth, dy: b.top + b.height / 2 - (-v.y * 0.5 + 0.5) * innerHeight, d: UT.camState().d, x: b.left, y: b.top }; });
+  eq(r.sel, 'Центр', 'the district card is open');
+  assert(Math.abs(r.dx) < 3 && Math.abs(r.dy) < 3, 'the mark stands on the place: ' + JSON.stringify(r));
+  assert(r.x > 0 && r.x < 412 && r.y > 60 && r.y < 620, 'and is on the screen: ' + JSON.stringify(r));
+  const lb = await page.evaluate(() => { const m = document.querySelector('#me').getBoundingClientRect(); return [...document.querySelectorAll('#labels .lb:not(.hid)')].map(e => { const b = e.getBoundingClientRect(); return { t: e.textContent, on: b.left < m.right && b.right > m.left && b.top < m.bottom && b.bottom > m.top }; }); });
+  assert(lb.some(l => /Центр/.test(l.t)), 'the district keeps its label: ' + JSON.stringify(lb));
+  eq(lb.filter(l => l.on), [], 'no label lies over the mark');
+  eq(errors, [], 'no errors');
+});
+test('me: far from every city, or not allowed, it says so', async open => {
+  const { page, ctx } = await open({ ...phone(UA.chrome) });
+  await ready(page);
+  await ctx.grantPermissions(['geolocation'], { origin: new URL(page.url()).origin });
+  await ctx.setGeolocation({ longitude: 37.62, latitude: 55.75, accuracy: 25 });
+  await page.click('#mapbtns [data-act="locate"]');
+  await page.waitForFunction(() => /км/.test(document.querySelector('#toast').textContent), null, { timeout: 5000 });
+  eq(await page.evaluate(() => UT.S.city), 'oskemen', 'stays in the city');
+  await ctx.clearPermissions();
+  const no = await open({ ...phone(UA.chrome), init: () => { navigator.geolocation.getCurrentPosition = (ok, bad) => bad({ code: 1 }); } });
+  await ready(no.page);
+  await no.page.click('#mapbtns [data-act="locate"]');
+  await no.page.waitForFunction(() => /разреш/i.test(document.querySelector('#toast').textContent), null, { timeout: 5000 });
+});
+
+// ---------- Round 6: on a computer ----------
+test('help: how to move the map, for the hands at hand', async open => {
+  const pc = await open({ claude: null });
+  await ready(pc.page);
+  await pc.page.keyboard.press('?');
+  const t = await pc.page.$eval('#dlg', e => (e.hidden ? '' : e.innerText));
+  assert(/Колесо/.test(t) && /прав/i.test(t) && /\+/.test(t) && !/пальц/i.test(t), 'mouse and keys: ' + t);
+  await pc.page.keyboard.press('Escape');
+  await pc.page.click('#cityBtn'); await pc.page.click('#cityMenu [data-act="help"]');
+  assert(!(await pc.page.$eval('#dlg', e => e.hidden)), 'also from the city menu');
+  await pc.ctx.close();
+  const ph = await open(phone(UA.chrome));
+  await ready(ph.page);
+  await ph.page.click('#cityBtn'); await ph.page.click('#cityMenu [data-act="help"]');
+  const p = await ph.page.$eval('#dlg', e => e.innerText);
+  assert(/пальц/i.test(p) && !/Колесо/.test(p), 'fingers: ' + p);
+});
+test('pc: map buttons name themselves and their keys under the mouse', async open => {
+  const { page } = await open({ claude: null });
+  await ready(page);
+  await page.hover('#mapbtns [data-act="zin"]');
+  await page.waitForFunction(() => { const t = document.querySelector('#tip'); return !t.hidden && /Приблизить/.test(t.textContent) && /\+/.test(t.textContent); }, null, { timeout: 3000 });
+  const t = await edges(page, '#tip'), b = await edges(page, '#mapbtns [data-act="zin"]');
+  assert(t.r <= b.l && t.t < b.b && t.b > b.t, 'beside the button: ' + JSON.stringify({ t, b }));
+  await page.mouse.move(700, 400); await page.waitForTimeout(300);
+  assert(await page.$eval('#tip', e => e.hidden || !/Приблизить/.test(e.textContent)), 'gone with the mouse (over the map it names the district)');
+});
+test('look: the live numbers do not run into their captions', async open => {
+  for (const o of [{ viewport: { width: 1920, height: 1080 } }, { viewport: { width: 1366, height: 768 } }, { viewport: { width: 360, height: 740 }, touch: true }]) {
+    const { page, ctx } = await open({ claude: null, meteo: true, ...o });
+    await ready(page);
+    await page.waitForSelector('#pbody .live .kpis', { state: 'attached' });
+    const r = await page.$$eval('#pbody .live .kpis > div', es => es.map(e => { const g = document.createRange(); g.selectNodeContents(e.querySelector('b')); const a = g.getBoundingClientRect(), b = e.querySelector('span').getBoundingClientRect(); return { gapX: Math.round(b.left - a.right), gapY: Math.round(b.top - a.bottom) }; }));
+    assert(r.length === 2 && r.every(x => x.gapX >= 6 || x.gapY >= 0), `${o.viewport.width}: ${JSON.stringify(r)}`);
+    await ctx.close();
+  }
+});
+test('phone: a tap on a label opens the district it names', async open => {
+  const { page } = await open({ claude: null, viewport: { width: 390, height: 844 }, touch: true });
+  await cityReady(page);
+  // a visible label with a corner that lies over another district (or outside the city)
+  const t = await page.evaluate(() => {
+    for (const el of document.querySelectorAll('#labels .lb:not(.hid)')) {
+      const i = +el.dataset.act.slice(5), r = el.getBoundingClientRect();
+      for (const [x, y] of [[r.left + 6, r.top + r.height / 2], [r.right - 6, r.top + r.height / 2], [r.left + 12, r.bottom - 4], [r.right - 12, r.top + 4]]) { const g = UT.groundIdx(x, y); if (g !== i) return { i, x, y, g }; }
+    }
+    return null;
+  });
+  assert(t, 'there is such a label');
+  await page.touchscreen.tap(t.x, t.y);
+  await page.waitForTimeout(900);
+  eq(await page.evaluate(() => UT.S.sel), t.i, `not the ground under the letters (${t.g})`);
+});
+test('phone: a tapped button does not stay shaded', async open => {
+  // a phone keeps :hover on whatever was tapped last; the state is forced here, as the emulated finger does not leave it
+  const { page, ctx } = await open(phone(UA.chrome));
+  await ready(page);
+  const c = await ctx.newCDPSession(page), look = q => page.$eval(q, e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.boxShadow]; });
+  await c.send('DOM.enable'); await c.send('CSS.enable');
+  const { root } = await c.send('DOM.getDocument');
+  await page.evaluate(() => UT.setSheet('half')); await page.waitForTimeout(400);
+  for (const q of ['#cityBtn', '#mapbtns [data-act="tilt"]', '#bSearch', '#pbody .bars button', '#tabs button:nth-of-type(2)']) {
+    const { nodeId } = await c.send('DOM.querySelector', { nodeId: root.nodeId, selector: q }), rest = await look(q);
+    await c.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['hover'] }); await page.waitForTimeout(250);
+    eq(await look(q), rest, q);
+  }
+});
+test('phone: a tap on the map closes the city menu', async open => {
+  const { page } = await open(phone(UA.chrome));
+  await cityReady(page);
+  await page.tap('#cityBtn'); await page.waitForTimeout(250);
+  assert(!(await page.$eval('#cityMenu', e => e.hidden)), 'the menu is open');
+  await page.touchscreen.tap(200, 640); await page.waitForTimeout(400);
+  assert(await page.$eval('#cityMenu', e => e.hidden), 'closed');
+});
+test('pc: layers, search and the city by keys, with a Russian layout too', async open => {
+  const { page } = await open({ claude: null });
+  await cityReady(page);
+  const key = (k, code, more = {}) => page.evaluate(o => document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })), { key: k, code, ...more });
+  await key('3', 'Digit3'); eq(await page.evaluate(() => UT.S.lens), 'lst', '3 is heat');
+  await key('т', 'KeyT'); await page.waitForTimeout(900);
+  assert((await page.evaluate(() => UT.camState().p)) < 0.1, 'T looks from above');
+  await key('.', 'Slash'); await page.waitForTimeout(200);
+  assert(!(await page.$eval('#search', e => e.hidden)), '/ opens the search');
+  await page.keyboard.type('1'); eq(await page.evaluate(() => UT.S.lens), 'lst', 'typing in the search does not switch layers');
+});
+test('look: the wordmark stays readable over a close map', async open => {
+  const { page } = await open({ claude: null });
+  await cityReady(page);
+  await page.evaluate(() => { const c = UT.CITY.ds.find(d => d.label === 'Центр').cen; setCam({ x: c[0] - 60, z: c[1] + 40, d: 500, p: 1, a: 0.6 }); UT.E.ctl.emit('change'); });
+  await page.waitForTimeout(2500);
+  const r = await edges(page, '.wm');
+  await page.addStyleTag({ content: '.wm{visibility:hidden}' });
+  const png = (await page.screenshot({ clip: { x: r.l, y: r.t, width: r.r - r.l, height: r.b - r.t } })).toString('base64');
+  const low = await page.evaluate(async b => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
+    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, lin = v => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), L = (r, y, b) => 0.2126 * lin(r) + 0.7152 * lin(y) + 0.0722 * lin(b), ink = L(18, 26, 33), out = [];
+    for (let k = 0; k < d.length; k += 4) out.push((L(d[k], d[k + 1], d[k + 2]) + 0.05) / (ink + 0.05));
+    return out.sort((a, b) => a - b)[Math.floor(out.length * 0.02)];
+  }, png);
+  assert(low >= 10, `the ink on the darkest spots behind it: ${low.toFixed(1)}:1`);
+});
+// until the camera has stood still for a while: bars and cards settle first, then the map follows
+const rest = page => page.evaluate(async () => {
+  const at = () => { const c = UT.camState(); return [c.x, c.z, c.d, c.p, c.a].map(v => v.toFixed(3)).join(); };
+  let last = at(), t = performance.now();
+  for (const end = t + 6000; performance.now() < end;) { await new Promise(r => setTimeout(r, 60)); const n = at(); if (n !== last || UT.E.fly) { last = n; t = performance.now(); } else if (performance.now() - t > 700) return; }
+});
+test('pc: the map moves over when the chat takes a part of it', async open => {
+  // a laptop, where the chat stands beside the card, and a tablet, where the card folds for it
+  for (const [width, height] of [[1366, 768], [1180, 820]]) {
+    const { page, ctx } = await open({ claude: null, viewport: { width, height } });
+    await ready(page); await page.waitForTimeout(500);
+    const cam = () => page.evaluate(() => UT.camState()), c0 = await cam();
+    await page.evaluate(() => UT.toggleChat(true)); await rest(page);
+    const r = await cityOnScreen(page);
+    eq(r.out, [], `${width}: the whole city stands beside the chat ${JSON.stringify(r.area)}`);
+    await page.evaluate(() => UT.toggleChat(false)); await rest(page);
+    const c1 = await cam();
+    assert(Math.abs(c1.d / c0.d - 1) < 0.02 && Math.hypot(c1.x - c0.x, c1.z - c0.z) < c0.d * 0.01, `${width}: and comes back: ${JSON.stringify([c0, c1])}`);
+    await ctx.close();
+  }
+});
+test('pc: a place being looked at stays in the middle when the chat or the card opens', async open => {
+  const { page } = await open({ claude: null, viewport: { width: 1366, height: 768 } });
+  await ready(page);
+  // how far the district's centre is from the middle of the clear map, in px
+  const off = () => page.evaluate(() => {
+    const d = UT.CITY.ds[2], v = new THREE.Vector3(d.cen[0], UT.hT(d.cen[0], d.cen[1]), d.cen[1]).project(UT.E.cam), c = document.querySelector('#chat');
+    const l = document.querySelector('#panel').getBoundingClientRect().right, r = c.hidden ? innerWidth - 64 : c.getBoundingClientRect().left;
+    return { x: Math.round((v.x * 0.5 + 0.5) * innerWidth - (l + r) / 2), d: UT.camState().d };
+  });
+  await page.evaluate(() => { UT.selectD(2); }); await page.waitForTimeout(1800);
+  const a = await off();
+  await page.evaluate(() => UT.toggleChat(true)); await page.waitForTimeout(1300);
+  const b = await off();
+  assert(Math.abs(b.x - a.x) < 16 && Math.abs(b.d / a.d - 1) < 0.01, `beside the chat: ${JSON.stringify([a, b])}`);
+  await page.click('#panel .pmin'); await page.waitForTimeout(1300);
+  const c = await off();
+  assert(Math.abs(c.x - a.x) < 16, `with the card folded: ${JSON.stringify([a, c])}`);
+});
+test('pc: a trackpad pinch in Safari zooms to the pointer', async open => {
+  // Safari on a Mac sends gesturestart / gesturechange with a scale; other browsers send ctrl + wheel
+  const { page } = await open({ claude: null });
+  await ready(page); await page.waitForTimeout(500);
+  const d0 = (await page.evaluate(() => UT.camState())).d;
+  await page.evaluate(async () => {
+    const el = UT.E.R.domElement, send = (type, scale) => { const e = new Event(type, { bubbles: true, cancelable: true }); Object.assign(e, { scale, rotation: 0, clientX: 800, clientY: 400 }); el.dispatchEvent(e); return e.defaultPrevented; };
+    send('gesturestart', 1);
+    for (let k = 1; k <= 20; k++) { send('gesturechange', 1 + k * 0.05); await new Promise(r => setTimeout(r, 16)); }
+    send('gestureend', 2);
+  });
+  await page.waitForTimeout(900);
+  const d1 = (await page.evaluate(() => UT.camState())).d;
+  assert(Math.abs(d0 / d1 / 2 - 1) < 0.05, `spread twice as wide, twice as close: ×${(d0 / d1).toFixed(2)}`);
+});
+// the on-screen keyboard: covers the lower `h` px; the browser may also slide the page up by `t` px
+const keyboard = { init: () => { const v = window.visualViewport, o = { h: 0, t: 0 }; Object.defineProperty(v, 'height', { get: () => innerHeight - o.h }); Object.defineProperty(v, 'offsetTop', { get: () => o.t }); window.__kb = (h, t = 0) => { o.h = h; o.t = t; v.dispatchEvent(new Event('resize')); v.dispatchEvent(new Event('scroll')); }; } };
+test('phone: the keyboard covers neither the chat field nor the search results', async open => {
+  const { page } = await open({ ...phone(UA.chrome), viewport: { width: 390, height: 844 }, ...keyboard });
+  await ready(page);
+  await page.evaluate(() => UT.toggleChat(true));
+  for (const t of [0, 180, 336]) {
+    await page.evaluate(t => __kb(336, t), t); await page.waitForTimeout(350);
+    const head = await edges(page, '#chat .ib'), ask = await edges(page, '#chat .askf input');
+    assert(head.t >= t && ask.b <= 508 + t, `the page slid up by ${t}: the chat stays between ${t} and ${508 + t}: ${JSON.stringify([head.t, ask.b])}`);
+  }
+  await page.evaluate(() => __kb(0)); await page.waitForTimeout(350);
+  assert((await edges(page, '#chat')).b >= 843, 'full height again without the keyboard');
+  await page.evaluate(() => UT.toggleChat(false));
+  await page.click('#bSearch'); await page.keyboard.type('а'); await page.evaluate(() => __kb(336));
+  await page.waitForFunction(() => document.querySelectorAll('#sres .sopt').length >= 6, null, { timeout: 8000 });
+  const list = await edges(page, '#sres');
+  assert(list.b <= 508, `the results end above the keyboard: ${list.b}`);
+});
+test('phone: fields do not make an iPhone zoom the page', async open => {
+  // Safari zooms the page in when a focused field has letters smaller than 16 px
+  const { page } = await open(phone(UA.chrome));
+  await ready(page);
+  const small = () => page.$$eval('input:not([type=range]):not([type=checkbox]):not([type=file]), select, textarea', els => els.filter(e => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.id || e.className));
+  for (const step of [() => UT.setSheet('full'), () => { UT.selectD(1); UT.setSheet('full'); }, () => { document.querySelector('#tabs [data-act="tab:ana"]').click(); }, () => UT.toggleChat(true)]) {
+    await page.evaluate(step); await page.waitForTimeout(300);
+    eq(await small(), [], String(step));
+  }
+});
+test('help: fits a narrow phone in every language', async open => {
+  for (const lang of ['ru', 'en', 'kk']) {
+    const { page, ctx } = await open({ claude: null, viewport: { width: 360, height: 640 }, touch: true, lang });
+    await ready(page);
+    await page.click('#cityBtn'); await page.click('#cityMenu [data-act="help"]'); await page.waitForTimeout(300);
+    const r = await page.$eval('.dbox', b => { const R = b.getBoundingClientRect(); return { wide: b.scrollWidth - b.clientWidth, tall: b.scrollHeight - b.clientHeight, out: [...b.querySelectorAll('dt, dd')].filter(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right > R.right - 12; }).map(e => e.textContent), col: Math.min(...[...b.querySelectorAll('dd')].map(e => e.getBoundingClientRect().width)) }; });
+    eq([r.wide, r.tall, r.out], [0, 0, []], lang + ': nothing is cut off and there is nothing to scroll');
+    assert(r.col >= 150, `${lang}: room for the second column: ${r.col}`);
+    await ctx.close();
+  }
+});
+test('look: the note under the file box does not touch it', async open => {
+  const { page } = await open({ claude: null });
+  await ready(page);
+  await page.click('#tabs [data-act="tab:data"]'); await page.waitForTimeout(400);
+  const gap = await page.evaluate(() => { const b = document.querySelector('#drop'); return b.parentElement.querySelector('.hint').getBoundingClientRect().top - b.getBoundingClientRect().bottom; });
+  assert(gap >= 8, `gap ${gap}`);
+});
+const camOf = page => page.evaluate(() => UT.camState());
+const sameView = (a, b) => Math.abs(a.d / b.d - 1) < 0.02 && Math.hypot(a.x - b.x, a.z - b.z) < b.d * 0.02;
+test('phone: the whole city moves up above the lifted sheet', async open => {
+  const { page } = await open(phone(UA.chrome));
+  await ready(page); await page.waitForTimeout(500);
+  const c0 = await camOf(page);
+  await page.evaluate(() => UT.setSheet('half')); await page.waitForTimeout(1500);
+  const r = await cityOnScreen(page);
+  eq(r.out, [], `above the half sheet: ${JSON.stringify(r.area)}`);
+  const half = await camOf(page);
+  await page.evaluate(() => UT.setSheet('full')); await page.waitForTimeout(1200);
+  assert(sameView(await camOf(page), half), 'a full sheet covers the map, which stays as it was');
+  await page.evaluate(() => UT.setSheet('peek')); await page.waitForTimeout(1500);
+  assert(sameView(await camOf(page), c0), `and back: ${JSON.stringify([c0, await camOf(page)])}`);
+});
+test('phone: a place the person moved to stays in the middle when the sheet moves', async open => {
+  const { page } = await open(phone(UA.chrome));
+  await ready(page); await page.waitForTimeout(500);
+  await page.evaluate(() => { UT.selectD(2); }); await page.waitForTimeout(1900);
+  const at = () => page.evaluate(() => { const d = UT.CITY.ds[2], v = new THREE.Vector3(d.cen[0], UT.hT(d.cen[0], d.cen[1]), d.cen[1]).project(UT.E.cam), t = document.querySelector('#top').getBoundingClientRect().bottom, b = document.querySelector('#lens').getBoundingClientRect().top; return { y: Math.round((-v.y * 0.5 + 0.5) * innerHeight - (t + b) / 2), d: UT.camState().d }; });
+  const a = await at();
+  await page.evaluate(() => UT.setSheet('peek')); await page.waitForTimeout(1500);
+  const b = await at();
+  assert(Math.abs(b.y - a.y) < 30 && Math.abs(b.d / a.d - 1) < 0.01, `the district from the middle of the map: ${JSON.stringify([a, b])}`);
+});
+test('phone: turning it fits the city to the screen again', async open => {
+  const { page } = await open(phone(UA.chrome));
+  await ready(page); await rest(page);
+  const tall = await camOf(page);
+  await page.setViewportSize({ width: 860, height: 412 }); await rest(page);
+  const side = await camOf(page), r = await cityOnScreen(page);
+  eq(r.out, [], `on its side: ${JSON.stringify(r.area)}`);
+  await page.evaluate(() => UT.homeView(1)); await rest(page);
+  assert(sameView(side, await camOf(page)), 'as large as the screen allows');
+  await page.setViewportSize({ width: 412, height: 860 }); await rest(page);
+  assert(sameView(await camOf(page), tall), `upright again: ${JSON.stringify([tall, await camOf(page)])}`);
+});
+test('pc: the city moves over for the wide ranking', async open => {
+  const { page } = await open({ claude: null, viewport: { width: 1366, height: 768 } });
+  await ready(page); await page.waitForTimeout(500);
+  const c0 = await camOf(page);
+  await page.click('#tabs [data-act="tab:rank"]'); await page.waitForTimeout(1500);
+  const r = await cityOnScreen(page);
+  eq(r.out, [], `beside the ranking: ${JSON.stringify(r.area)}`);
+  await page.click('#tabs [data-act="tab:city"]'); await page.waitForTimeout(1500);
+  assert(sameView(await camOf(page), c0), 'and back');
+});
+// where a ground point stands against the middle of the clear map, px
+const fromMid = (page, x, z) => page.evaluate(([x, z]) => {
+  const v = new THREE.Vector3(x, UT.hT(x, z), z).project(UT.E.cam), ph = innerWidth < 760, box = q => document.querySelector(q).getBoundingClientRect(), chat = document.querySelector('#chat');
+  const l = ph ? 0 : box('#panel').right, r = ph ? innerWidth : chat.hidden ? box('#mapbtns').left : box('#chat').left, t = box('#top').bottom, b = box('#lens').top;
+  return { x: Math.round((v.x * 0.5 + 0.5) * innerWidth - (l + r) / 2), y: Math.round((-v.y * 0.5 + 0.5) * innerHeight - (t + b) / 2) };
+}, [x, z]);
+const cityMid = page => page.evaluate(() => { let a = [1e9, 1e9, -1e9, -1e9]; for (const p of UT.E.C.region) for (let i = 0; i < p[0].length; i += 2) { const x = p[0][i], z = p[0][i + 1]; a = [Math.min(a[0], x), Math.min(a[1], z), Math.max(a[2], x), Math.max(a[3], z)]; } return [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2]; });
+test('phone: districts at the edge of the city stand above the sheet too', async open => {
+  const { page } = await open(phone(UA.chrome));
+  await ready(page);
+  // the three southernmost and the northernmost
+  const list = await page.evaluate(() => { const a = UT.CITY.ds.map((d, i) => ({ i, n: d.label, x: d.cen[0], z: d.cen[1] })).sort((p, q) => q.z - p.z); return [a[0], a[1], a[2], a[a.length - 1]]; });
+  for (const d of list) {
+    await page.evaluate(i => UT.selectD(i), d.i); await page.waitForTimeout(1900);
+    const m = await fromMid(page, d.x, d.z);
+    assert(Math.abs(m.y) < 60 && Math.abs(m.x) < 60, `${d.n}: ${JSON.stringify(m)} px from the middle of the clear map`);
+  }
+});
+test('pc: + and −, the compass and the view button keep the place in the middle', async open => {
+  const { page } = await open({ claude: null, viewport: { width: 1366, height: 768 } });
+  await ready(page);
+  await page.evaluate(() => UT.selectD(1)); await page.waitForTimeout(1800);
+  const d = await page.evaluate(() => { const s = UT.camState(), v = UT.viewShift(s.d, s.p, s.a); return [s.x - v.x, s.z - v.z]; });
+  const d0 = (await camOf(page)).d;
+  for (const [name, run] of [['three quick +', async () => { for (let k = 0; k < 3; k++) { await page.click('#mapbtns [data-act="zin"]'); await page.waitForTimeout(120); } }], ['turned with Q', async () => { await page.keyboard.press('q'); await page.keyboard.press('q'); }], ['north', () => page.click('#bNorth')], ['from above', () => page.click('#mapbtns [data-act="tilt"]')], ['−', () => page.click('#mapbtns [data-act="zout"]')]]) {
+    await run(); await page.waitForTimeout(1300);
+    const m = await fromMid(page, ...d);
+    assert(Math.hypot(m.x, m.y) <= 24, `${name}: ${JSON.stringify(m)} px from the middle`);
+    if (name === 'three quick +') { const k = (await camOf(page)).d / d0; assert(Math.abs(k / 0.216 - 1) < 0.05, `three quick presses count three times: ×${k.toFixed(3)}, want ×0.216`); }
+  }
+});
+// the outline of the city, or of its district i, on the screen, and the part the bars, the card, the sheet and the chat leave clear
+const outline = (page, i = -1) => page.evaluate(i => {
+  const E = UT.E, W = innerWidth, H = innerHeight, ph = W < 760, box = q => document.querySelector(q).getBoundingClientRect(), chat = document.querySelector('#chat');
+  let a = [1e9, 1e9, -1e9, -1e9];
+  for (const r of i < 0 ? E.C.region.map(pg => pg[0]) : E.zones[i].rings) for (let k = 0; k < r.length; k += 2) { const v = new THREE.Vector3(r[k], UT.hT(r[k], r[k + 1]), r[k + 1]).project(E.cam), x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; }
+  const show = document.body.classList.contains('show-on'), under = show && box('#show .shc').width > W * 0.6, c = show ? [under ? 0 : box('#show .shc').right, 0, W, under ? box('#show .shc').top : H]
+    : [ph ? 0 : box('#panel').right, box('#top').bottom, ph ? W : chat.hidden ? box('#mapbtns').left : box('#chat').left, box('#lens').top];
+  return { city: a.map(Math.round), clear: c.map(Math.round), cut: a[0] < c[0] || a[1] < c[1] || a[2] > c[2] || a[3] > c[3], fill: Math.max((a[2] - a[0]) / (c[2] - c[0]), (a[3] - a[1]) / (c[3] - c[1])) };
+}, i);
+for (const [tag, o, sizes] of [['phones', phone(UA.chrome), [[390, 844], [360, 640], [844, 390]]], ['tablet and laptop', { claude: null }, [[820, 1180], [1366, 768], [1920, 1080]]]]) test(`home: the whole outline of the largest city is on the screen (${tag})`, async open => {
+  const { page } = await open({ ...o, cities: true, viewport: { width: sizes[0][0], height: sizes[0][1] } });
+  await ready(page);
+  await page.evaluate(() => { UT.switchCity('astana'); });
+  await page.waitForFunction(() => UT.S.city === 'astana' && UT.ready() && UT.E.built, null, { timeout: 60000 });
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height }); await rest(page);
+    const r = await outline(page);
+    assert(!r.cut && r.fill > 0.8, `${width}×${height}: ${JSON.stringify(r)}`);
+  }
+});
+test('home: with the sheet lifted the whole outline stands above it', async open => {
+  const { page } = await open({ ...phone(UA.chrome), viewport: { width: 390, height: 844 } });
+  await ready(page); await rest(page);
+  const a = await outline(page);
+  assert(!a.cut && a.fill > 0.8, `at rest: ${JSON.stringify(a)}`);
+  await page.evaluate(() => UT.setSheet('half')); await page.waitForTimeout(500); await rest(page);
+  const b = await outline(page);
+  assert(!b.cut && b.fill > 0.8, `above the half sheet: ${JSON.stringify(b)}`);
+  // and the fingers cannot be stopped short of that view
+  assert(await page.evaluate(() => UT.E.ctl.maxDistance >= UT.camState().d * 1.05), 'zooming out goes a little farther than the usual view');
+});
+for (const [tag, o] of [['phone', { ...phone(UA.chrome), viewport: { width: 390, height: 844 } }], ['laptop', { claude: null, viewport: { width: 1366, height: 768 } }]]) test(`a district: its whole outline is in the clear part of the map (${tag})`, async open => {
+  const { page } = await open({ ...o, cities: true });
+  await ready(page);
+  await page.evaluate(() => { UT.switchCity('astana'); });
+  await page.waitForFunction(() => UT.S.city === 'astana' && UT.ready() && UT.E.built, null, { timeout: 60000 });
+  const n = await page.evaluate(() => UT.CITY.ds.length);
+  for (let i = 0; i < n; i++) {
+    // every second one from a turned view
+    if (i % 2) await page.evaluate(() => { const c = UT.camState(); setCam({ ...c, a: 0.7 }); UT.E.ctl.emit('change'); });
+    await page.evaluate(i => UT.selectD(i), i); await page.waitForTimeout(400); await rest(page);
+    const r = await outline(page, i), name = await page.evaluate(i => UT.CITY.ds[i].label, i);
+    assert(!r.cut && r.fill > 0.75, `${name}: ${JSON.stringify(r)}`);
+  }
+});
+for (const [tag, o] of [['phone', { ...phone(UA.chrome), viewport: { width: 390, height: 844 } }], ['laptop', { claude: null, viewport: { width: 1366, height: 768 } }]]) test(`show: plays on by itself, and the map flies to each district and shows all of it (${tag})`, async open => {
+  const { page } = await open(o);
+  await ready(page);
+  await page.evaluate(() => UT.selectD(2)); await page.waitForTimeout(400); await rest(page);
+  const before = await page.evaluate(() => ({ cam: UT.camState(), sel: UT.S.sel, sheet: UT.S.sheet }));
+  await page.evaluate(() => UT.startShow()); await page.waitForTimeout(900);
+  // from here on by a virtual clock: each step stays for 8 seconds, then the show moves on
+  await page.evaluate(() => { const E = UT.E; cancelAnimationFrame(E.raf); E.raf = 0; E.vt = performance.now(); E.manual = true; });
+  const at = () => page.evaluate(() => ({ ...UT.showState(), sel: UT.S.sel, fly: !!UT.E.fly }));
+  const look = async n => {
+    await page.evaluate(() => UT.step(50, 64)); await page.waitForTimeout(100);
+    const s = await at(), r = await outline(page, s.sel);
+    assert(s.n === n && !s.fly, `step ${n} has landed: ${JSON.stringify(s)}`);
+    assert(!r.cut && r.fill > 0.75, `step ${n}: ${JSON.stringify(r)}`);
+  };
+  await look(0);
+  for (let n = 1; n <= 3; n++) { await page.evaluate(() => { const n = UT.showState().n; for (let k = 0; k < 120 && UT.showState().n === n; k++) UT.step(50, 2); }); await look(n); }
+  // and afterwards the person is back where they were
+  await page.evaluate(() => { UT.E.manual = false; }); await page.keyboard.press('Escape'); await page.waitForTimeout(400); await rest(page);
+  const after = await page.evaluate(() => ({ cam: UT.camState(), sel: UT.S.sel, sheet: UT.S.sheet }));
+  eq([after.sel, after.sheet], [before.sel, before.sheet], 'the district and the sheet');
+  assert(Math.hypot(after.cam.x - before.cam.x, after.cam.z - before.cam.z) < before.cam.d * 0.01 && Math.abs(after.cam.d / before.cam.d - 1) < 0.01, `the view: ${JSON.stringify([before.cam, after.cam])}`);
+});
+for (const lang of ['ru', 'kk']) test(`show: the caption card fits every screen and leaves room for the map (${lang})`, async open => {
+  const { page } = await open({ ...phone(UA.chrome), lang, cities: true, viewport: { width: 844, height: 390 } });
+  await ready(page);
+  // the city with the most districts and the longest names
+  await page.evaluate(() => { UT.switchCity('almaty'); });
+  await page.waitForFunction(() => UT.S.city === 'almaty' && UT.ready() && UT.E.built, null, { timeout: 60000 });
+  const n = await page.evaluate(() => UT.CITY.ds.length + 2), bad = [];
+  for (const [width, height] of [[844, 390], [667, 375], [360, 640], [390, 844], [820, 1180], [1366, 768]]) {
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(120);
+    await page.evaluate(() => UT.startShow());
+    for (let k = 0; k < n; k++) {
+      const r = await page.evaluate(k => {
+        if (k) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        const c = document.querySelector('#show .shc'), b = c.getBoundingClientRect(), wide = [...c.querySelectorAll('h1,p,dd,li,span')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent.slice(0, 20));
+        // the free part beside the card or above it
+        return { top: Math.round(b.top), left: Math.round(b.left), bottom: Math.round(innerHeight - b.bottom), free: Math.max((innerWidth - b.right) / innerWidth, b.top / innerHeight), cut: c.scrollHeight > c.clientHeight + 1, wide };
+      }, k);
+      if (r.top < 8 || r.left < 0 || r.bottom < 0 || r.free < 0.4 || r.cut || r.wide.length) bad.push(`${width}×${height} step ${k}: ${JSON.stringify(r)}`);
+    }
+    eq(await page.evaluate(() => UT.showState().n), n - 1, 'all steps were seen');
+    await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  }
+  eq(bad, [], 'steps that do not fit');
+});
+for (const [tag, o, home] of [['phone', { ...phone(UA.chrome), viewport: { width: 390, height: 844 } }, false], ['phone, a city longer than the screen is wide', { ...phone(UA.chrome), viewport: { width: 390, height: 844 }, cities: true, hash: '#karaganda' }, false], ['laptop', { claude: null, viewport: { width: 1366, height: 768 } }, false], ['laptop, by the button', { claude: null, viewport: { width: 1366, height: 768 } }, true]]) test(`tour: the whole city stays in the clear part of the map all the way round (${tag})`, async open => {
+  let page;
+  if (home) { ({ page } = await open(o)); await ready(page); await rest(page); await page.click('#mapbtns [data-act="orbit"]'); } else ({ page } = await tourOpen(open, o, { entry: 300, lens: 600000, long: 600000 }));
+  await page.waitForFunction(() => UT.E.ctl.autoRotate, null, { timeout: 12000 });
+  // once round by a virtual clock
+  await page.evaluate(() => { const E = UT.E; cancelAnimationFrame(E.raf); E.raf = 0; E.vt = performance.now(); E.manual = true; E.ctl.update(); });
+  const bad = [], turned = new Set();
+  for (let k = 0; k < 30; k++) {
+    await page.evaluate(() => UT.step(50, Math.round((12 * Math.PI) / 180 / (((2 * Math.PI) / 60) * UT.E.ctl.autoRotateSpeed * 0.05))));
+    const r = await outline(page), a = Math.round(((await camOf(page)).a * 180) / Math.PI);
+    turned.add(Math.round((((a % 360) + 360) % 360) / 12));
+    const mid = [0, 1].map(i => Math.round(r.city[i] + r.city[i + 2] - r.clear[i] - r.clear[i + 2]) / 2);
+    if (r.cut || r.fill < 0.7 || Math.hypot(...mid) > 25) bad.push(`${a}°: ${JSON.stringify(r)} ${mid}`);
+  }
+  assert(turned.size >= 28, 'it has gone all the way round: ' + [...turned]);
+  eq(bad, [], 'where the city is cut, small or off the middle');
 });

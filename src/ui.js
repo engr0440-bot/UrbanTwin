@@ -3,6 +3,7 @@ const IC = {
   chev: 'M6 9l6 6 6-6', back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', send: 'M5 12h13M13 6l6 6-6 6',
   bell: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   get: 'M12 3v11M8 10l4 4 4-4M4 15v5h16v-5', out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', show: 'M4 5h16v10H4zM9 19h6M12 15v4',
+  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.6v.1',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', home: 'M3 11l9-7 9 7M6 9.5V20h12V9.5', tilt: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',
   ask: 'M4 5h16v11H10l-5 4v-4H4z', up: 'M12 15V4M7 9l5-5 5 5M4 20h16', down: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2',
@@ -31,16 +32,29 @@ function toast(msg, ms = 3600, sel = false) { const t = $('#toast'); t.textConte
 function tipShow(html, x, y) { const t = $('#tip'); t.innerHTML = html; t.hidden = false; moveTip(x, y); }
 function moveTip(x, y) { const t = $('#tip'); if (t.hidden) return; t.style.transform = `translate(${Math.round(Math.min(x + 14, innerWidth - t.offsetWidth - 8))}px,${Math.round(y + 16)}px)`; }
 function tipHide() { $('#tip').hidden = true; }
+// beside a control, on the side away from the screen's edge
+function tipBeside(el, html) {
+  tipShow(html, 0, 0);
+  const t = $('#tip'), r = el.getBoundingClientRect(), left = r.left > innerWidth / 2;
+  t.style.transform = `translate(${Math.round(left ? r.left - t.offsetWidth - 10 : r.right + 10)}px,${Math.round(r.top + (r.height - t.offsetHeight) / 2)}px)`;
+}
+// the screen's own margins in px: status bar or notch (t, l, r), home indicator (b)
+const inset = side => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sa' + side)) || 0;
+// the card's right edge once its width has settled: folding it and the wide ranking glide, and the map moves along
+function panelRight() {
+  const p = $('#panel'), t = p.getAnimations ? p.getAnimations().find(a => a.transitionProperty === 'width') : null;
+  return p.getBoundingClientRect().left + (t ? parseFloat(t.effect.getKeyframes().pop().width) : p.offsetWidth);
+}
 let OFF = { l: 0, r: 0, t: 0, b: 0 };
 function panelOffset() { return OFF; }
 // screen margins the map keeps clear of: header on top; on phones the layer dock and the sheet below
 function updOff() {
   const root = document.documentElement.style, dock = $('#lens').offsetHeight || 60;
   if (document.body.classList.contains('show-on')) {
-    // presentation: only the caption card covers the map (bottom on phones, bottom-left on laptops)
+    // presentation: only the caption card covers the map (along the bottom on phones, at the left on wider screens)
     const c = $('#show .shc'), r = c ? c.getBoundingClientRect() : null;
     OFF = { l: 0, r: 0, t: 0, b: 0 };
-    if (r && isPhone()) OFF.b = innerHeight - r.top + 12; else if (r) OFF.l = r.right + 16;
+    if (r && r.width > innerWidth * 0.6) OFF.b = innerHeight - r.top + 12; else if (r) OFF.l = r.right + 16;
     root.setProperty('--sheet', '0px');
     return;
   }
@@ -52,16 +66,16 @@ function updOff() {
     document.body.classList.toggle('sheet-full', S.sheet === 'full');
     OFF = { l: 0, r: 0, t: top, b: sheetPx() + dock + 16 };
   } else {
-    const p = $('#panel').getBoundingClientRect();
-    OFF = { l: p.right + 8, r: S.chatOpen ? $('#chat').offsetWidth + 28 : 64, t: ($('#top').offsetHeight || 64) + 6, b: dock + 26 };
+    const er = Math.max(16, inset('r')), eb = Math.max(16, inset('b'));
+    OFF = { l: panelRight() + 8, r: (S.chatOpen ? $('#chat').offsetWidth + 12 : 48) + er, t: ($('#top').offsetHeight || 64) + 6, b: dock + 10 + eb };
   }
   root.setProperty('--sheet', (isPhone() ? sheetPx() : 0) + 'px');
 }
-const PEEK = 88;
+const PEEK = 88;   // style.css: --peek
 // visible height of the phone sheet in each state; the sheet, the layer dock and the map buttons all hang on it (--sheet)
 function sheetPxOf(s) {
   const top = OFF.t || 70, full = Math.min(innerHeight - top, $('#panel').offsetHeight || innerHeight);
-  return s === 'peek' ? PEEK : s === 'half' ? Math.round(innerHeight * 0.5) : full;
+  return s === 'peek' ? PEEK + inset('b') : s === 'half' ? Math.round(innerHeight * 0.5) : full;
 }
 function sheetPx() { return sheetPxOf(S.sheet); }
 function setSheet(s) {
@@ -72,6 +86,7 @@ function setSheet(s) {
   $('#lens').style.opacity = '';
   updOff();
   if (E.ok) requestRender();
+  if (isPhone()) recomposeSoon(340);   // the sheet lands first, then the map moves
 }
 // a finger holds the sheet at height h: everything that hangs on --sheet follows; the dock fades out near full height,
 // where it would run into the top bar
@@ -105,14 +120,16 @@ function renderTop() {
   // labels written into the page for the first paint, in the chosen language from here on
   [['zin', L('Приблизить', 'Zoom in', 'Жақындату')], ['zout', L('Отдалить', 'Zoom out', 'Алыстату')],
     ['tilt', L('Вид сверху или в перспективе', 'Top or perspective view', 'Жоғарыдан немесе перспективада қарау')],
-    ['orbit', L('Облёт города', 'Fly around the city', 'Қаланы айналып ұшу')], ['home', L('Показать весь город', 'Show the whole city', 'Бүкіл қаланы көрсету')]]
+    ['locate', L('Где я', 'Where am I', 'Мен қайдамын')], ['orbit', L('Облёт города', 'Fly around the city', 'Қаланы айналып ұшу')], ['home', L('Показать весь город', 'Show the whole city', 'Бүкіл қаланы көрсету')]]
     .forEach(([a, t]) => { const b = $(`#mapbtns [data-act="${a}"]`); if (b) b.setAttribute('aria-label', t); });
+  $('#mapbtns [data-act="locate"]').hidden = inClaude() || !navigator.geolocation;
   if (E.R) E.R.domElement.setAttribute('aria-label', L('Объёмная модель города', '3D model of the city', 'Қаланың көлемді моделі'));
   if (!LASTP) $('#ltext').textContent = L('Загружаю карту…', 'Loading the map…', 'Карта жүктелуде…');
   document.documentElement.lang = S.lang;
 }
 function renderCityMenu() {
   const extra = [isPhone() && typeof startShow === 'function' && ['show', L('Режим показа', 'Presentation mode', 'Көрсетілім режимі')], isPhone() && ['share', L('Поделиться ссылкой', 'Share a link', 'Сілтемемен бөлісу')],
+    ['help', L('Как управлять картой', 'How to move the map', 'Картаны басқару')],
     canInstall() && ['install', L('Установить приложение', 'Install the app', 'Қосымшаны орнату'), 'get']].filter(Boolean);
   $('#cityMenu').innerHTML = CITIES.map(c => `<button type="button" role="option" aria-selected="${c.id === S.city}" data-act="city:${c.id}">${esc(cn(c))}</button>`).join('')
     + extra.map(([a, t, i], j) => `<button type="button" class="mshow${j ? ' mx' : ''}" data-act="${a}">${ico(i || a)}${t}</button>`).join('');
@@ -181,7 +198,7 @@ function fitLens() {
   placeInd(seg.querySelector('.sind'), seg.querySelector('[aria-selected="true"]'), false);
   // the lens bar's height decides where the map buttons stand on tablets and how much map stays clear
   const h = el.offsetHeight;
-  if (h !== fitLens.h) { fitLens.h = h; updOff(); }
+  if (h !== fitLens.h) { fitLens.h = h; updOff(); recomposeSoon(120); }
 }
 // phone sheet, folded: the legend and one line about the city or the chosen district
 function renderPeek() {
@@ -270,7 +287,7 @@ function renderPanel() {
   if (fresh && !reduceMotion()) { void b.offsetWidth; b.classList.add('pin'); if (dv) countUp(b.querySelector('.ring b'), CITY.ds[S.sel].idx, 800); }
   // the ranking table needs a wider card on laptops; the map margins follow once the width settles
   const wide = S.tab === 'rank';
-  if (document.body.classList.contains('rank-wide') !== wide) { document.body.classList.toggle('rank-wide', wide); updOff(); }
+  if (document.body.classList.contains('rank-wide') !== wide) { document.body.classList.toggle('rank-wide', wide); updOff(); recompose(); }
   if (S.tab === 'ana') drawScatter();
   renderPeek();
 }
@@ -710,6 +727,14 @@ let UI = null, UISH = null, UIST = null;
 function shareLink() {
   if (UISH && UIST && !isPhone()) { UISH.set({ open: !UIST.open }); return; }
   const url = (inClaude() ? ARTURL : location.href.split('#')[0]) + '#' + hashOf(), fail = () => toast(url, 8000, true);
+  // a phone has its own list of apps to share with; closing it is not an error
+  if (navigator.share && !inClaude() && matchMedia('(pointer:coarse)').matches) {
+    navigator.share({ title: 'UrbanTwin · ' + (CITY && S.sel >= 0 && CITY.ds[S.sel] ? dn(CITY.ds[S.sel]) + ', ' : '') + cn(cityById(S.city)), url }).catch(e => { if (!e || e.name !== 'AbortError') copyLink(url, fail); });
+    return;
+  }
+  copyLink(url, fail);
+}
+function copyLink(url, fail) {
   try { navigator.clipboard.writeText(url).then(() => toast(L('Ссылка скопирована. Она откроет этот город, район и слой.', 'Link copied. It opens this city, district and layer.', 'Сілтеме көшірілді. Ол осы қаланы, ауданды және қабатты ашады.')), fail); } catch (e) { fail(); }
 }
 

@@ -121,7 +121,8 @@ function morningDialog() {
     <button type="button" class="lnk" data-act="copyfeed" data-u="${esc(feed)}">${L('Скопировать ссылку календаря', 'Copy the calendar link', 'Күнтізбе сілтемесін көшіру')}</button>
     ${notesWork() ? `<div class="dsep"></div>
     <button type="button" class="btn" data-act="notifyon">${ico('bell')}${S.morning ? L('Уведомления включены — показать сейчас', 'Notifications are on — show now', 'Хабарландыру қосулы — қазір көрсету') : L('Уведомления приложения', 'App notifications', 'Қосымша хабарландырулары')}</button>
-    <p class="mu">${L('Раз в день от самого приложения: в Chrome на Android и компьютере, когда приложение установлено, иначе — при первом открытии за день.', 'Once a day from the app itself: in Chrome on Android and computers when the app is installed, otherwise when you first open it that day.', 'Күніне бір рет қосымшаның өзінен: Android пен компьютердегі Chrome-да қосымша орнатылғанда, әйтпесе күннің алғашқы ашылуында.')}</p>` : ''}`);
+    <p class="mu">${L('Раз в день от самого приложения: в Chrome на Android и компьютере, когда приложение установлено, иначе — при первом открытии за день.', 'Once a day from the app itself: in Chrome on Android and computers when the app is installed, otherwise when you first open it that day.', 'Күніне бір рет қосымшаның өзінен: Android пен компьютердегі Chrome-да қосымша орнатылғанда, әйтпесе күннің алғашқы ашылуында.')}</p>` : ''}${canInstall() ? `
+    <button type="button" class="btn" data-act="install">${ico('get')}${L('Установить приложение', 'Install the app', 'Қосымшаны орнату')}</button>` : ''}`);
 }
 async function notifyOn() {
   let p = Notification.permission;

@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 const here = p => new URL(p, import.meta.url).pathname;
 const src = f => readFileSync(here('./src/' + f), 'utf8');
-const parts = ['brief.js', 'core.js', 'lod.js', 'data.js', 'chunks.js', 'ground.js', 'engine.js', 'gesture.js', 'controls.js', 'ui.js', 'search.js', 'show.js', 'tour.js', 'app.js', 'ai.js', 'boot.js'].filter(f => existsSync(here('./src/' + f)));
+const parts = ['brief.js', 'core.js', 'lod.js', 'data.js', 'chunks.js', 'ground.js', 'engine.js', 'gesture.js', 'controls.js', 'ui.js', 'search.js', 'show.js', 'tour.js', 'nav.js', 'app.js', 'ai.js', 'boot.js'].filter(f => existsSync(here('./src/' + f)));
 const body = parts.map(src).join('\n');
 const used = [...new Set([...body.matchAll(/THREE\.([A-Za-z0-9_]+)/g)].map(m => m[1]))].sort();
 const addons = { earcut: null };
@@ -22,7 +22,7 @@ writeFileSync(here('./dist/index.html'), html);
 // the installable app: its manifest, icons and service worker (brief.js first, then the worker; the version names its cache)
 const ver = createHash('sha1').update(html).digest('hex').slice(0, 10);
 const sw = `/* UrbanTwin service worker ${ver} */\n` + src('brief.js') + '\n' + src('sw.js').replace('__VERSION__', ver);
-const icons = readdirSync(here('./icons')).filter(f => f.endsWith('.png'));
+const icons = readdirSync(here('./icons')).filter(f => /\.(png|jpg)$/.test(f));
 mkdirSync(here('./dist/icons'), { recursive: true });
 for (const dir of process.argv.includes('--root') ? ['./dist/', './'] : ['./dist/']) {
   writeFileSync(here(dir + 'sw.js'), sw);

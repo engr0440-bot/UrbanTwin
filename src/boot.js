@@ -186,6 +186,8 @@ function act(a, el, ev) {
     case 'offerno': offerDone(); break;
     case 'copysite': copySite(); break;
     case 'morning': morningDialog(); break;
+    case 'locate': locateMe(); break;
+    case 'help': toggleCityMenu(false); helpDialog(); break;
     case 'notifyon': closeDialog(); notifyOn(); break;
     case 'copyfeed': copyFeed(el.dataset.u); break;
     case 'dlgclose': closeDialog(); break;
@@ -194,8 +196,8 @@ function act(a, el, ev) {
     case 'zin': if (E.ok) zoomBy(0.6); break;
     case 'zout': if (E.ok) zoomBy(1.6); break;
     case 'tilt': if (E.ok) tiltToggle(); break;
-    case 'north': if (E.ok) flyTo({ ...camState(), a: 0 }, 600); break;
-    case 'panel': CHATFOLD = false; document.body.classList.toggle('panel-min'); renderTop(); updOff(); if (E.ok) requestRender(); else if (CURC) draw2D(); break;
+    case 'north': if (E.ok) reView(() => ({ a: 0 }), 600); break;
+    case 'panel': CHATFOLD = false; document.body.classList.toggle('panel-min'); renderTop(); updOff(); recompose(); break;
     case 'search': if (typeof openSearch === 'function') openSearch(); break;
     case 'searchclose': closeSearch(); break;
     case 'spick': pickResult(SR.res[+v]); break;
@@ -239,6 +241,8 @@ function bindEvents() {
     if (!e.target.closest('#langMenu') && !e.target.closest('#bLang')) toggleLangMenu(false);
     if (e.target.id === 'dlg') closeDialog();
   });
+  // the map takes touches for itself and sends no click after them
+  document.addEventListener('pointerdown', e => { tipHide(); if (E.R && e.target === E.R.domElement) { toggleCityMenu(false); toggleLangMenu(false); } });
   document.addEventListener('input', e => {
     const t = e.target;
     if (t.dataset && t.dataset.w) {
@@ -358,6 +362,9 @@ function bindEvents() {
     if (short !== wasShort) { wasShort = short; document.body.classList.toggle('panel-min', short); }
     if (ph !== wasPhone) { wasPhone = ph; setSheet(S.sheet); renderAll(); }
     updOff();
+    // turned on its side or resized: the city is fitted again, unless a keyboard did it
+    const a = document.activeElement;
+    if (!a || !a.matches('input, textarea')) recomposeSoon(200);
     if (!E.ok && CURC) draw2D();
   });
 }
@@ -398,6 +405,7 @@ async function boot(hot) {
   bindEvents();
   initTour();
   initApp();
+  initNav();
   initCaps();
   // weather and air from Open-Meteo: on the website only, Claude does not let the page reach other sites
   if (!inClaude()) loadLive(() => { if (CITY && S.tab === 'city' && S.sel < 0) renderPanel(); });
@@ -430,6 +438,9 @@ function testHooks() {
     // how long the app is used before a phone offers to install it (ms)
     appCfg: o => Object.assign(APP.cfg, o),
     hT: (x, z) => hT(x, z),
+    viewShift: (d, p, a) => viewShift(d, p, a),
+    // the district of the ground under a screen point, labels aside (-1 outside)
+    groundIdx(x, y) { const g = groundAt(x, y), i = g ? E.grid.at(g[0], g[1]) : 255; return i < 250 ? i : -1; },
     maxFlatLevel: () => E.lodStat.maxLv,
     // move the view by screen pixels, as a drag would
     panBy(dx, dy) { E.ctl.panBy(dx, dy); requestRender(); },

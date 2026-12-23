@@ -51,7 +51,8 @@ async function open(o = {}) {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/GL_|WebGL|GPU|Failed to load resource|open-meteo/i.test(m.text())) errors.push('console: ' + m.text()); });
   page.on('request', r => requests.push(r.url()));
-  await page.route(OTHER, r => r.fulfill({ status: 404, body: '' }));
+  // o.cities: serve every city's data; otherwise only the default city's, which keeps the runs short
+  if (!o.cities) await page.route(OTHER, r => r.fulfill({ status: 404, body: '' }));
   // o.block: URLs that answer 404, as from a server or browser without them
   if (o.block) await page.route(o.block, r => r.fulfill({ status: 404, body: '' }));
   // o.hang: URLs that never answer, as on a stalled network

@@ -1,12 +1,19 @@
 // ============ map controls: one finger pans, two fingers zoom, turn or tilt; wheel zooms to the cursor ============
 // The camera state lives in camState()/setCam() (engine.js); this class only turns input into state changes.
 // Time comes from clock(), so smoothing, inertia and tap timing are deterministic in the test harness.
+// Everything turns, tilts and zooms about the place in the middle of the part of the map that the bars, the card and the
+// sheet leave clear, not about the middle of the screen: clearMid() finds that place on the ground, aim() puts a place there.
+const clearMid = (s, off) => { const v = viewShift(s.d, s.p, s.a, off); return [s.x - v.x, s.z - v.z]; };
+const aim = (P, s, off) => { const v = viewShift(s.d, s.p, s.a, off); return { ...s, x: P[0] + v.x, z: P[1] + v.z }; };
+// how far that place lies past the edge of the city, metres [x, z]
+const beyond = P => { if (!E.C) return [0, 0]; const b = E.C.bbox, m = GEST.EDGE; return [0, 1].map(i => P[i] - clamp(P[i], b[i] - m, b[i + 2] + m)); };
 class MapCtl {
   constructor(cam, el) {
     this.cam = cam; this.el = el;
     this.target = new THREE.Vector3();
     this.minDistance = GEST.D_MIN; this.maxDistance = GEST.D_MAX;
     this.autoRotate = false; this.autoRotateSpeed = 0.6; this.enabled = true;
+    this.frame = null;   // (state, ms) → state: corrects each step of the slow circle (keepWhole)
     this.onTap = null;
     this.ls = { start: [], change: [] };
     this.ptrs = new Map();
@@ -19,10 +26,21 @@ class MapCtl {
     el.addEventListener('pointerup', e => this.up(e));
     el.addEventListener('pointercancel', e => this.up(e, true));
     el.addEventListener('lostpointercapture', e => this.up(e, true));   // after a normal lift there is nothing left to do
+    // fingers that land beside the map: on the layer bar, the sheet or a button
+    this.off = new Map();
+    window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && e.target !== el) this.downOff(e); }, true);
+    window.addEventListener('pointermove', e => { const o = this.off.get(e.pointerId); if (o) { o.x = e.clientX; o.y = e.clientY; } }, true);
+    ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, e => this.off.delete(e.pointerId), true));
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
     el.addEventListener('wheel', e => this.wheel(e), { passive: false });
     el.addEventListener('contextmenu', e => e.preventDefault());
-    document.addEventListener('gesturestart', e => e.preventDefault());
+    // iPhone would start its text magnifier on a held or doubled tap; a field being typed in still loses the focus
+    el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); const a = document.activeElement; if (a && a.matches('input, textarea, select')) a.blur(); }, { passive: false });
+    // Safari on a Mac tells of a trackpad pinch only this way (other browsers send ctrl + wheel); on an iPhone the fingers
+    // are already here as pointers
+    let g = 1;
+    document.addEventListener('gesturestart', e => { e.preventDefault(); g = 1; });
+    el.addEventListener('gesturechange', e => { e.preventDefault(); if (this.enabled && !this.ptrs.size && e.scale > 0) { this.zoomBy(g / e.scale, e.clientX, e.clientY); g = e.scale; } });
     window.addEventListener('keydown', e => this.key(e));
   }
   addEventListener(type, fn) { this.ls[type].push(fn); }
@@ -44,12 +62,26 @@ class MapCtl {
   // map. give() turns the distance the fingers ask for into the one shown; taken() is its inverse.
   give(d) { const lim = clamp(d, this.minDistance, this.maxDistance); return lim * clamp(Math.pow(d / lim, GEST.GIVE), 0.65, 1.4); }
   taken(d) { const lim = clamp(d, this.minDistance, this.maxDistance); return lim * Math.pow(d / lim, 1 / GEST.GIVE); }
+  // the same at the edge of the city: the farther past it, the less the map follows the fingers
+  edge(s, s0) {
+    const a = clearMid(s0), b = clearMid(s), o = beyond(a), D = 0.7 * s0.d * Math.tan((this.cam.fov * Math.PI) / 360);
+    const lag = y => (y ? 1 - 0.55 * Math.pow(Math.max(0, 1 - Math.abs(y) / D), 2) : 0);
+    s.x -= (b[0] - a[0]) * lag(o[0]);
+    s.z -= (b[1] - a[1]) * lag(o[1]);
+    return s;
+  }
   spring() {
     if (this.zAnim) return;
-    const d0 = camState().d, d1 = clamp(d0, this.minDistance, this.maxDistance);
-    if (Math.abs(d1 / d0 - 1) < 1e-4) { this.loose = false; return; }
+    const s0 = camState(), d0 = s0.d, d1 = clamp(d0, this.minDistance, this.maxDistance);
+    if (Math.abs(d1 / d0 - 1) < 1e-4 && !beyond(clearMid(s0)).some(Boolean)) { this.loose = false; return; }
     const P = this.mid && this.planeAt(this.mid[0], this.mid[1]);
-    this.zAnim = anim(reduceMotion() ? 1 : 260, t => { const s = camState(); this.apply(this.zoomAbout(P, (d0 * Math.pow(d1 / d0, easeOut(t))) / s.d, s)); }, () => { this.zAnim = null; this.loose = false; });
+    let left = 1;
+    this.zAnim = anim(reduceMotion() ? 1 : 260, t => {
+      const e = easeOut(t), s1 = camState(), s = this.zoomAbout(P, (d0 * Math.pow(d1 / d0, e)) / s1.d, s1), o = beyond(clearMid(s)), k = 1 - (1 - e) / left;
+      left = Math.max(1e-6, 1 - e);
+      s.x -= o[0] * k; s.z -= o[1] * k;
+      this.apply(s);
+    }, () => { this.zAnim = null; this.loose = false; });
   }
   // apply limits, keep the camera above the terrain, write the camera
   apply(s) {
@@ -72,10 +104,14 @@ class MapCtl {
   }
   // turn the view by `rot` (screen angle, clockwise positive) about ground point P
   turnAbout(P, rot, s = camState()) {
+    P = P || clearMid(s);
+    const vx = P[0] - s.x, vz = P[1] - s.z, c = Math.cos(-rot), n = Math.sin(-rot);
     s.a += rot;
-    if (P) { const vx = P[0] - s.x, vz = P[1] - s.z, c = Math.cos(-rot), n = Math.sin(-rot); s.x = P[0] - (vx * c - vz * n); s.z = P[1] - (vx * n + vz * c); }
+    s.x = P[0] - (vx * c - vz * n); s.z = P[1] - (vx * n + vz * c);
     return s;
   }
+  // a new turn and tilt, with the same place in the middle of the clear map
+  turnTo(s, a, p) { this.apply(aim(clearMid(s), { ...s, a, p: clamp(p, 0, tiltLimit(s.d)) })); }
   // move the view by screen pixels, as a drag of the ground would
   panBy(dx, dy) {
     const cx = this.el.clientWidth / 2, cy = this.el.clientHeight / 2, a = this.planeAt(cx, cy), b = this.planeAt(cx + dx, cy + dy);
@@ -84,33 +120,49 @@ class MapCtl {
     this.apply(s);
   }
   zoomAt(cx, cy, k, ms = 280) {
+    const rest = this.rest || 1;   // a zoom that is still running: quick taps and key presses add up
     this.stopAnims();
     this.loose = false;
     const P = this.groundPt(cx, cy);
     let done = 1;
-    this.zAnim = anim(reduceMotion() ? 1 : ms, t => { const kk = Math.pow(k, easeOut(t)); this.apply(this.zoomAbout(P, kk / done)); done = kk; }, () => { this.zAnim = null; });
+    k *= rest;
+    this.zAnim = anim(reduceMotion() ? 1 : ms, t => { const kk = Math.pow(k, easeOut(t)); this.apply(this.zoomAbout(P, kk / done)); done = kk; this.rest = k / done; }, () => { this.zAnim = null; this.rest = 0; });
   }
   stopAnims() {
+    this.rest = 0;
     if (this.zAnim) { E.anims = E.anims.filter(a => a !== this.zAnim); this.zAnim = null; }
     this.zoom = null; this.vel = null; this.glide = null; this.flick = null;
   }
 
   // ---- pointers ----
+  // Two fingers that land together are one gesture wherever they land: if either is on the map, the map takes both, so a
+  // pinch with the thumb on the layer bar still zooms. A thumb that was already resting there is left alone.
+  downOff(e) {
+    if (e.isPrimary) this.release();
+    if (this.ptrs.size) this.down(e);
+    else this.off.set(e.pointerId, { x: e.clientX, y: e.clientY, t: clock() });
+  }
+  hold(id, x, y, b = 0, mod = false) {
+    try { this.el.setPointerCapture(id); } catch (_) { /* not capturable */ }
+    this.ptrs.set(id, { x, y, x0: x, y0: y, t0: clock(), b, mod, multi: false });
+  }
   down(e) {
     if (!this.enabled) return;
     if (e.pointerType !== 'touch' && e.button !== 0 && e.button !== 2) return;
     // The first finger on an empty glass. Any finger still on the list has left without the page being told (a system
     // gesture, a call): kept, it would turn every later pinch into a three-finger gesture and the map would stand still.
     if (e.isPrimary) this.release();
-    try { this.el.setPointerCapture(e.pointerId); } catch (_) { /* not capturable */ }
-    this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: clock(), b: e.button, mod: e.ctrlKey || e.metaKey || e.shiftKey, multi: false });
+    else for (const [id, o] of this.off) { this.off.delete(id); if (!this.ptrs.size && clock() - o.t < GEST.TWO_MS) this.hold(id, o.x, o.y); }
+    this.hold(e.pointerId, e.clientX, e.clientY, e.button, e.ctrlKey || e.metaKey || e.shiftKey);
+    if (e.pointerType === 'mouse') this.el.style.cursor = 'grabbing';
     this.stopAnims();
     this.emit('start');
     if (this.ptrs.size < 3) this.begin();   // a third finger or a palm changes nothing: the first two go on
   }
   // a finger, a button or the glide after them is moving the map
   busy() { return this.ptrs.size > 0 || !!this.zoom || !!this.vel || !!this.zAnim || !!this.glide; }
-  release() { this.ptrs.clear(); this.mode = null; this.twoTapAt = null; }
+  // no finger is on the glass any more; a map pulled past its limits goes back to them
+  release() { this.ptrs.clear(); this.off.clear(); this.mode = null; this.twoTapAt = null; if (this.loose && !this.vel) this.spring(); }
   begin() {
     const P = [...this.ptrs.values()];
     this.track = [];
@@ -143,10 +195,11 @@ class MapCtl {
     if (this.mode === 'pan' && P.length === 1) {
       const now = this.planeAt(q.x, q.y);
       if (this.grab && now) {
-        const s = camState(), dx = this.grab[0] - now[0], dz = this.grab[1] - now[1];
-        s.x += dx; s.z += dz;
+        const s0 = camState(), x = s0.x + this.grab[0] - now[0], z = s0.z + this.grab[1] - now[1], s = this.edge({ ...s0, x, z }, s0);
+        this.loose = true;
         this.apply(s);
-        this.track.push({ t: clock(), dx, dz });
+        if (s.x !== x || s.z !== z) this.grab = this.planeAt(q.x, q.y);   // held back at the edge: the finger has slid over the ground
+        this.track.push({ t: clock(), dx: s.x - s0.x, dz: s.z - s0.z });
         if (this.track.length > 6) this.track.shift();
       }
     } else if (this.mode === 'slide' && P.length === 1) {
@@ -155,12 +208,10 @@ class MapCtl {
       this.slid = true; this.slideY = q.y; this.lastTap = null;
       this.loose = true;
       this.raw = (this.raw == null ? this.taken(s.d) : this.raw) * Math.exp(-(q.y - from) * 0.009);
-      this.apply(this.zoomAbout(this.slideP, this.give(this.raw) / s.d, s));
+      this.apply(this.edge(this.zoomAbout(this.slideP, this.give(this.raw) / s.d, s), camState()));
     } else if (this.mode === 'orbit' && P.length === 1) {
       const s = camState(), dx = e.movementX || 0, dy = e.movementY || 0;
-      s.a -= (dx / Math.max(1, this.el.clientHeight)) * Math.PI;
-      s.p += (dy / Math.max(1, this.el.clientHeight)) * Math.PI * 0.6;
-      this.apply(s);
+      this.turnTo(s, s.a - (dx / Math.max(1, this.el.clientHeight)) * Math.PI, s.p + (dy / Math.max(1, this.el.clientHeight)) * Math.PI * 0.6);
     } else if (P.length >= 2 && (this.mode === 'two' || this.mode === 'pinch' || this.mode === 'tilt')) {
       const now = [[P[0].x, P[0].y], [P[1].x, P[1].y]];
       if (this.mode === 'two') {
@@ -172,8 +223,7 @@ class MapCtl {
       }
       if (this.mode === 'tilt') {
         const dy = (now[0][1] + now[1][1] - this.prev[0][1] - this.prev[1][1]) / 2, s = camState();
-        s.p -= (dy / Math.max(1, this.el.clientHeight)) * Math.PI * 0.75;
-        this.apply(s);
+        this.turnTo(s, s.a, s.p - (dy / Math.max(1, this.el.clientHeight)) * Math.PI * 0.75);
       } else {
         const g = pinchDelta(this.prev, now), from = this.planeAt((this.prev[0][0] + this.prev[1][0]) / 2, (this.prev[0][1] + this.prev[1][1]) / 2), to = this.planeAt(g.cx, g.cy);
         let s = camState();
@@ -189,7 +239,7 @@ class MapCtl {
         this.twist += g.rot;
         if (Math.abs(this.twist) >= GEST.ROT_START) this.turning = true;
         if (this.turning) s = this.turnAbout(from, g.rot, s);
-        this.apply(s);
+        this.apply(this.edge(s, camState()));
       }
       this.prev = now;
     }
@@ -209,8 +259,9 @@ class MapCtl {
       const r = this.rate, n = r.length, v = n > 2 ? r.slice(1).reduce((a, m) => a + m.k, 0) / Math.max(1, r[n - 1].t - r[0].t) : 0;
       if (Math.abs(v) > 6e-4 && now - r[n - 1].t < 60) this.flick = { v: clamp(v, -GEST.GLIDE, GEST.GLIDE), P: this.planeAt(this.mid[0], this.mid[1]), t: now };
     }
-    if (this.loose && this.ptrs.size < 2) this.spring();
+    if (this.loose && this.ptrs.size < 2 && this.mode !== 'pan') this.spring();
     if (this.ptrs.size === 0) {
+      this.el.style.cursor = '';
       if (this.flick && now - this.flick.t < 120 && !this.zAnim) this.glide = this.flick;
       this.flick = null;
       if (this.twoTapAt) { this.zoomAt(this.twoTapAt[0], this.twoTapAt[1], 2); this.twoTapAt = null; }
@@ -221,6 +272,7 @@ class MapCtl {
         for (const m of this.track.slice(1)) { sx += m.dx; sz += m.dz; }
         if (now - b.t < 80) this.vel = { x: sx / dt, z: sz / dt };
       }
+      if (this.mode === 'pan' && this.loose && !this.vel) this.spring();   // after a fling the map comes back when it has run out
       this.mode = null;
     } else if (lead) this.begin();
   }
@@ -239,28 +291,32 @@ class MapCtl {
   wheel(e) {
     if (!this.enabled) return;
     e.preventDefault();
+    this.zoomBy(wheelScale(e.deltaY, e.deltaMode, e.ctrlKey), e.clientX, e.clientY);
+  }
+  zoomBy(k, x, y) {
     const pend = this.zoom ? this.zoom.k : 1;   // zoom from earlier events that the smoothing has not applied yet
     this.stopAnims();
     this.loose = false;
     this.emit('start');
-    const k = wheelScale(e.deltaY, e.deltaMode, e.ctrlKey), P = this.groundPt(e.clientX, e.clientY);
-    this.zoom = { k: pend * k, P };
+    this.zoom = { k: pend * k, P: this.groundPt(x, y) };
     this.emit('change');
   }
   key(e) {
     if (!this.enabled || e.altKey || e.metaKey || e.ctrlKey) return;
     const t = e.target;
     if (t && (t.closest('input, textarea, select, [contenteditable], #chat') || (t.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')))) return;
-    const w = this.el.clientWidth / 2, h = this.el.clientHeight / 2, step = Math.min(w, h) * 0.4;
+    const o = panelOffset(), w = (this.el.clientWidth + o.l - o.r) / 2, h = (this.el.clientHeight + o.t - o.b) / 2, step = Math.min(w, h) * 0.4;
     const act = {
       ArrowLeft: () => this.panBy(step, 0), ArrowRight: () => this.panBy(-step, 0), ArrowUp: () => this.panBy(0, step), ArrowDown: () => this.panBy(0, -step),
       '+': () => this.zoomAt(w, h, 1 / 1.5), '=': () => this.zoomAt(w, h, 1 / 1.5), '-': () => this.zoomAt(w, h, 1.5),
-      q: () => this.apply(this.turnAbout(null, -Math.PI / 12)), e: () => this.apply(this.turnAbout(null, Math.PI / 12)), h: () => homeView()
-    }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-    if (!act) return;
+      // letters by their place on the keyboard: the same keys work with a Russian or Kazakh layout
+      KeyQ: () => this.apply(this.turnAbout(null, -Math.PI / 12)), KeyE: () => this.apply(this.turnAbout(null, Math.PI / 12)), KeyH: () => homeView()
+    };
+    const run = act[e.key] || act[e.code];
+    if (!run) return;
     e.preventDefault();
     this.emit('start');
-    act();
+    run();
   }
 
   // ---- per frame: wheel smoothing (≈120 ms), pan and pinch inertia, auto-rotation, pending single tap ----
@@ -277,13 +333,12 @@ class MapCtl {
       moved = true;
     }
     if (this.vel) {
-      const s = camState();
-      s.x += this.vel.x * dt; s.z += this.vel.z * dt;
+      const s0 = camState(), s = this.edge({ ...s0, x: s0.x + this.vel.x * dt, z: s0.z + this.vel.z * dt }, s0);
       this.apply(s);
-      const k = Math.exp(-dt / 250);
+      const k = Math.exp(-dt / (beyond(clearMid(s)).some(Boolean) ? 60 : 250));
       this.vel.x *= k; this.vel.z *= k;
       const mpp = (2 * camState().d * Math.tan((this.cam.fov * Math.PI) / 360)) / Math.max(1, this.el.clientHeight);
-      if ((Math.hypot(this.vel.x, this.vel.z) * 16) / mpp < 0.2) this.vel = null;
+      if ((Math.hypot(this.vel.x, this.vel.z) * 16) / mpp < 0.2) { this.vel = null; if (this.loose) this.spring(); }
       moved = true;
     }
     if (this.glide) {
@@ -294,9 +349,8 @@ class MapCtl {
       moved = true;
     }
     if (this.autoRotate && dt > 0) {
-      const s = camState();
-      s.a += ((2 * Math.PI) / 60) * this.autoRotateSpeed * (dt / 1000);
-      this.apply(s);
+      const s = this.turnAbout(null, ((2 * Math.PI) / 60) * this.autoRotateSpeed * (dt / 1000));
+      this.apply(this.frame ? this.frame(s, dt) : s);
       moved = true;
     }
     if (this.pend && now - this.pend.t >= GEST.DBL_MS) { const p = this.pend; this.pend = null; if (this.onTap) this.onTap(p.x, p.y); }

@@ -54,12 +54,15 @@ async def main():
             await page.mouse.wheel(0, -100); await page.evaluate('UT.step(16, 2)')
         await page.evaluate('UT.step(16, 20)')
         c = await cam(page)
-        check(c['d'] >= 40 - 0.01 and c['y'] >= c['ground'] + 15 - 0.01, f"zoom-in limit stays above the mountains: d {c['d']:.1f}, clearance {c['y'] - c['ground']:.1f}")
+        check(c['d'] >= 180 - 0.01 and c['y'] >= c['ground'] + 15 - 0.01, f"zoom-in limit stays above the mountains: d {c['d']:.1f}, clearance {c['y'] - c['ground']:.1f}")
         for _ in range(80):
             await page.mouse.wheel(0, 100); await page.evaluate('UT.step(16, 2)')
         await page.evaluate('UT.step(16, 20)')
         c = await cam(page)
-        check(c['d'] <= 75000 and c['p'] <= 57.5 and all(math.isfinite(v) for v in c.values()), f"zoom-out and tilt limits: d {c['d']:.0f}, tilt {c['p']:.1f}")
+        # fingers and the wheel go a little farther out than the view of the whole city
+        home, most = await page.evaluate('[UT.E.home.d, UT.E.ctl.maxDistance]')
+        check(home * 1.05 <= most <= max(75000, home * 1.2), f'the limit follows the size of the city: {home:.0f} → {most:.0f}')
+        check(abs(c['d'] - most) < 1 and c['p'] <= 57.5 and all(math.isfinite(v) for v in c.values()), f"zoom-out and tilt limits: d {c['d']:.0f}, tilt {c['p']:.1f}")
         await b.close()
     done()
 

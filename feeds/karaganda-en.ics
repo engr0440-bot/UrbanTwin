@@ -9,67 +9,90 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-karaganda-en-20261222@engr0440-bot.github.io
-DTSTAMP:20261222T012901Z
-DTSTART:20261222T030000Z
-DTEND:20261222T031500Z
-SUMMARY:Karaganda: −24…−17°\, overcast\, PM2.5 up to 15 — 1.0× th
- e WHO daily guideline
-DESCRIPTION:−24…−17°\, overcast\, PM2.5 up to 15 — 1.0× the WHO d
- aily guideline.\nAir above the WHO guideline: walk around midday and away 
- from busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr044
- 0-bot.github.io/UrbanTwin/#karaganda
+UID:urbantwin-karaganda-en-20261223@engr0440-bot.github.io
+DTSTAMP:20261223T012936Z
+DTSTART:20261223T030000Z
+DTEND:20261223T031500Z
+SUMMARY:Karaganda: −24…−16°\, snow\, PM2.5 up to 16 — 1.1× the WH
+ O daily guideline
+DESCRIPTION:−24…−16°\, snow\, PM2.5 up to 16 — 1.1× the WHO daily
+  guideline.\nAir above the WHO guideline: walk around midday and away from
+  busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr0440-bo
+ t.github.io/UrbanTwin/#karaganda
 URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Karaganda: −24…−17°\, overcast\, PM2.5 up to 15 — 1.0
- × the WHO daily guideline
+DESCRIPTION:Karaganda: −24…−16°\, snow\, PM2.5 up to 16 — 1.1× th
+ e WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:urbantwin-karaganda-en-20261223@engr0440-bot.github.io
-DTSTAMP:20261222T012901Z
-DTSTART:20261223T030000Z
-DTEND:20261223T031500Z
-SUMMARY:Karaganda: −24…−16°\, snow\, PM2.5 up to 13
-DESCRIPTION:−24…−16°\, snow\, PM2.5 up to 13.\nFrost: dress in layer
+UID:urbantwin-karaganda-en-20261224@engr0440-bot.github.io
+DTSTAMP:20261223T012936Z
+DTSTART:20261224T030000Z
+DTEND:20261224T031500Z
+SUMMARY:Karaganda: −16…−11°\, snow\, PM2.5 up to 11
+DESCRIPTION:−16…−11°\, snow\, PM2.5 up to 11.\nFrost: dress in layer
  s.\nClean air: a good day for a walk.\n\nDistrict map: https://engr0440-bo
  t.github.io/UrbanTwin/#karaganda
 URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Karaganda: −24…−16°\, snow\, PM2.5 up to 13
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-karaganda-en-20261224@engr0440-bot.github.io
-DTSTAMP:20261222T012901Z
-DTSTART:20261224T030000Z
-DTEND:20261224T031500Z
-SUMMARY:Karaganda: −16…−12°\, overcast\, PM2.5 up to 8
-DESCRIPTION:−16…−12°\, overcast\, PM2.5 up to 8.\nFrost: dress in la
- yers.\nClean air: a good day for a walk.\n\nDistrict map: https://engr0440
- -bot.github.io/UrbanTwin/#karaganda
-URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Karaganda: −16…−12°\, overcast\, PM2.5 up to 8
+DESCRIPTION:Karaganda: −16…−11°\, snow\, PM2.5 up to 11
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-karaganda-en-20261225@engr0440-bot.github.io
-DTSTAMP:20261222T012901Z
+DTSTAMP:20261223T012936Z
 DTSTART:20261225T030000Z
 DTEND:20261225T031500Z
-SUMMARY:Karaganda: −15…−11°\, overcast\, PM2.5 up to 20 — 1.3× th
+SUMMARY:Karaganda: −18…−10°\, snow\, PM2.5 up to 20 — 1.3× the WH
+ O daily guideline
+DESCRIPTION:−18…−10°\, snow\, PM2.5 up to 20 — 1.3× the WHO daily
+  guideline.\nAir above the WHO guideline: walk around midday and away from
+  busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr0440-bo
+ t.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −18…−10°\, snow\, PM2.5 up to 20 — 1.3× th
  e WHO daily guideline
-DESCRIPTION:−15…−11°\, overcast\, PM2.5 up to 20 — 1.3× the WHO d
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261226@engr0440-bot.github.io
+DTSTAMP:20261223T012936Z
+DTSTART:20261226T030000Z
+DTEND:20261226T031500Z
+SUMMARY:Karaganda: −18…−11°\, fog\, PM2.5 up to 20 — 1.3× the WHO
+  daily guideline
+DESCRIPTION:−18…−11°\, fog\, PM2.5 up to 20 — 1.3× the WHO daily 
+ guideline.\nAir above the WHO guideline: walk around midday and away from 
+ busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr0440-bot
+ .github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −18…−11°\, fog\, PM2.5 up to 20 — 1.3× the
+  WHO daily guideline
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261227@engr0440-bot.github.io
+DTSTAMP:20261223T012936Z
+DTSTART:20261227T030000Z
+DTEND:20261227T031500Z
+SUMMARY:Karaganda: −14…−11°\, overcast\, PM2.5 up to 17 — 1.1× th
+ e WHO daily guideline
+DESCRIPTION:−14…−11°\, overcast\, PM2.5 up to 17 — 1.1× the WHO d
  aily guideline.\nAir above the WHO guideline: walk around midday and away 
  from busy roads.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin
  /#karaganda
@@ -77,60 +100,40 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Karaganda: −15…−11°\, overcast\, PM2.5 up to 20 — 1.3
+DESCRIPTION:Karaganda: −14…−11°\, overcast\, PM2.5 up to 17 — 1.1
  × the WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:urbantwin-karaganda-en-20261226@engr0440-bot.github.io
-DTSTAMP:20261222T012901Z
-DTSTART:20261226T030000Z
-DTEND:20261226T031500Z
-SUMMARY:Karaganda: −12…−9°\, overcast\, PM2.5 up to 19 — 1.3× the
-  WHO daily guideline
-DESCRIPTION:−12…−9°\, overcast\, PM2.5 up to 19 — 1.3× the WHO da
- ily guideline.\nAir above the WHO guideline: walk around midday and away f
- rom busy roads.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/
- #karaganda
-URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Karaganda: −12…−9°\, overcast\, PM2.5 up to 19 — 1.3×
-  the WHO daily guideline
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-karaganda-en-20261227@engr0440-bot.github.io
-DTSTAMP:20261222T012901Z
-DTSTART:20261227T030000Z
-DTEND:20261227T031500Z
-SUMMARY:Karaganda: −11…−8°\, fog
-DESCRIPTION:−11…−8°\, fog.\n\nDistrict map: https://engr0440-bot.git
- hub.io/UrbanTwin/#karaganda
-URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Karaganda: −11…−8°\, fog
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-karaganda-en-20261228@engr0440-bot.github.io
-DTSTAMP:20261222T012901Z
+DTSTAMP:20261223T012936Z
 DTSTART:20261228T030000Z
 DTEND:20261228T031500Z
-SUMMARY:Karaganda: −9…−7°\, overcast
-DESCRIPTION:−9…−7°\, overcast.\n\nDistrict map: https://engr0440-bot
- .github.io/UrbanTwin/#karaganda
+SUMMARY:Karaganda: −16…−10°\, overcast
+DESCRIPTION:−16…−10°\, overcast.\nFrost: dress in layers.\n\nDistric
+ t map: https://engr0440-bot.github.io/UrbanTwin/#karaganda
 URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Karaganda: −9…−7°\, overcast
+DESCRIPTION:Karaganda: −16…−10°\, overcast
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-en-20261229@engr0440-bot.github.io
+DTSTAMP:20261223T012936Z
+DTSTART:20261229T030000Z
+DTEND:20261229T031500Z
+SUMMARY:Karaganda: −15…−10°\, overcast
+DESCRIPTION:−15…−10°\, overcast.\nFrost: dress in layers.\n\nDistric
+ t map: https://engr0440-bot.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Karaganda: −15…−10°\, overcast
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

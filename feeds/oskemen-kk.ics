@@ -10,39 +10,14 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-oskemen-kk-20261223@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
-DTSTART:20261223T030000Z
-DTEND:20261223T031500Z
-SUMMARY:Өскемен: −25…−19°\, қар\, PM2.5 ең көбі 20 
- — ДДСҰ тәуліктік нормасынан 1\,4 есе жоға
- ры
-DESCRIPTION:−25…−19°\, қар\, PM2.5 ең көбі 20 — ДДСҰ 
- тәуліктік нормасынан 1\,4 есе жоғары.\nҚат
- ты аяз: бет пен қолды жабыңыз\, көшеде ұза
- қ жүрмеңіз.\nАуа ДДСҰ нормасынан жоғары: 
- күндіз және үлкен жолдардан алыс серуен
- деңіз.\n\nАудандар картасы: https://engr0440-bot.githu
- b.io/UrbanTwin/#oskemen
-URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Өскемен: −25…−19°\, қар\, PM2.5 ең көбі 
- 20 — ДДСҰ тәуліктік нормасынан 1\,4 есе жоғ
- ары
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-oskemen-kk-20261224@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261224T030000Z
 DTEND:20261224T031500Z
-SUMMARY:Өскемен: −19…−13°\, аздап бұлтты\, жел 
- ең көбі 7 м/с\, PM2.5 ең көбі 11
-DESCRIPTION:−19…−13°\, аздап бұлтты\, жел ең көб
- і 7 м/с\, PM2.5 ең көбі 11.\nАяз: бірнеше қабат к
+SUMMARY:Өскемен: −19…−12°\, аздап бұлтты\, жел 
+ ең көбі 7 м/с\, PM2.5 ең көбі 15
+DESCRIPTION:−19…−12°\, аздап бұлтты\, жел ең көб
+ і 7 м/с\, PM2.5 ең көбі 15.\nАяз: бірнеше қабат к
  иініңіз.\nАуа таза — серуендеуге жақсы к
  үн.\n\nАудандар картасы: https://engr0440-bot.github.io/U
  rbanTwin/#oskemen
@@ -50,21 +25,21 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Өскемен: −19…−13°\, аздап бұлтты\, ж
- ел ең көбі 7 м/с\, PM2.5 ең көбі 11
+DESCRIPTION:Өскемен: −19…−12°\, аздап бұлтты\, ж
+ ел ең көбі 7 м/с\, PM2.5 ең көбі 15
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-kk-20261225@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261225T030000Z
 DTEND:20261225T031500Z
-SUMMARY:Өскемен: −22…−12°\, бұлтты\, PM2.5 ең көб
- і 18 — ДДСҰ тәуліктік нормасынан 1\,2 есе ж
+SUMMARY:Өскемен: −20…−11°\, бұлтты\, PM2.5 ең көб
+ і 16 — ДДСҰ тәуліктік нормасынан 1\,1 есе ж
  оғары
-DESCRIPTION:−22…−12°\, бұлтты\, PM2.5 ең көбі 18 — Д
- ДСҰ тәуліктік нормасынан 1\,2 есе жоғары.\n
+DESCRIPTION:−20…−11°\, бұлтты\, PM2.5 ең көбі 16 — Д
+ ДСҰ тәуліктік нормасынан 1\,1 есе жоғары.\n
  Ауа ДДСҰ нормасынан жоғары: күндіз және 
  үлкен жолдардан алыс серуендеңіз.\nАяз: б
  ірнеше қабат киініңіз.\n\nАудандар картас
@@ -73,46 +48,46 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Өскемен: −22…−12°\, бұлтты\, PM2.5 ең к
- өбі 18 — ДДСҰ тәуліктік нормасынан 1\,2 есе
+DESCRIPTION:Өскемен: −20…−11°\, бұлтты\, PM2.5 ең к
+ өбі 16 — ДДСҰ тәуліктік нормасынан 1\,1 есе
   жоғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-kk-20261226@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261226T030000Z
 DTEND:20261226T031500Z
-SUMMARY:Өскемен: −24…−18°\, ашық\, PM2.5 ең көбі 24
-  — ДДСҰ тәуліктік нормасынан 1\,6 есе жоға
- ры
-DESCRIPTION:−24…−18°\, ашық\, PM2.5 ең көбі 24 — ДДС
- Ұ тәуліктік нормасынан 1\,6 есе жоғары.\nАу
- а ДДСҰ нормасынан жоғары: күндіз және үл
- кен жолдардан алыс серуендеңіз.\nАяз: бір
- неше қабат киініңіз.\n\nАудандар картасы: 
- https://engr0440-bot.github.io/UrbanTwin/#oskemen
+SUMMARY:Өскемен: −24…−17°\, аздап бұлтты\, PM2.5 
+ ең көбі 24 — ДДСҰ тәуліктік нормасынан 1\,6
+  есе жоғары
+DESCRIPTION:−24…−17°\, аздап бұлтты\, PM2.5 ең көбі
+  24 — ДДСҰ тәуліктік нормасынан 1\,6 есе жо
+ ғары.\nАуа ДДСҰ нормасынан жоғары: күндіз
+  және үлкен жолдардан алыс серуендеңіз.\n
+ Аяз: бірнеше қабат киініңіз.\n\nАудандар к
+ артасы: https://engr0440-bot.github.io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Өскемен: −24…−18°\, ашық\, PM2.5 ең көб
- і 24 — ДДСҰ тәуліктік нормасынан 1\,6 есе ж
- оғары
+DESCRIPTION:Өскемен: −24…−17°\, аздап бұлтты\, PM2
+ .5 ең көбі 24 — ДДСҰ тәуліктік нормасынан 1
+ \,6 есе жоғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-kk-20261227@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261227T030000Z
 DTEND:20261227T031500Z
-SUMMARY:Өскемен: −22…−11°\, бұлтты\, PM2.5 ең көб
- і 38 — ДДСҰ тәуліктік нормасынан 2\,6 есе ж
+SUMMARY:Өскемен: −21…−12°\, бұлтты\, PM2.5 ең көб
+ і 36 — ДДСҰ тәуліктік нормасынан 2\,4 есе ж
  оғары
-DESCRIPTION:−22…−11°\, бұлтты\, PM2.5 ең көбі 38 — Д
- ДСҰ тәуліктік нормасынан 2\,6 есе жоғары.\n
+DESCRIPTION:−21…−12°\, бұлтты\, PM2.5 ең көбі 36 — Д
+ ДСҰ тәуліктік нормасынан 2\,4 есе жоғары.\n
  Ауа лас: көшеде маска киген дұрыс\, әсіре
  се таңертең және кешке.\nАяз: бірнеше қаб
  ат киініңіз.\n\nАудандар картасы: https://engr044
@@ -121,42 +96,68 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Өскемен: −22…−11°\, бұлтты\, PM2.5 ең к
- өбі 38 — ДДСҰ тәуліктік нормасынан 2\,6 есе
+DESCRIPTION:Өскемен: −21…−12°\, бұлтты\, PM2.5 ең к
+ өбі 36 — ДДСҰ тәуліктік нормасынан 2\,4 есе
   жоғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-kk-20261228@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261228T030000Z
 DTEND:20261228T031500Z
-SUMMARY:Өскемен: −14…−8°\, қар
-DESCRIPTION:−14…−8°\, қар.\n\nАудандар картасы: ht
- tps://engr0440-bot.github.io/UrbanTwin/#oskemen
+SUMMARY:Өскемен: −16…−7°\, қар\, PM2.5 ең көбі 26 
+ — ДДСҰ тәуліктік нормасынан 1\,7 есе жоға
+ ры
+DESCRIPTION:−16…−7°\, қар\, PM2.5 ең көбі 26 — ДДСҰ 
+ тәуліктік нормасынан 1\,7 есе жоғары.\nАуа 
+ ДДСҰ нормасынан жоғары: күндіз және үлке
+ н жолдардан алыс серуендеңіз.\nАяз: бірне
+ ше қабат киініңіз.\n\nАудандар картасы: http
+ s://engr0440-bot.github.io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Өскемен: −14…−8°\, қар
+DESCRIPTION:Өскемен: −16…−7°\, қар\, PM2.5 ең көбі 2
+ 6 — ДДСҰ тәуліктік нормасынан 1\,7 есе жоғ
+ ары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-kk-20261229@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261229T030000Z
 DTEND:20261229T031500Z
-SUMMARY:Өскемен: −18…−10°\, бұлтты
-DESCRIPTION:−18…−10°\, бұлтты.\nАяз: бірнеше қаб
- ат киініңіз.\n\nАудандар картасы: https://engr044
- 0-bot.github.io/UrbanTwin/#oskemen
+SUMMARY:Өскемен: −13…−8°\, қар
+DESCRIPTION:−13…−8°\, қар.\n\nАудандар картасы: ht
+ tps://engr0440-bot.github.io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Өскемен: −18…−10°\, бұлтты
+DESCRIPTION:Өскемен: −13…−8°\, қар
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-oskemen-kk-20261230@engr0440-bot.github.io
+DTSTAMP:20261224T012855Z
+DTSTART:20261230T030000Z
+DTEND:20261230T031500Z
+SUMMARY:Өскемен: −13…−5°\, ашық\, жел ең көбі 6 
+ м/с
+DESCRIPTION:−13…−5°\, ашық\, жел ең көбі 6 м/с.\n\nА
+ удандар картасы: https://engr0440-bot.github.io/UrbanTwin/#o
+ skemen
+URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Өскемен: −13…−5°\, ашық\, жел ең көб
+ і 6 м/с
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

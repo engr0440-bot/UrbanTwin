@@ -10,15 +10,15 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-shymkent-kk-20261223@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
-DTSTART:20261223T030000Z
-DTEND:20261223T031500Z
-SUMMARY:Шымкент: −13…−2°\, ашық\, PM2.5 ең көбі 56 
- — ДДСҰ тәуліктік нормасынан 3\,7 есе жоға
+UID:urbantwin-shymkent-kk-20261224@engr0440-bot.github.io
+DTSTAMP:20261224T012855Z
+DTSTART:20261224T030000Z
+DTEND:20261224T031500Z
+SUMMARY:Шымкент: −11…−2°\, ашық\, PM2.5 ең көбі 68 
+ — ДДСҰ тәуліктік нормасынан 4\,5 есе жоға
  ры
-DESCRIPTION:−13…−2°\, ашық\, PM2.5 ең көбі 56 — ДДСҰ
-  тәуліктік нормасынан 3\,7 есе жоғары.\nАуа
+DESCRIPTION:−11…−2°\, ашық\, PM2.5 ең көбі 68 — ДДСҰ
+  тәуліктік нормасынан 4\,5 есе жоғары.\nАуа
   өте лас: көшеде FFP2 маскасын киіңіз\, тере
  зені күндіз аз уақытқа ашыңыз.\n\nАуданда
  р картасы: https://engr0440-bot.github.io/UrbanTwin/#shymkent
@@ -26,44 +26,22 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −13…−2°\, ашық\, PM2.5 ең көбі
-  56 — ДДСҰ тәуліктік нормасынан 3\,7 есе жо
+DESCRIPTION:Шымкент: −11…−2°\, ашық\, PM2.5 ең көбі
+  68 — ДДСҰ тәуліктік нормасынан 4\,5 есе жо
  ғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:urbantwin-shymkent-kk-20261224@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
-DTSTART:20261224T030000Z
-DTEND:20261224T031500Z
-SUMMARY:Шымкент: −10…0°\, ашық\, PM2.5 ең көбі 63 —
-  ДДСҰ тәуліктік нормасынан 4\,2 есе жоғары
-DESCRIPTION:−10…0°\, ашық\, PM2.5 ең көбі 63 — ДДСҰ т
- әуліктік нормасынан 4\,2 есе жоғары.\nАуа ө
- те лас: көшеде FFP2 маскасын киіңіз\, терез
- ені күндіз аз уақытқа ашыңыз.\n\nАудандар 
- картасы: https://engr0440-bot.github.io/UrbanTwin/#shymkent
-URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Шымкент: −10…0°\, ашық\, PM2.5 ең көбі 63
-  — ДДСҰ тәуліктік нормасынан 4\,2 есе жоға
- ры
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-shymkent-kk-20261225@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261225T030000Z
 DTEND:20261225T031500Z
-SUMMARY:Шымкент: −10…−1°\, аздап бұлтты\, PM2.5 е
- ң көбі 63 — ДДСҰ тәуліктік нормасынан 4\,2 
+SUMMARY:Шымкент: −11…−3°\, аздап бұлтты\, PM2.5 е
+ ң көбі 67 — ДДСҰ тәуліктік нормасынан 4\,5 
  есе жоғары
-DESCRIPTION:−10…−1°\, аздап бұлтты\, PM2.5 ең көбі 
- 63 — ДДСҰ тәуліктік нормасынан 4\,2 есе жоғ
+DESCRIPTION:−11…−3°\, аздап бұлтты\, PM2.5 ең көбі 
+ 67 — ДДСҰ тәуліктік нормасынан 4\,5 есе жоғ
  ары.\nАуа өте лас: көшеде FFP2 маскасын киің
  із\, терезені күндіз аз уақытқа ашыңыз.\n\n
  Аудандар картасы: https://engr0440-bot.github.io/UrbanTwin/
@@ -72,22 +50,22 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −10…−1°\, аздап бұлтты\, PM2.
- 5 ең көбі 63 — ДДСҰ тәуліктік нормасынан 4\
- ,2 есе жоғары
+DESCRIPTION:Шымкент: −11…−3°\, аздап бұлтты\, PM2.
+ 5 ең көбі 67 — ДДСҰ тәуліктік нормасынан 4\
+ ,5 есе жоғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-kk-20261226@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261226T030000Z
 DTEND:20261226T031500Z
-SUMMARY:Шымкент: −9…−1°\, бұлтты\, PM2.5 ең көбі 
- 66 — ДДСҰ тәуліктік нормасынан 4\,4 есе жоғ
- ары
-DESCRIPTION:−9…−1°\, бұлтты\, PM2.5 ең көбі 66 — ДД
- СҰ тәуліктік нормасынан 4\,4 есе жоғары.\nА
+SUMMARY:Шымкент: −11…−2°\, бұлтты\, PM2.5 ең көбі
+  68 — ДДСҰ тәуліктік нормасынан 4\,5 есе жо
+ ғары
+DESCRIPTION:−11…−2°\, бұлтты\, PM2.5 ең көбі 68 — ДД
+ СҰ тәуліктік нормасынан 4\,5 есе жоғары.\nА
  уа өте лас: көшеде FFP2 маскасын киіңіз\, те
  резені күндіз аз уақытқа ашыңыз.\n\nАудан
  дар картасы: https://engr0440-bot.github.io/UrbanTwin/#shymkent
@@ -95,22 +73,22 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −9…−1°\, бұлтты\, PM2.5 ең кө
- бі 66 — ДДСҰ тәуліктік нормасынан 4\,4 есе 
+DESCRIPTION:Шымкент: −11…−2°\, бұлтты\, PM2.5 ең кө
+ бі 68 — ДДСҰ тәуліктік нормасынан 4\,5 есе 
  жоғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-kk-20261227@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261227T030000Z
 DTEND:20261227T031500Z
-SUMMARY:Шымкент: −10…−1°\, бұлтты\, PM2.5 ең көбі
-  63 — ДДСҰ тәуліктік нормасынан 4\,2 есе жо
+SUMMARY:Шымкент: −12…−1°\, бұлтты\, PM2.5 ең көбі
+  75 — ДДСҰ тәуліктік нормасынан 5\,0 есе жо
  ғары
-DESCRIPTION:−10…−1°\, бұлтты\, PM2.5 ең көбі 63 — ДД
- СҰ тәуліктік нормасынан 4\,2 есе жоғары.\nА
+DESCRIPTION:−12…−1°\, бұлтты\, PM2.5 ең көбі 75 — ДД
+ СҰ тәуліктік нормасынан 5\,0 есе жоғары.\nА
  уа өте лас: көшеде FFP2 маскасын киіңіз\, те
  резені күндіз аз уақытқа ашыңыз.\n\nАудан
  дар картасы: https://engr0440-bot.github.io/UrbanTwin/#shymkent
@@ -118,41 +96,64 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −10…−1°\, бұлтты\, PM2.5 ең кө
- бі 63 — ДДСҰ тәуліктік нормасынан 4\,2 есе 
+DESCRIPTION:Шымкент: −12…−1°\, бұлтты\, PM2.5 ең кө
+ бі 75 — ДДСҰ тәуліктік нормасынан 5\,0 есе 
  жоғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-kk-20261228@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261228T030000Z
 DTEND:20261228T031500Z
-SUMMARY:Шымкент: −9…2°\, бұлтты
-DESCRIPTION:−9…2°\, бұлтты.\n\nАудандар картасы: 
- https://engr0440-bot.github.io/UrbanTwin/#shymkent
+SUMMARY:Шымкент: −10…0°\, бұлтты\, PM2.5 ең көбі 70
+  — ДДСҰ тәуліктік нормасынан 4\,6 есе жоға
+ ры
+DESCRIPTION:−10…0°\, бұлтты\, PM2.5 ең көбі 70 — ДДС
+ Ұ тәуліктік нормасынан 4\,6 есе жоғары.\nАу
+ а өте лас: көшеде FFP2 маскасын киіңіз\, тер
+ езені күндіз аз уақытқа ашыңыз.\n\nАуданд
+ ар картасы: https://engr0440-bot.github.io/UrbanTwin/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −9…2°\, бұлтты
+DESCRIPTION:Шымкент: −10…0°\, бұлтты\, PM2.5 ең көб
+ і 70 — ДДСҰ тәуліктік нормасынан 4\,6 есе ж
+ оғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-kk-20261229@engr0440-bot.github.io
-DTSTAMP:20261223T012936Z
+DTSTAMP:20261224T012855Z
 DTSTART:20261229T030000Z
 DTEND:20261229T031500Z
-SUMMARY:Шымкент: −8…6°\, аздап бұлтты
-DESCRIPTION:−8…6°\, аздап бұлтты.\n\nАудандар ка
- ртасы: https://engr0440-bot.github.io/UrbanTwin/#shymkent
+SUMMARY:Шымкент: −8…5°\, ашық
+DESCRIPTION:−8…5°\, ашық.\n\nАудандар картасы: http
+ s://engr0440-bot.github.io/UrbanTwin/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −8…6°\, аздап бұлтты
+DESCRIPTION:Шымкент: −8…5°\, ашық
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-shymkent-kk-20261230@engr0440-bot.github.io
+DTSTAMP:20261224T012855Z
+DTSTART:20261230T030000Z
+DTEND:20261230T031500Z
+SUMMARY:Шымкент: −4…9°\, бұлтты
+DESCRIPTION:−4…9°\, бұлтты.\n\nАудандар картасы: 
+ https://engr0440-bot.github.io/UrbanTwin/#shymkent
+URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Шымкент: −4…9°\, бұлтты
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

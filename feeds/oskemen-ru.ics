@@ -10,35 +10,14 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-oskemen-ru-20261224@engr0440-bot.github.io
-DTSTAMP:20261224T012855Z
-DTSTART:20261224T030000Z
-DTEND:20261224T031500Z
-SUMMARY:Усть-Каменогорск: −19…−12°\, малообла
- чно\, ветер до 7 м/с\, PM2.5 до 15
-DESCRIPTION:−19…−12°\, малооблачно\, ветер до 7 м
- /с\, PM2.5 до 15.\nМороз: одевайтесь в нескольк
- о слоёв.\nВоздух чистый — хороший день\, ч
- тобы пройтись.\n\nКарта районов: https://engr0440-
- bot.github.io/UrbanTwin/#oskemen
-URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Усть-Каменогорск: −19…−12°\, малооб
- лачно\, ветер до 7 м/с\, PM2.5 до 15
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-oskemen-ru-20261225@engr0440-bot.github.io
-DTSTAMP:20261224T012855Z
+DTSTAMP:20261225T012903Z
 DTSTART:20261225T030000Z
 DTEND:20261225T031500Z
 SUMMARY:Усть-Каменогорск: −20…−11°\, пасмурно
- \, PM2.5 до 16 — в 1\,1 раза выше суточной нормы
+ \, PM2.5 до 18 — в 1\,2 раза выше суточной нормы
   ВОЗ
-DESCRIPTION:−20…−11°\, пасмурно\, PM2.5 до 16 — в 1\,1 
+DESCRIPTION:−20…−11°\, пасмурно\, PM2.5 до 18 — в 1\,2 
  раза выше суточной нормы ВОЗ.\nВоздух выш
  е нормы ВОЗ: гуляйте днём и подальше от б
  ольших дорог.\nМороз: одевайтесь в нескол
@@ -49,67 +28,66 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Усть-Каменогорск: −20…−11°\, пасмур
- но\, PM2.5 до 16 — в 1\,1 раза выше суточной нор
+ но\, PM2.5 до 18 — в 1\,2 раза выше суточной нор
  мы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-ru-20261226@engr0440-bot.github.io
-DTSTAMP:20261224T012855Z
+DTSTAMP:20261225T012903Z
 DTSTART:20261226T030000Z
 DTEND:20261226T031500Z
-SUMMARY:Усть-Каменогорск: −24…−17°\, малообла
- чно\, PM2.5 до 24 — в 1\,6 раза выше суточной но
- рмы ВОЗ
-DESCRIPTION:−24…−17°\, малооблачно\, PM2.5 до 24 — в
-  1\,6 раза выше суточной нормы ВОЗ.\nВоздух 
- выше нормы ВОЗ: гуляйте днём и подальше о
- т больших дорог.\nМороз: одевайтесь в нес
- колько слоёв.\n\nКарта районов: https://engr0440-bo
- t.github.io/UrbanTwin/#oskemen
+SUMMARY:Усть-Каменогорск: −24…−17°\, ясно\, PM2.5
+  до 24 — в 1\,6 раза выше суточной нормы ВОЗ
+DESCRIPTION:−24…−17°\, ясно\, PM2.5 до 24 — в 1\,6 раза
+  выше суточной нормы ВОЗ.\nВоздух выше но
+ рмы ВОЗ: гуляйте днём и подальше от больш
+ их дорог.\nМороз: одевайтесь в несколько 
+ слоёв.\n\nКарта районов: https://engr0440-bot.github.io/U
+ rbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Усть-Каменогорск: −24…−17°\, малооб
- лачно\, PM2.5 до 24 — в 1\,6 раза выше суточной 
- нормы ВОЗ
+DESCRIPTION:Усть-Каменогорск: −24…−17°\, ясно\, P
+ M2.5 до 24 — в 1\,6 раза выше суточной нормы В
+ ОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-ru-20261227@engr0440-bot.github.io
-DTSTAMP:20261224T012855Z
+DTSTAMP:20261225T012903Z
 DTSTART:20261227T030000Z
 DTEND:20261227T031500Z
-SUMMARY:Усть-Каменогорск: −21…−12°\, пасмурно
- \, PM2.5 до 36 — в 2\,4 раза выше суточной нормы
+SUMMARY:Усть-Каменогорск: −21…−15°\, пасмурно
+ \, PM2.5 до 35 — в 2\,3 раза выше суточной нормы
   ВОЗ
-DESCRIPTION:−21…−12°\, пасмурно\, PM2.5 до 36 — в 2\,4 
- раза выше суточной нормы ВОЗ.\nВоздух гря
- зный: на улице лучше в маске\, особенно ут
- ром и вечером.\nМороз: одевайтесь в неско
- лько слоёв.\n\nКарта районов: https://engr0440-bot.gi
- thub.io/UrbanTwin/#oskemen
+DESCRIPTION:−21…−15°\, пасмурно\, PM2.5 до 35 — в 2\,3 
+ раза выше суточной нормы ВОЗ.\nВоздух выш
+ е нормы ВОЗ: гуляйте днём и подальше от б
+ ольших дорог.\nМороз: одевайтесь в нескол
+ ько слоёв.\n\nКарта районов: https://engr0440-bot.gith
+ ub.io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Усть-Каменогорск: −21…−12°\, пасмур
- но\, PM2.5 до 36 — в 2\,4 раза выше суточной нор
+DESCRIPTION:Усть-Каменогорск: −21…−15°\, пасмур
+ но\, PM2.5 до 35 — в 2\,3 раза выше суточной нор
  мы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-ru-20261228@engr0440-bot.github.io
-DTSTAMP:20261224T012855Z
+DTSTAMP:20261225T012903Z
 DTSTART:20261228T030000Z
 DTEND:20261228T031500Z
 SUMMARY:Усть-Каменогорск: −16…−7°\, снег\, PM2.5 
- до 26 — в 1\,7 раза выше суточной нормы ВОЗ
-DESCRIPTION:−16…−7°\, снег\, PM2.5 до 26 — в 1\,7 раза 
+ до 23 — в 1\,5 раза выше суточной нормы ВОЗ
+DESCRIPTION:−16…−7°\, снег\, PM2.5 до 23 — в 1\,5 раза 
  выше суточной нормы ВОЗ.\nВоздух выше нор
  мы ВОЗ: гуляйте днём и подальше от больши
  х дорог.\nМороз: одевайтесь в несколько с
@@ -120,42 +98,63 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Усть-Каменогорск: −16…−7°\, снег\, PM
- 2.5 до 26 — в 1\,7 раза выше суточной нормы ВО
+ 2.5 до 23 — в 1\,5 раза выше суточной нормы ВО
  З
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-ru-20261229@engr0440-bot.github.io
-DTSTAMP:20261224T012855Z
+DTSTAMP:20261225T012903Z
 DTSTART:20261229T030000Z
 DTEND:20261229T031500Z
-SUMMARY:Усть-Каменогорск: −13…−8°\, снег
-DESCRIPTION:−13…−8°\, снег.\n\nКарта районов: https:
- //engr0440-bot.github.io/UrbanTwin/#oskemen
+SUMMARY:Усть-Каменогорск: −19…−10°\, снег\, PM2.5
+  до 12
+DESCRIPTION:−19…−10°\, снег\, PM2.5 до 12.\nМороз: оде
+ вайтесь в несколько слоёв.\nВоздух чисты
+ й — хороший день\, чтобы пройтись.\n\nКарт
+ а районов: https://engr0440-bot.github.io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Усть-Каменогорск: −13…−8°\, снег
+DESCRIPTION:Усть-Каменогорск: −19…−10°\, снег\, P
+ M2.5 до 12
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-oskemen-ru-20261230@engr0440-bot.github.io
-DTSTAMP:20261224T012855Z
+DTSTAMP:20261225T012903Z
 DTSTART:20261230T030000Z
 DTEND:20261230T031500Z
-SUMMARY:Усть-Каменогорск: −13…−5°\, ясно\, вет
- ер до 6 м/с
-DESCRIPTION:−13…−5°\, ясно\, ветер до 6 м/с.\n\nКар
- та районов: https://engr0440-bot.github.io/UrbanTwin/#oskemen
+SUMMARY:Усть-Каменогорск: −21…−12°\, малообла
+ чно
+DESCRIPTION:−21…−12°\, малооблачно.\nМороз: одев
+ айтесь в несколько слоёв.\n\nКарта районо
+ в: https://engr0440-bot.github.io/UrbanTwin/#oskemen
 URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Усть-Каменогорск: −13…−5°\, ясно\, в
- етер до 6 м/с
+DESCRIPTION:Усть-Каменогорск: −21…−12°\, малооб
+ лачно
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-oskemen-ru-20261231@engr0440-bot.github.io
+DTSTAMP:20261225T012903Z
+DTSTART:20261231T030000Z
+DTEND:20261231T031500Z
+SUMMARY:Усть-Каменогорск: −14…−7°\, ясно
+DESCRIPTION:−14…−7°\, ясно.\n\nКарта районов: https:
+ //engr0440-bot.github.io/UrbanTwin/#oskemen
+URL:https://engr0440-bot.github.io/UrbanTwin/#oskemen
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Усть-Каменогорск: −14…−7°\, ясно
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

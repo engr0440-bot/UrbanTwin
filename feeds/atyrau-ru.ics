@@ -10,35 +10,14 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-atyrau-ru-20261225@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
-DTSTART:20261225T030000Z
-DTEND:20261225T031500Z
-SUMMARY:Атырау: −9…−4°\, пасмурно\, PM2.5 до 18 — 
- в 1\,2 раза выше суточной нормы ВОЗ
-DESCRIPTION:−9…−4°\, пасмурно\, PM2.5 до 18 — в 1\,2 р
- аза выше суточной нормы ВОЗ.\nВоздух выше
-  нормы ВОЗ: гуляйте днём и подальше от бо
- льших дорог.\n\nКарта районов: https://engr0440-bot.
- github.io/UrbanTwin/#atyrau
-URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Атырау: −9…−4°\, пасмурно\, PM2.5 до 18 
- — в 1\,2 раза выше суточной нормы ВОЗ
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-atyrau-ru-20261226@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261226T030000Z
 DTEND:20261226T031500Z
 SUMMARY:Атырау: −6…−3°\, пасмурно\, ветер до 9 
- м/с\, PM2.5 до 11
+ м/с\, PM2.5 до 15
 DESCRIPTION:−6…−3°\, пасмурно\, ветер до 9 м/с\, PM
- 2.5 до 11.\nВоздух чистый — хороший день\, чт
+ 2.5 до 15.\nВоздух чистый — хороший день\, чт
  обы пройтись.\n\nКарта районов: https://engr0440-bo
  t.github.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
@@ -46,39 +25,42 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Атырау: −6…−3°\, пасмурно\, ветер д
- о 9 м/с\, PM2.5 до 11
+ о 9 м/с\, PM2.5 до 15
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-ru-20261227@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261227T030000Z
 DTEND:20261227T031500Z
-SUMMARY:Атырау: −5…−3°\, пасмурно\, ветер до 8 
- м/с\, PM2.5 до 11
-DESCRIPTION:−5…−3°\, пасмурно\, ветер до 8 м/с\, PM
- 2.5 до 11.\nВоздух чистый — хороший день\, чт
- обы пройтись.\n\nКарта районов: https://engr0440-bo
- t.github.io/UrbanTwin/#atyrau
+SUMMARY:Атырау: −6…−3°\, пасмурно\, ветер до 7 
+ м/с\, PM2.5 до 16 — в 1\,0 раза выше суточной но
+ рмы ВОЗ
+DESCRIPTION:−6…−3°\, пасмурно\, ветер до 7 м/с\, PM
+ 2.5 до 16 — в 1\,0 раза выше суточной нормы ВО
+ З.\nВоздух выше нормы ВОЗ: гуляйте днём и 
+ подальше от больших дорог.\n\nКарта район
+ ов: https://engr0440-bot.github.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Атырау: −5…−3°\, пасмурно\, ветер д
- о 8 м/с\, PM2.5 до 11
+DESCRIPTION:Атырау: −6…−3°\, пасмурно\, ветер д
+ о 7 м/с\, PM2.5 до 16 — в 1\,0 раза выше суточной 
+ нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-ru-20261228@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261228T030000Z
 DTEND:20261228T031500Z
 SUMMARY:Атырау: −6…−4°\, пасмурно\, ветер до 8 
- м/с\, PM2.5 до 6
+ м/с\, PM2.5 до 10
 DESCRIPTION:−6…−4°\, пасмурно\, ветер до 8 м/с\, PM
- 2.5 до 6.\nВоздух чистый — хороший день\, чт
+ 2.5 до 10.\nВоздух чистый — хороший день\, чт
  обы пройтись.\n\nКарта районов: https://engr0440-bo
  t.github.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
@@ -86,18 +68,18 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Атырау: −6…−4°\, пасмурно\, ветер д
- о 8 м/с\, PM2.5 до 6
+ о 8 м/с\, PM2.5 до 10
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-ru-20261229@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261229T030000Z
 DTEND:20261229T031500Z
-SUMMARY:Атырау: −7…−3°\, пасмурно\, ветер до 7 
+SUMMARY:Атырау: −6…−3°\, пасмурно\, ветер до 9 
  м/с\, PM2.5 до 12
-DESCRIPTION:−7…−3°\, пасмурно\, ветер до 7 м/с\, PM
+DESCRIPTION:−6…−3°\, пасмурно\, ветер до 9 м/с\, PM
  2.5 до 12.\nВоздух чистый — хороший день\, чт
  обы пройтись.\n\nКарта районов: https://engr0440-bo
  t.github.io/UrbanTwin/#atyrau
@@ -105,40 +87,61 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Атырау: −7…−3°\, пасмурно\, ветер д
- о 7 м/с\, PM2.5 до 12
+DESCRIPTION:Атырау: −6…−3°\, пасмурно\, ветер д
+ о 9 м/с\, PM2.5 до 12
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-ru-20261230@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261230T030000Z
 DTEND:20261230T031500Z
-SUMMARY:Атырау: −10…−6°\, пасмурно
-DESCRIPTION:−10…−6°\, пасмурно.\n\nКарта районов
- : https://engr0440-bot.github.io/UrbanTwin/#atyrau
+SUMMARY:Атырау: −7…−3°\, снег\, ветер до 8 м/с\, 
+ PM2.5 до 12
+DESCRIPTION:−7…−3°\, снег\, ветер до 8 м/с\, PM2.5 до
+  12.\nВоздух чистый — хороший день\, чтобы 
+ пройтись.\n\nКарта районов: https://engr0440-bot.githu
+ b.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Атырау: −10…−6°\, пасмурно
+DESCRIPTION:Атырау: −7…−3°\, снег\, ветер до 8 м/
+ с\, PM2.5 до 12
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-ru-20261231@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261231T030000Z
 DTEND:20261231T031500Z
-SUMMARY:Атырау: −12…−4°\, пасмурно
-DESCRIPTION:−12…−4°\, пасмурно.\n\nКарта районов
+SUMMARY:Атырау: −11…−7°\, пасмурно
+DESCRIPTION:−11…−7°\, пасмурно.\n\nКарта районов
  : https://engr0440-bot.github.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Атырау: −12…−4°\, пасмурно
+DESCRIPTION:Атырау: −11…−7°\, пасмурно
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-ru-20270101@engr0440-bot.github.io
+DTSTAMP:20261226T012600Z
+DTSTART:20270101T030000Z
+DTEND:20270101T031500Z
+SUMMARY:Атырау: −16…−9°\, малооблачно
+DESCRIPTION:−16…−9°\, малооблачно.\nМороз: одев
+ айтесь в несколько слоёв.\n\nКарта районо
+ в: https://engr0440-bot.github.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −16…−9°\, малооблачно
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

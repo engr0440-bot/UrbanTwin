@@ -9,33 +9,13 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-atyrau-en-20261225@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
-DTSTART:20261225T030000Z
-DTEND:20261225T031500Z
-SUMMARY:Atyrau: −9…−4°\, overcast\, PM2.5 up to 18 — 1.2× the WHO
-  daily guideline
-DESCRIPTION:−9…−4°\, overcast\, PM2.5 up to 18 — 1.2× the WHO dai
- ly guideline.\nAir above the WHO guideline: walk around midday and away fr
- om busy roads.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#
- atyrau
-URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Atyrau: −9…−4°\, overcast\, PM2.5 up to 18 — 1.2× the
-  WHO daily guideline
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-atyrau-en-20261226@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261226T030000Z
 DTEND:20261226T031500Z
 SUMMARY:Atyrau: −6…−3°\, overcast\, wind up to 9 m/s\, PM2.5 up to 1
- 1
-DESCRIPTION:−6…−3°\, overcast\, wind up to 9 m/s\, PM2.5 up to 11.\n
+ 5
+DESCRIPTION:−6…−3°\, overcast\, wind up to 9 m/s\, PM2.5 up to 15.\n
  Clean air: a good day for a walk.\n\nDistrict map: https://engr0440-bot.gi
  thub.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
@@ -43,95 +23,115 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Atyrau: −6…−3°\, overcast\, wind up to 9 m/s\, PM2.5 up 
- to 11
+ to 15
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-en-20261227@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261227T030000Z
 DTEND:20261227T031500Z
-SUMMARY:Atyrau: −5…−3°\, overcast\, wind up to 8 m/s\, PM2.5 up to 1
- 1
-DESCRIPTION:−5…−3°\, overcast\, wind up to 8 m/s\, PM2.5 up to 11.\n
- Clean air: a good day for a walk.\n\nDistrict map: https://engr0440-bot.gi
- thub.io/UrbanTwin/#atyrau
+SUMMARY:Atyrau: −6…−3°\, overcast\, wind up to 7 m/s\, PM2.5 up to 1
+ 6 — 1.0× the WHO daily guideline
+DESCRIPTION:−6…−3°\, overcast\, wind up to 7 m/s\, PM2.5 up to 16 
+ — 1.0× the WHO daily guideline.\nAir above the WHO guideline: walk arou
+ nd midday and away from busy roads.\n\nDistrict map: https://engr0440-bot.
+ github.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Atyrau: −5…−3°\, overcast\, wind up to 8 m/s\, PM2.5 up 
- to 11
+DESCRIPTION:Atyrau: −6…−3°\, overcast\, wind up to 7 m/s\, PM2.5 up 
+ to 16 — 1.0× the WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-en-20261228@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261228T030000Z
 DTEND:20261228T031500Z
-SUMMARY:Atyrau: −6…−4°\, overcast\, wind up to 8 m/s\, PM2.5 up to 6
-DESCRIPTION:−6…−4°\, overcast\, wind up to 8 m/s\, PM2.5 up to 6.\nC
- lean air: a good day for a walk.\n\nDistrict map: https://engr0440-bot.git
- hub.io/UrbanTwin/#atyrau
-URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Atyrau: −6…−4°\, overcast\, wind up to 8 m/s\, PM2.5 up 
- to 6
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-atyrau-en-20261229@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
-DTSTART:20261229T030000Z
-DTEND:20261229T031500Z
-SUMMARY:Atyrau: −7…−3°\, overcast\, wind up to 7 m/s\, PM2.5 up to 1
- 2
-DESCRIPTION:−7…−3°\, overcast\, wind up to 7 m/s\, PM2.5 up to 12.\n
+SUMMARY:Atyrau: −6…−4°\, overcast\, wind up to 8 m/s\, PM2.5 up to 1
+ 0
+DESCRIPTION:−6…−4°\, overcast\, wind up to 8 m/s\, PM2.5 up to 10.\n
  Clean air: a good day for a walk.\n\nDistrict map: https://engr0440-bot.gi
  thub.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Atyrau: −7…−3°\, overcast\, wind up to 7 m/s\, PM2.5 up 
+DESCRIPTION:Atyrau: −6…−4°\, overcast\, wind up to 8 m/s\, PM2.5 up 
+ to 10
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-en-20261229@engr0440-bot.github.io
+DTSTAMP:20261226T012600Z
+DTSTART:20261229T030000Z
+DTEND:20261229T031500Z
+SUMMARY:Atyrau: −6…−3°\, overcast\, wind up to 9 m/s\, PM2.5 up to 1
+ 2
+DESCRIPTION:−6…−3°\, overcast\, wind up to 9 m/s\, PM2.5 up to 12.\n
+ Clean air: a good day for a walk.\n\nDistrict map: https://engr0440-bot.gi
+ thub.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Atyrau: −6…−3°\, overcast\, wind up to 9 m/s\, PM2.5 up 
  to 12
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-en-20261230@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261230T030000Z
 DTEND:20261230T031500Z
-SUMMARY:Atyrau: −10…−6°\, overcast
-DESCRIPTION:−10…−6°\, overcast.\n\nDistrict map: https://engr0440-bo
- t.github.io/UrbanTwin/#atyrau
+SUMMARY:Atyrau: −7…−3°\, snow\, wind up to 8 m/s\, PM2.5 up to 12
+DESCRIPTION:−7…−3°\, snow\, wind up to 8 m/s\, PM2.5 up to 12.\nClea
+ n air: a good day for a walk.\n\nDistrict map: https://engr0440-bot.github
+ .io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Atyrau: −10…−6°\, overcast
+DESCRIPTION:Atyrau: −7…−3°\, snow\, wind up to 8 m/s\, PM2.5 up to 1
+ 2
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-en-20261231@engr0440-bot.github.io
-DTSTAMP:20261225T012903Z
+DTSTAMP:20261226T012600Z
 DTSTART:20261231T030000Z
 DTEND:20261231T031500Z
-SUMMARY:Atyrau: −12…−4°\, overcast
-DESCRIPTION:−12…−4°\, overcast.\n\nDistrict map: https://engr0440-bo
+SUMMARY:Atyrau: −11…−7°\, overcast
+DESCRIPTION:−11…−7°\, overcast.\n\nDistrict map: https://engr0440-bo
  t.github.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Atyrau: −12…−4°\, overcast
+DESCRIPTION:Atyrau: −11…−7°\, overcast
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-en-20270101@engr0440-bot.github.io
+DTSTAMP:20261226T012600Z
+DTSTART:20270101T030000Z
+DTEND:20270101T031500Z
+SUMMARY:Atyrau: −16…−9°\, partly cloudy
+DESCRIPTION:−16…−9°\, partly cloudy.\nFrost: dress in layers.\n\nDis
+ trict map: https://engr0440-bot.github.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Atyrau: −16…−9°\, partly cloudy
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

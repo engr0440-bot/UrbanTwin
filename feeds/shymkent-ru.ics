@@ -10,55 +10,34 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-shymkent-ru-20261227@engr0440-bot.github.io
-DTSTAMP:20261227T012728Z
-DTSTART:20261227T030000Z
-DTEND:20261227T031500Z
-SUMMARY:Шымкент: −10…−3°\, туман\, PM2.5 до 79 — в 
- 5\,2 раза выше суточной нормы ВОЗ
-DESCRIPTION:−10…−3°\, туман\, PM2.5 до 79 — в 5\,2 раз
- а выше суточной нормы ВОЗ.\nВоздух очень 
- грязный: на улице маска FFP2\, окна открыва
- йте ненадолго днём.\n\nКарта районов: https://
- engr0440-bot.github.io/UrbanTwin/#shymkent
-URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Шымкент: −10…−3°\, туман\, PM2.5 до 79 —
-  в 5\,2 раза выше суточной нормы ВОЗ
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-shymkent-ru-20261228@engr0440-bot.github.io
-DTSTAMP:20261227T012728Z
+DTSTAMP:20261228T013543Z
 DTSTART:20261228T030000Z
 DTEND:20261228T031500Z
-SUMMARY:Шымкент: −10…−1°\, туман\, PM2.5 до 80 — в 
- 5\,4 раза выше суточной нормы ВОЗ
-DESCRIPTION:−10…−1°\, туман\, PM2.5 до 80 — в 5\,4 раз
- а выше суточной нормы ВОЗ.\nВоздух очень 
- грязный: на улице маска FFP2\, окна открыва
- йте ненадолго днём.\n\nКарта районов: https://
- engr0440-bot.github.io/UrbanTwin/#shymkent
+SUMMARY:Шымкент: −10…−1°\, пасмурно\, PM2.5 до 90 
+ — в 6\,0 раза выше суточной нормы ВОЗ
+DESCRIPTION:−10…−1°\, пасмурно\, PM2.5 до 90 — в 6\,0 
+ раза выше суточной нормы ВОЗ.\nВоздух оче
+ нь грязный: на улице маска FFP2\, окна откры
+ вайте ненадолго днём.\n\nКарта районов: http
+ s://engr0440-bot.github.io/UrbanTwin/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −10…−1°\, туман\, PM2.5 до 80 —
-  в 5\,4 раза выше суточной нормы ВОЗ
+DESCRIPTION:Шымкент: −10…−1°\, пасмурно\, PM2.5 до 
+ 90 — в 6\,0 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-ru-20261229@engr0440-bot.github.io
-DTSTAMP:20261227T012728Z
+DTSTAMP:20261228T013543Z
 DTSTART:20261229T030000Z
 DTEND:20261229T031500Z
-SUMMARY:Шымкент: −7…4°\, малооблачно\, PM2.5 до 73
-  — в 4\,9 раза выше суточной нормы ВОЗ
-DESCRIPTION:−7…4°\, малооблачно\, PM2.5 до 73 — в 4\,9
+SUMMARY:Шымкент: −9…4°\, малооблачно\, PM2.5 до 84
+  — в 5\,6 раза выше суточной нормы ВОЗ
+DESCRIPTION:−9…4°\, малооблачно\, PM2.5 до 84 — в 5\,6
   раза выше суточной нормы ВОЗ.\nВоздух оч
  ень грязный: на улице маска FFP2\, окна откр
  ывайте ненадолго днём.\n\nКарта районов: ht
@@ -67,82 +46,103 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −7…4°\, малооблачно\, PM2.5 д
- о 73 — в 4\,9 раза выше суточной нормы ВОЗ
+DESCRIPTION:Шымкент: −9…4°\, малооблачно\, PM2.5 д
+ о 84 — в 5\,6 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-ru-20261230@engr0440-bot.github.io
-DTSTAMP:20261227T012728Z
+DTSTAMP:20261228T013543Z
 DTSTART:20261230T030000Z
 DTEND:20261230T031500Z
-SUMMARY:Шымкент: −6…7°\, ясно\, PM2.5 до 61 — в 4\,1 
- раза выше суточной нормы ВОЗ
-DESCRIPTION:−6…7°\, ясно\, PM2.5 до 61 — в 4\,1 раза вы
- ше суточной нормы ВОЗ.\nВоздух очень гряз
- ный: на улице маска FFP2\, окна открывайте н
- енадолго днём.\n\nКарта районов: https://engr0440-
- bot.github.io/UrbanTwin/#shymkent
+SUMMARY:Шымкент: −6…7°\, малооблачно\, PM2.5 до 66
+  — в 4\,4 раза выше суточной нормы ВОЗ
+DESCRIPTION:−6…7°\, малооблачно\, PM2.5 до 66 — в 4\,4
+  раза выше суточной нормы ВОЗ.\nВоздух оч
+ ень грязный: на улице маска FFP2\, окна откр
+ ывайте ненадолго днём.\n\nКарта районов: ht
+ tps://engr0440-bot.github.io/UrbanTwin/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −6…7°\, ясно\, PM2.5 до 61 — в 4\
- ,1 раза выше суточной нормы ВОЗ
+DESCRIPTION:Шымкент: −6…7°\, малооблачно\, PM2.5 д
+ о 66 — в 4\,4 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-ru-20261231@engr0440-bot.github.io
-DTSTAMP:20261227T012728Z
+DTSTAMP:20261228T013543Z
 DTSTART:20261231T030000Z
 DTEND:20261231T031500Z
-SUMMARY:Шымкент: −2…9°\, малооблачно\, PM2.5 до 53
-  — в 3\,5 раза выше суточной нормы ВОЗ
-DESCRIPTION:−2…9°\, малооблачно\, PM2.5 до 53 — в 3\,5
-  раза выше суточной нормы ВОЗ.\nВоздух гр
- язный: на улице лучше в маске\, особенно у
- тром и вечером.\n\nКарта районов: https://engr0440
- -bot.github.io/UrbanTwin/#shymkent
+SUMMARY:Шымкент: −3…9°\, пасмурно\, PM2.5 до 67 — 
+ в 4\,5 раза выше суточной нормы ВОЗ
+DESCRIPTION:−3…9°\, пасмурно\, PM2.5 до 67 — в 4\,5 ра
+ за выше суточной нормы ВОЗ.\nВоздух очень
+  грязный: на улице маска FFP2\, окна открыва
+ йте ненадолго днём.\n\nКарта районов: https://
+ engr0440-bot.github.io/UrbanTwin/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −2…9°\, малооблачно\, PM2.5 д
- о 53 — в 3\,5 раза выше суточной нормы ВОЗ
+DESCRIPTION:Шымкент: −3…9°\, пасмурно\, PM2.5 до 67 
+ — в 4\,5 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-ru-20270101@engr0440-bot.github.io
-DTSTAMP:20261227T012728Z
+DTSTAMP:20261228T013543Z
 DTSTART:20270101T030000Z
 DTEND:20270101T031500Z
-SUMMARY:Шымкент: −1…10°\, пасмурно
-DESCRIPTION:−1…10°\, пасмурно.\n\nКарта районов: h
- ttps://engr0440-bot.github.io/UrbanTwin/#shymkent
+SUMMARY:Шымкент: −2…9°\, пасмурно\, PM2.5 до 60 — 
+ в 4\,0 раза выше суточной нормы ВОЗ
+DESCRIPTION:−2…9°\, пасмурно\, PM2.5 до 60 — в 4\,0 ра
+ за выше суточной нормы ВОЗ.\nВоздух очень
+  грязный: на улице маска FFP2\, окна открыва
+ йте ненадолго днём.\n\nКарта районов: https://
+ engr0440-bot.github.io/UrbanTwin/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −1…10°\, пасмурно
+DESCRIPTION:Шымкент: −2…9°\, пасмурно\, PM2.5 до 60 
+ — в 4\,0 раза выше суточной нормы ВОЗ
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-ru-20270102@engr0440-bot.github.io
-DTSTAMP:20261227T012728Z
+DTSTAMP:20261228T013543Z
 DTSTART:20270102T030000Z
 DTEND:20270102T031500Z
-SUMMARY:Шымкент: −1…10°\, пасмурно
-DESCRIPTION:−1…10°\, пасмурно.\n\nКарта районов: h
- ttps://engr0440-bot.github.io/UrbanTwin/#shymkent
+SUMMARY:Шымкент: −3…7°\, пасмурно
+DESCRIPTION:−3…7°\, пасмурно.\n\nКарта районов: ht
+ tps://engr0440-bot.github.io/UrbanTwin/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Шымкент: −1…10°\, пасмурно
+DESCRIPTION:Шымкент: −3…7°\, пасмурно
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-shymkent-ru-20270103@engr0440-bot.github.io
+DTSTAMP:20261228T013543Z
+DTSTART:20270103T030000Z
+DTEND:20270103T031500Z
+SUMMARY:Шымкент: −3…2°\, снег
+DESCRIPTION:−3…2°\, снег.\n\nКарта районов: https://en
+ gr0440-bot.github.io/UrbanTwin/#shymkent
+URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Шымкент: −3…2°\, снег
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

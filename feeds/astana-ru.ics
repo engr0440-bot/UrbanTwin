@@ -10,12 +10,69 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-astana-ru-20261227@engr0440-bot.github.io
-DTSTAMP:20261227T012727Z
-DTSTART:20261227T030000Z
-DTEND:20261227T031500Z
-SUMMARY:Астана: −14…−11°\, туман\, PM2.5 до 13
-DESCRIPTION:−14…−11°\, туман\, PM2.5 до 13.\nВоздух ч
+UID:urbantwin-astana-ru-20261228@engr0440-bot.github.io
+DTSTAMP:20261228T013543Z
+DTSTART:20261228T030000Z
+DTEND:20261228T031500Z
+SUMMARY:Астана: −11…−8°\, снег\, ветер до 6 м/с\,
+  PM2.5 до 8
+DESCRIPTION:−11…−8°\, снег\, ветер до 6 м/с\, PM2.5 д
+ о 8.\nВоздух чистый — хороший день\, чтобы 
+ пройтись.\n\nКарта районов: https://engr0440-bot.githu
+ b.io/UrbanTwin/#astana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Астана: −11…−8°\, снег\, ветер до 6 м/
+ с\, PM2.5 до 8
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-ru-20261229@engr0440-bot.github.io
+DTSTAMP:20261228T013543Z
+DTSTART:20261229T030000Z
+DTEND:20261229T031500Z
+SUMMARY:Астана: −10…−5°\, пасмурно\, PM2.5 до 10
+DESCRIPTION:−10…−5°\, пасмурно\, PM2.5 до 10.\nВозду
+ х чистый — хороший день\, чтобы пройтись.
+ \n\nКарта районов: https://engr0440-bot.github.io/UrbanTwin/#a
+ stana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Астана: −10…−5°\, пасмурно\, PM2.5 до 10
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-ru-20261230@engr0440-bot.github.io
+DTSTAMP:20261228T013543Z
+DTSTART:20261230T030000Z
+DTEND:20261230T031500Z
+SUMMARY:Астана: −11…−8°\, пасмурно\, PM2.5 до 10
+DESCRIPTION:−11…−8°\, пасмурно\, PM2.5 до 10.\nВозду
+ х чистый — хороший день\, чтобы пройтись.
+ \n\nКарта районов: https://engr0440-bot.github.io/UrbanTwin/#a
+ stana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Астана: −11…−8°\, пасмурно\, PM2.5 до 10
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-ru-20261231@engr0440-bot.github.io
+DTSTAMP:20261228T013543Z
+DTSTART:20261231T030000Z
+DTEND:20261231T031500Z
+SUMMARY:Астана: −17…−10°\, пасмурно\, PM2.5 до 11
+DESCRIPTION:−17…−10°\, пасмурно\, PM2.5 до 11.\nМороз
+ : одевайтесь в несколько слоёв.\nВоздух ч
  истый — хороший день\, чтобы пройтись.\n\n
  Карта районов: https://engr0440-bot.github.io/UrbanTwin/#astan
  a
@@ -23,117 +80,60 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Астана: −14…−11°\, туман\, PM2.5 до 13
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-astana-ru-20261228@engr0440-bot.github.io
-DTSTAMP:20261227T012727Z
-DTSTART:20261228T030000Z
-DTEND:20261228T031500Z
-SUMMARY:Астана: −13…−9°\, снег\, PM2.5 до 8
-DESCRIPTION:−13…−9°\, снег\, PM2.5 до 8.\nВоздух чис
- тый — хороший день\, чтобы пройтись.\n\nКа
- рта районов: https://engr0440-bot.github.io/UrbanTwin/#astana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Астана: −13…−9°\, снег\, PM2.5 до 8
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-astana-ru-20261229@engr0440-bot.github.io
-DTSTAMP:20261227T012727Z
-DTSTART:20261229T030000Z
-DTEND:20261229T031500Z
-SUMMARY:Астана: −9…−5°\, снег\, PM2.5 до 18 — в 1\,2 
- раза выше суточной нормы ВОЗ
-DESCRIPTION:−9…−5°\, снег\, PM2.5 до 18 — в 1\,2 раза 
- выше суточной нормы ВОЗ.\nВоздух выше нор
- мы ВОЗ: гуляйте днём и подальше от больши
- х дорог.\n\nКарта районов: https://engr0440-bot.github.i
- o/UrbanTwin/#astana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Астана: −9…−5°\, снег\, PM2.5 до 18 — в 1
- \,2 раза выше суточной нормы ВОЗ
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-astana-ru-20261230@engr0440-bot.github.io
-DTSTAMP:20261227T012727Z
-DTSTART:20261230T030000Z
-DTEND:20261230T031500Z
-SUMMARY:Астана: −12…−6°\, пасмурно\, PM2.5 до 11
-DESCRIPTION:−12…−6°\, пасмурно\, PM2.5 до 11.\nВозду
- х чистый — хороший день\, чтобы пройтись.
- \n\nКарта районов: https://engr0440-bot.github.io/UrbanTwin/#a
- stana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Астана: −12…−6°\, пасмурно\, PM2.5 до 11
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-astana-ru-20261231@engr0440-bot.github.io
-DTSTAMP:20261227T012727Z
-DTSTART:20261231T030000Z
-DTEND:20261231T031500Z
-SUMMARY:Астана: −17…−11°\, малооблачно\, PM2.5 до
-  11
-DESCRIPTION:−17…−11°\, малооблачно\, PM2.5 до 11.\nМо
- роз: одевайтесь в несколько слоёв.\nВозду
- х чистый — хороший день\, чтобы пройтись.
- \n\nКарта районов: https://engr0440-bot.github.io/UrbanTwin/#a
- stana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Астана: −17…−11°\, малооблачно\, PM2.5 
- до 11
+DESCRIPTION:Астана: −17…−10°\, пасмурно\, PM2.5 до 1
+ 1
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-astana-ru-20270101@engr0440-bot.github.io
-DTSTAMP:20261227T012727Z
+DTSTAMP:20261228T013543Z
 DTSTART:20270101T030000Z
 DTEND:20270101T031500Z
-SUMMARY:Астана: −18…−10°\, ясно
-DESCRIPTION:−18…−10°\, ясно.\nМороз: одевайтесь 
- в несколько слоёв.\n\nКарта районов: https://en
- gr0440-bot.github.io/UrbanTwin/#astana
+SUMMARY:Астана: −17…−8°\, ясно\, PM2.5 до 14
+DESCRIPTION:−17…−8°\, ясно\, PM2.5 до 14.\nМороз: оде
+ вайтесь в несколько слоёв.\nВоздух чисты
+ й — хороший день\, чтобы пройтись.\n\nКарт
+ а районов: https://engr0440-bot.github.io/UrbanTwin/#astana
 URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Астана: −18…−10°\, ясно
+DESCRIPTION:Астана: −17…−8°\, ясно\, PM2.5 до 14
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-astana-ru-20270102@engr0440-bot.github.io
-DTSTAMP:20261227T012727Z
+DTSTAMP:20261228T013543Z
 DTSTART:20270102T030000Z
 DTEND:20270102T031500Z
-SUMMARY:Астана: −15…−9°\, ясно
-DESCRIPTION:−15…−9°\, ясно.\n\nКарта районов: https:
- //engr0440-bot.github.io/UrbanTwin/#astana
+SUMMARY:Астана: −15…−8°\, ясно
+DESCRIPTION:−15…−8°\, ясно.\nМороз: одевайтесь в
+  несколько слоёв.\n\nКарта районов: https://engr
+ 0440-bot.github.io/UrbanTwin/#astana
 URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Астана: −15…−9°\, ясно
+DESCRIPTION:Астана: −15…−8°\, ясно
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-ru-20270103@engr0440-bot.github.io
+DTSTAMP:20261228T013543Z
+DTSTART:20270103T030000Z
+DTEND:20270103T031500Z
+SUMMARY:Астана: −17…−7°\, ясно
+DESCRIPTION:−17…−7°\, ясно.\nМороз: одевайтесь в
+  несколько слоёв.\n\nКарта районов: https://engr
+ 0440-bot.github.io/UrbanTwin/#astana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Астана: −17…−7°\, ясно
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

@@ -10,62 +10,38 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-aktobe-kk-20261228@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
-DTSTART:20261228T030000Z
-DTEND:20261228T031500Z
-SUMMARY:Ақтөбе: −18…−11°\, бұлтты\, PM2.5 ең көбі 
- 26 — ДДСҰ тәуліктік нормасынан 1\,7 есе жоғ
- ары
-DESCRIPTION:−18…−11°\, бұлтты\, PM2.5 ең көбі 26 — Д
- ДСҰ тәуліктік нормасынан 1\,7 есе жоғары.\n
- Ауа ДДСҰ нормасынан жоғары: күндіз және 
- үлкен жолдардан алыс серуендеңіз.\nАяз: б
- ірнеше қабат киініңіз.\n\nАудандар картас
- ы: https://engr0440-bot.github.io/UrbanTwin/#aktobe
-URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Ақтөбе: −18…−11°\, бұлтты\, PM2.5 ең кө
- бі 26 — ДДСҰ тәуліктік нормасынан 1\,7 есе 
- жоғары
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-aktobe-kk-20261229@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20261229T030000Z
 DTEND:20261229T031500Z
-SUMMARY:Ақтөбе: −20…−7°\, бұлтты\, PM2.5 ең көбі 2
- 1 — ДДСҰ тәуліктік нормасынан 1\,4 есе жоғ
- ары
-DESCRIPTION:−20…−7°\, бұлтты\, PM2.5 ең көбі 21 — ДД
- СҰ тәуліктік нормасынан 1\,4 есе жоғары.\nА
- уа ДДСҰ нормасынан жоғары: күндіз және ү
- лкен жолдардан алыс серуендеңіз.\nАяз: бі
- рнеше қабат киініңіз.\n\nАудандар картасы
- : https://engr0440-bot.github.io/UrbanTwin/#aktobe
+SUMMARY:Ақтөбе: −23…−8°\, аздап бұлтты\, PM2.5 ең
+  көбі 24 — ДДСҰ тәуліктік нормасынан 1\,6 е
+ се жоғары
+DESCRIPTION:−23…−8°\, аздап бұлтты\, PM2.5 ең көбі 
+ 24 — ДДСҰ тәуліктік нормасынан 1\,6 есе жоғ
+ ары.\nАуа ДДСҰ нормасынан жоғары: күндіз 
+ және үлкен жолдардан алыс серуендеңіз.\n
+ Аяз: бірнеше қабат киініңіз.\n\nАудандар к
+ артасы: https://engr0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Ақтөбе: −20…−7°\, бұлтты\, PM2.5 ең көб
- і 21 — ДДСҰ тәуліктік нормасынан 1\,4 есе ж
- оғары
+DESCRIPTION:Ақтөбе: −23…−8°\, аздап бұлтты\, PM2.5 
+ ең көбі 24 — ДДСҰ тәуліктік нормасынан 1\,6
+  есе жоғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-kk-20261230@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20261230T030000Z
 DTEND:20261230T031500Z
 SUMMARY:Ақтөбе: −13…−8°\, аздап бұлтты\, PM2.5 ең
-  көбі 3
+  көбі 4
 DESCRIPTION:−13…−8°\, аздап бұлтты\, PM2.5 ең көбі 
- 3.\nАуа таза — серуендеуге жақсы күн.\n\nАу
+ 4.\nАуа таза — серуендеуге жақсы күн.\n\nАу
  дандар картасы: https://engr0440-bot.github.io/UrbanTwin/#akt
  obe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
@@ -73,79 +49,102 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Ақтөбе: −13…−8°\, аздап бұлтты\, PM2.5 
- ең көбі 3
+ ең көбі 4
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-kk-20261231@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20261231T030000Z
 DTEND:20261231T031500Z
-SUMMARY:Ақтөбе: −14…−10°\, ашық\, PM2.5 ең көбі 5
-DESCRIPTION:−14…−10°\, ашық\, PM2.5 ең көбі 5.\nАуа т
+SUMMARY:Ақтөбе: −15…−10°\, ашық\, PM2.5 ең көбі 4
+DESCRIPTION:−15…−10°\, ашық\, PM2.5 ең көбі 4.\nАуа т
  аза — серуендеуге жақсы күн.\n\nАудандар 
  картасы: https://engr0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Ақтөбе: −14…−10°\, ашық\, PM2.5 ең көбі 
- 5
+DESCRIPTION:Ақтөбе: −15…−10°\, ашық\, PM2.5 ең көбі 
+ 4
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-kk-20270101@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20270101T030000Z
 DTEND:20270101T031500Z
-SUMMARY:Ақтөбе: −16…−11°\, бұлтты\, PM2.5 ең көбі 
- 7
-DESCRIPTION:−16…−11°\, бұлтты\, PM2.5 ең көбі 7.\nАяз
- : бірнеше қабат киініңіз.\nАуа таза — сер
- уендеуге жақсы күн.\n\nАудандар картасы: ht
- tps://engr0440-bot.github.io/UrbanTwin/#aktobe
+SUMMARY:Ақтөбе: −17…−12°\, ашық\, PM2.5 ең көбі 9
+DESCRIPTION:−17…−12°\, ашық\, PM2.5 ең көбі 9.\nАяз: б
+ ірнеше қабат киініңіз.\nАуа таза — серуе
+ ндеуге жақсы күн.\n\nАудандар картасы: https:
+ //engr0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Ақтөбе: −16…−11°\, бұлтты\, PM2.5 ең кө
- бі 7
+DESCRIPTION:Ақтөбе: −17…−12°\, ашық\, PM2.5 ең көбі 
+ 9
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-kk-20270102@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20270102T030000Z
 DTEND:20270102T031500Z
-SUMMARY:Ақтөбе: −17…−11°\, ашық
-DESCRIPTION:−17…−11°\, ашық.\nАяз: бірнеше қабат 
- киініңіз.\n\nАудандар картасы: https://engr0440-bot
- .github.io/UrbanTwin/#aktobe
+SUMMARY:Ақтөбе: −21…−12°\, аздап бұлтты\, PM2.5 е
+ ң көбі 17 — ДДСҰ тәуліктік нормасынан 1\,1 
+ есе жоғары
+DESCRIPTION:−21…−12°\, аздап бұлтты\, PM2.5 ең көбі
+  17 — ДДСҰ тәуліктік нормасынан 1\,1 есе жо
+ ғары.\nАуа ДДСҰ нормасынан жоғары: күндіз
+  және үлкен жолдардан алыс серуендеңіз.\n
+ Аяз: бірнеше қабат киініңіз.\n\nАудандар к
+ артасы: https://engr0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Ақтөбе: −17…−11°\, ашық
+DESCRIPTION:Ақтөбе: −21…−12°\, аздап бұлтты\, PM2.5
+  ең көбі 17 — ДДСҰ тәуліктік нормасынан 1\,
+ 1 есе жоғары
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-kk-20270103@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20270103T030000Z
 DTEND:20270103T031500Z
-SUMMARY:Ақтөбе: −22…−14°\, ашық
-DESCRIPTION:−22…−14°\, ашық.\nАяз: бірнеше қабат 
- киініңіз.\n\nАудандар картасы: https://engr0440-bot
- .github.io/UrbanTwin/#aktobe
+SUMMARY:Ақтөбе: −22…−10°\, бұлтты
+DESCRIPTION:−22…−10°\, бұлтты.\nАяз: бірнеше қаб
+ ат киініңіз.\n\nАудандар картасы: https://engr044
+ 0-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Ақтөбе: −22…−14°\, ашық
+DESCRIPTION:Ақтөбе: −22…−10°\, бұлтты
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-aktobe-kk-20270104@engr0440-bot.github.io
+DTSTAMP:20261229T020908Z
+DTSTART:20270104T030000Z
+DTEND:20270104T031500Z
+SUMMARY:Ақтөбе: −19…−13°\, тұман
+DESCRIPTION:−19…−13°\, тұман.\nАяз: бірнеше қаба
+ т киініңіз.\n\nАудандар картасы: https://engr0440-
+ bot.github.io/UrbanTwin/#aktobe
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Ақтөбе: −19…−13°\, тұман
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

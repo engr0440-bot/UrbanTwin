@@ -10,30 +10,8 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-karaganda-ru-20261228@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
-DTSTART:20261228T030000Z
-DTEND:20261228T031500Z
-SUMMARY:Караганда: −19…−11°\, снег\, PM2.5 до 26 — 
- в 1\,7 раза выше суточной нормы ВОЗ
-DESCRIPTION:−19…−11°\, снег\, PM2.5 до 26 — в 1\,7 раза
-  выше суточной нормы ВОЗ.\nВоздух выше но
- рмы ВОЗ: гуляйте днём и подальше от больш
- их дорог.\nМороз: одевайтесь в несколько 
- слоёв.\n\nКарта районов: https://engr0440-bot.github.io/U
- rbanTwin/#karaganda
-URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Караганда: −19…−11°\, снег\, PM2.5 до 26 
- — в 1\,7 раза выше суточной нормы ВОЗ
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-karaganda-ru-20261229@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20261229T030000Z
 DTEND:20261229T031500Z
 SUMMARY:Караганда: −12…−8°\, снег\, PM2.5 до 7
@@ -50,12 +28,12 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-karaganda-ru-20261230@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20261230T030000Z
 DTEND:20261230T031500Z
-SUMMARY:Караганда: −13…−8°\, пасмурно\, PM2.5 до 
- 2
-DESCRIPTION:−13…−8°\, пасмурно\, PM2.5 до 2.\nВоздух
+SUMMARY:Караганда: −15…−8°\, пасмурно\, PM2.5 до 
+ 3
+DESCRIPTION:−15…−8°\, пасмурно\, PM2.5 до 3.\nВоздух
   чистый — хороший день\, чтобы пройтись.\n
  \nКарта районов: https://engr0440-bot.github.io/UrbanTwin/#kar
  aganda
@@ -63,14 +41,14 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Караганда: −13…−8°\, пасмурно\, PM2.5 
- до 2
+DESCRIPTION:Караганда: −15…−8°\, пасмурно\, PM2.5 
+ до 3
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-karaganda-ru-20261231@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20261231T030000Z
 DTEND:20261231T031500Z
 SUMMARY:Караганда: −16…−12°\, пасмурно\, PM2.5 до
@@ -91,53 +69,71 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-karaganda-ru-20270101@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20270101T030000Z
 DTEND:20270101T031500Z
-SUMMARY:Караганда: −16…−7°\, ясно\, PM2.5 до 8
-DESCRIPTION:−16…−7°\, ясно\, PM2.5 до 8.\nМороз: одев
- айтесь в несколько слоёв.\nВоздух чистый 
- — хороший день\, чтобы пройтись.\n\nКарта 
- районов: https://engr0440-bot.github.io/UrbanTwin/#karaganda
+SUMMARY:Караганда: −16…−7°\, ясно\, PM2.5 до 11
+DESCRIPTION:−16…−7°\, ясно\, PM2.5 до 11.\nМороз: оде
+ вайтесь в несколько слоёв.\nВоздух чисты
+ й — хороший день\, чтобы пройтись.\n\nКарт
+ а районов: https://engr0440-bot.github.io/UrbanTwin/#karaganda
 URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Караганда: −16…−7°\, ясно\, PM2.5 до 8
+DESCRIPTION:Караганда: −16…−7°\, ясно\, PM2.5 до 11
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-karaganda-ru-20270102@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20270102T030000Z
 DTEND:20270102T031500Z
-SUMMARY:Караганда: −16…−9°\, ясно
-DESCRIPTION:−16…−9°\, ясно.\nМороз: одевайтесь в
-  несколько слоёв.\n\nКарта районов: https://engr
- 0440-bot.github.io/UrbanTwin/#karaganda
+SUMMARY:Караганда: −17…−6°\, ясно\, PM2.5 до 11
+DESCRIPTION:−17…−6°\, ясно\, PM2.5 до 11.\nМороз: оде
+ вайтесь в несколько слоёв.\nВоздух чисты
+ й — хороший день\, чтобы пройтись.\n\nКарт
+ а районов: https://engr0440-bot.github.io/UrbanTwin/#karaganda
 URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Караганда: −16…−9°\, ясно
+DESCRIPTION:Караганда: −17…−6°\, ясно\, PM2.5 до 11
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-karaganda-ru-20270103@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20270103T030000Z
 DTEND:20270103T031500Z
-SUMMARY:Караганда: −16…−8°\, ясно
-DESCRIPTION:−16…−8°\, ясно.\nМороз: одевайтесь в
-  несколько слоёв.\n\nКарта районов: https://engr
- 0440-bot.github.io/UrbanTwin/#karaganda
+SUMMARY:Караганда: −20…−11°\, малооблачно
+DESCRIPTION:−20…−11°\, малооблачно.\nМороз: одев
+ айтесь в несколько слоёв.\n\nКарта районо
+ в: https://engr0440-bot.github.io/UrbanTwin/#karaganda
 URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Караганда: −16…−8°\, ясно
+DESCRIPTION:Караганда: −20…−11°\, малооблачно
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-karaganda-ru-20270104@engr0440-bot.github.io
+DTSTAMP:20261229T020908Z
+DTSTART:20270104T030000Z
+DTEND:20270104T031500Z
+SUMMARY:Караганда: −23…−16°\, туман
+DESCRIPTION:−23…−16°\, туман.\nМороз: одевайтесь
+  в несколько слоёв.\n\nКарта районов: https://e
+ ngr0440-bot.github.io/UrbanTwin/#karaganda
+URL:https://engr0440-bot.github.io/UrbanTwin/#karaganda
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Караганда: −23…−16°\, туман
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

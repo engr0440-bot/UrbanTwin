@@ -9,125 +9,125 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-aktobe-en-20261228@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
-DTSTART:20261228T030000Z
-DTEND:20261228T031500Z
-SUMMARY:Aktobe: −18…−11°\, overcast\, PM2.5 up to 26 — 1.7× the W
- HO daily guideline
-DESCRIPTION:−18…−11°\, overcast\, PM2.5 up to 26 — 1.7× the WHO d
- aily guideline.\nAir above the WHO guideline: walk around midday and away 
- from busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr044
- 0-bot.github.io/UrbanTwin/#aktobe
-URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Aktobe: −18…−11°\, overcast\, PM2.5 up to 26 — 1.7× t
- he WHO daily guideline
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-aktobe-en-20261229@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20261229T030000Z
 DTEND:20261229T031500Z
-SUMMARY:Aktobe: −20…−7°\, overcast\, PM2.5 up to 21 — 1.4× the WH
- O daily guideline
-DESCRIPTION:−20…−7°\, overcast\, PM2.5 up to 21 — 1.4× the WHO da
- ily guideline.\nAir above the WHO guideline: walk around midday and away f
- rom busy roads.\nFrost: dress in layers.\n\nDistrict map: https://engr0440
- -bot.github.io/UrbanTwin/#aktobe
+SUMMARY:Aktobe: −23…−8°\, partly cloudy\, PM2.5 up to 24 — 1.6× t
+ he WHO daily guideline
+DESCRIPTION:−23…−8°\, partly cloudy\, PM2.5 up to 24 — 1.6× the W
+ HO daily guideline.\nAir above the WHO guideline: walk around midday and a
+ way from busy roads.\nFrost: dress in layers.\n\nDistrict map: https://eng
+ r0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Aktobe: −20…−7°\, overcast\, PM2.5 up to 21 — 1.4× th
- e WHO daily guideline
+DESCRIPTION:Aktobe: −23…−8°\, partly cloudy\, PM2.5 up to 24 — 1.6
+ × the WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-en-20261230@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20261230T030000Z
 DTEND:20261230T031500Z
-SUMMARY:Aktobe: −13…−8°\, partly cloudy\, PM2.5 up to 3
-DESCRIPTION:−13…−8°\, partly cloudy\, PM2.5 up to 3.\nClean air: a g
+SUMMARY:Aktobe: −13…−8°\, partly cloudy\, PM2.5 up to 4
+DESCRIPTION:−13…−8°\, partly cloudy\, PM2.5 up to 4.\nClean air: a g
  ood day for a walk.\n\nDistrict map: https://engr0440-bot.github.io/UrbanT
  win/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Aktobe: −13…−8°\, partly cloudy\, PM2.5 up to 3
+DESCRIPTION:Aktobe: −13…−8°\, partly cloudy\, PM2.5 up to 4
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-en-20261231@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20261231T030000Z
 DTEND:20261231T031500Z
-SUMMARY:Aktobe: −14…−10°\, clear\, PM2.5 up to 5
-DESCRIPTION:−14…−10°\, clear\, PM2.5 up to 5.\nClean air: a good day
+SUMMARY:Aktobe: −15…−10°\, clear\, PM2.5 up to 4
+DESCRIPTION:−15…−10°\, clear\, PM2.5 up to 4.\nClean air: a good day
   for a walk.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#ak
  tobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Aktobe: −14…−10°\, clear\, PM2.5 up to 5
+DESCRIPTION:Aktobe: −15…−10°\, clear\, PM2.5 up to 4
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-en-20270101@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20270101T030000Z
 DTEND:20270101T031500Z
-SUMMARY:Aktobe: −16…−11°\, overcast\, PM2.5 up to 7
-DESCRIPTION:−16…−11°\, overcast\, PM2.5 up to 7.\nFrost: dress in la
- yers.\nClean air: a good day for a walk.\n\nDistrict map: https://engr0440
- -bot.github.io/UrbanTwin/#aktobe
+SUMMARY:Aktobe: −17…−12°\, clear\, PM2.5 up to 9
+DESCRIPTION:−17…−12°\, clear\, PM2.5 up to 9.\nFrost: dress in layer
+ s.\nClean air: a good day for a walk.\n\nDistrict map: https://engr0440-bo
+ t.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Aktobe: −16…−11°\, overcast\, PM2.5 up to 7
+DESCRIPTION:Aktobe: −17…−12°\, clear\, PM2.5 up to 9
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-en-20270102@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20270102T030000Z
 DTEND:20270102T031500Z
-SUMMARY:Aktobe: −17…−11°\, clear
-DESCRIPTION:−17…−11°\, clear.\nFrost: dress in layers.\n\nDistrict m
- ap: https://engr0440-bot.github.io/UrbanTwin/#aktobe
+SUMMARY:Aktobe: −21…−12°\, partly cloudy\, PM2.5 up to 17 — 1.1× 
+ the WHO daily guideline
+DESCRIPTION:−21…−12°\, partly cloudy\, PM2.5 up to 17 — 1.1× the 
+ WHO daily guideline.\nAir above the WHO guideline: walk around midday and 
+ away from busy roads.\nFrost: dress in layers.\n\nDistrict map: https://en
+ gr0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Aktobe: −17…−11°\, clear
+DESCRIPTION:Aktobe: −21…−12°\, partly cloudy\, PM2.5 up to 17 — 1.
+ 1× the WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-aktobe-en-20270103@engr0440-bot.github.io
-DTSTAMP:20261228T013543Z
+DTSTAMP:20261229T020908Z
 DTSTART:20270103T030000Z
 DTEND:20270103T031500Z
-SUMMARY:Aktobe: −22…−14°\, clear
-DESCRIPTION:−22…−14°\, clear.\nFrost: dress in layers.\n\nDistrict m
- ap: https://engr0440-bot.github.io/UrbanTwin/#aktobe
+SUMMARY:Aktobe: −22…−10°\, overcast
+DESCRIPTION:−22…−10°\, overcast.\nFrost: dress in layers.\n\nDistric
+ t map: https://engr0440-bot.github.io/UrbanTwin/#aktobe
 URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Aktobe: −22…−14°\, clear
+DESCRIPTION:Aktobe: −22…−10°\, overcast
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-aktobe-en-20270104@engr0440-bot.github.io
+DTSTAMP:20261229T020908Z
+DTSTART:20270104T030000Z
+DTEND:20270104T031500Z
+SUMMARY:Aktobe: −19…−13°\, fog
+DESCRIPTION:−19…−13°\, fog.\nFrost: dress in layers.\n\nDistrict map
+ : https://engr0440-bot.github.io/UrbanTwin/#aktobe
+URL:https://engr0440-bot.github.io/UrbanTwin/#aktobe
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Aktobe: −19…−13°\, fog
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

@@ -11,6 +11,7 @@ function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); if (!s.length) return 0; const i = (s.length - 1) * p, f = Math.floor(i); return s[f] + (s[Math.min(f + 1, s.length - 1)] - s[f]) * (i - f); };
+const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
 const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const isPhone = () => innerWidth < 760;
@@ -201,7 +202,7 @@ const verdict = c => (c >= 66 ? L('высокий', 'high', 'жоғары') : c 
 function lensVal(k, d) { return k === 'idx' ? d.idx : d[k]; }
 function lensT(k, d) {
   if (k === 'idx') return d.idx / 100;
-  const [lo, hi] = CITY.bounds[k];
+  const [lo, hi] = (d.H || CITY).bounds[k];
   if (k === 'lst') { const a = Math.max(Math.abs(lo), Math.abs(hi), 0.5); return 0.5 + d.lst / (2 * a); }
   return hi - lo > 1e-9 ? (d[k] - lo) / (hi - lo) : 0.5;
 }
@@ -219,8 +220,9 @@ const PROB = {
   transit: { n: () => L('Слабый транспорт', 'Weak transit', 'Көлік әлсіз'), m: () => L('новые остановки, выделенные полосы', 'new stops, bus lanes', 'жаңа аялдамалар, бөлінген жолақтар'), rule: () => L('охват остановками ниже 25-го перцентиля', 'stop coverage below P25', 'аялдамалармен қамту 25-перцентильден төмен') },
   dens: { n: () => L('Плотная застройка', 'Dense build-up', 'Тығыз құрылыс'), m: () => L('озеленение кровель и фасадов, без уплотнения', 'green roofs and façades, no infill', 'шатырлар мен қасбеттерді көгалдандыру, тығыздаусыз'), rule: () => L('застройка выше 75-го перцентиля при зелени ниже медианы', 'built-up above P75 with greenery below median', 'құрылыс 75-перцентильден жоғары, ал жасыл желек медианадан төмен') }
 };
+// d: a district or any other area; it is judged against the districts of its own city (d.H, see catalog.js)
 function diagnose(d) {
-  const A = CITY.ds, q = (k, p) => pct(A.map(x => x[k]), p), out = [];
+  const A = (d.H || CITY).ds, q = (k, p) => pct(A.map(x => x[k]), p), out = [];
   if (d.pm > q('pm', 0.75) + 1e-9) out.push({ k: 'smog', s: 2 }); else if (d.pm > THR.smog) out.push({ k: 'smog', s: 1 });
   if (d.green < q('green', 0.25) - 1e-9) out.push({ k: 'green', s: 1 });
   if (d.lst >= THR.heat) out.push({ k: 'heat', s: 2 });
@@ -244,9 +246,10 @@ const MEAS = [
   { id: 't10', n: () => L('Довести остановки до +10% застройки', 'Bring stops within reach of +10% of buildings', 'Аялдамаларды құрылыстың тағы 10%-ына жеткізу'), sc: { dT: 10 } },
   { id: 'roof', n: () => L('Светлые и зелёные кровли', 'Cool and green roofs', 'Ашық түсті және жасыл шатырлар'), sc: { roofs: true } }
 ];
+// i: a district of the open city by its number, or any area
 function rankMeasures(i) {
-  const d = CITY.ds[i], c0 = comfort(d);
-  return MEAS.map(m => { const s = applyMeasure(d, m.sc); return { m, g: comfort(s) - c0, dl: s.lst - d.lst, dp: s.pm - d.pm }; }).sort((a, b) => b.g - a.g);
+  const d = typeof i === 'number' ? CITY.ds[i] : i, B = (d.H || CITY).bounds, c0 = comfort(d, S.w, B);
+  return MEAS.map(m => { const s = applyMeasure(d, m.sc); return { m, g: comfort(s, S.w, B) - c0, dl: s.lst - d.lst, dp: s.pm - d.pm }; }).sort((a, b) => b.g - a.g);
 }
 
 // statistics

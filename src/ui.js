@@ -345,7 +345,6 @@ const lensTitle = k => ({ idx: L('Комфорт по районам', 'Comfort 
 const srcLine = k => (k === 'idx' ? L('Жара и зелень измерены по спутнику Landsat, транспорт и застройка — по карте OpenStreetMap, воздух — оценка модели.', 'Heat and greenery are measured by the Landsat satellite, transit and built-up land on the OpenStreetMap map; air is a model estimate.', 'Ыстық пен жасыл желек Landsat серігімен, көлік пен құрылыс OpenStreetMap картасымен өлшенген, ауа — модель бағасы.')
   : MET[k].src === 'sat' ? L('Измерено по снимкам Landsat 8 и 9 за лето 2025.', 'Measured on Landsat 8 and 9 images of summer 2025.', 'Landsat 8 және 9-дың 2025 жылғы жазғы суреттері бойынша өлшенген.')
   : MET[k].src === 'osm' ? L('Измерено по карте OpenStreetMap (данные Overture Maps).', 'Measured on the OpenStreetMap map (Overture Maps data).', 'OpenStreetMap картасы бойынша өлшенген (Overture Maps деректері).') : L('Оценка модели по доле частных домов с печным отоплением, промзон и плотности застройки. Это ориентир, а не измерение.', 'Model estimate from the share of stove-heated houses, industry and density. A guide, not a measurement.', 'Пешпен жылытылатын жеке үйлердің, өнеркәсіп аймақтарының үлесі мен құрылыс тығыздығы бойынша модель бағасы. Бұл өлшем емес, бағдар.'));
-const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const plural = (n, a, b, c) => { const m = n % 100, d = n % 10; return m > 10 && m < 20 ? c : d === 1 ? a : d >= 2 && d <= 4 ? b : c; };
 
 function districtView(i) {

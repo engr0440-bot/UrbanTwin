@@ -8,7 +8,7 @@
 const KZ = { st: 'idle', p: null, pp: null, map: null, c: {}, placed: false, scale: null };
 
 // ---------------- keys ----------------
-const slugOf = d => translit(d.en || d.label || d.ru).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const slugOf = d => translit((d.kind !== 'place' && d.en) || d.label || d.ru).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 // ASCII names, unique within the list; none ends with a layer name, so links parse one way
 function slugsOf(list) {
   if (list.slugs) return list.slugs;
@@ -66,6 +66,22 @@ function cityArea(id) {
   a.idx = null;
   return a;
 }
+
+// ---------------- names of areas ----------------
+// the three cities of republican significance have official districts and no oblast
+const OWNOBL = ['71', '75', '79'];
+const placeName = p => (S.lang === 'en' ? (p.en && p.en.replace(/\D/g, '') === p.ru.replace(/\D/g, '') ? p.en : translit(p.ru)) : S.lang === 'kk' ? p.kk || p.ru : p.ru);
+// full (cards) and short (lists, labels)
+const nameOf = a => (a.kind === 'city' ? cn(cityById(a.city)) : a.kind === 'place' ? placeName(a) : cap(dn(a)));
+const nickOf = a => (a.kind === 'dist' ? dl(a) : nameOf(a));
+const kindOf = a => (a.kind === 'city' ? L('город', 'city', 'қала') : a.kind === 'place' ? L('микрорайон', 'neighbourhood', 'шағын аудан') : L('район', 'district', 'аудан'));
+function oblName(id) {
+  const c = cityById(id);
+  if (OWNOBL.includes(c.ob)) return L('город республиканского значения', 'city of republican significance', 'республикалық маңызы бар қала');
+  const o = KZ.map && KZ.map.obl.find(x => x[0] === c.ob);
+  return o ? L(o[1], o[2], o[3]) : '';
+}
+const whereOf = a => (a.kind === 'city' ? oblName(a.city) : a.kind === 'place' && a.H.ds[a.di] ? cn(cityById(a.city)) + ', ' + dn(a.H.ds[a.di]) : cn(cityById(a.city)));
 
 // ---------------- between cities ----------------
 // Each city's own index has its own scale, so districts of different cities get a common one: the four measured figures

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { load } from './load.mjs';
 
 const read = f => readFileSync(new URL('../../data/' + f, import.meta.url), 'utf8');
-const names = ['S', 'W0', 'MK', 'CITIES', 'LENS', 'deriveDistricts', 'boundsOf', 'comfort', 'decodeCity', 'KZ', 'decodeKZ', 'decodePlaces', 'homeOf', 'areaOf', 'areaKey', 'cityArea', 'kzIdx', 'similarTo', 'inCity', 'dl', 'setOpen'];
+const names = ['S', 'W0', 'MK', 'CITIES', 'LENS', 'deriveDistricts', 'boundsOf', 'comfort', 'decodeCity', 'KZ', 'decodeKZ', 'decodePlaces', 'homeOf', 'areaOf', 'areaKey', 'cityArea', 'kzIdx', 'similarTo', 'inCity', 'dl', 'setOpen', 'diagnose', 'rankMeasures', 'placeIn', 'lensHex', 'nameOf', 'whereOf', 'kindOf'];
 // the open city is a variable of core.js; a helper beside the sources lets a test open one
 const M = load(['brief.js', 'core.js', 'data.js', 'match.js', 'catalog.js', '../test/unit/open.js'], names, { window: { THREE: {} } });
 const fresh = () => { M.setOpen(null); Object.assign(M.KZ, M.decodeKZ(JSON.parse(read('kz.json')))); M.decodePlaces(JSON.parse(read('places.json')), M.KZ); return M.KZ; };
@@ -102,4 +102,37 @@ test('the index in the catalogue follows the weights the person set', () => {
   M.S.w = { ...M.W0 };
   assert.notEqual(u, v);
   assert.equal(M.inCity(M.areaOf(M.areaKey(a))).idx, v);
+});
+test('problems and measures are found for any area of the country, whatever city is open', () => {
+  fresh();
+  const C = cityFile('almaty'), ds = M.deriveDistricts(C.dists, null, C), A = { id: 'almaty', C, ds, bounds: M.boundsOf(ds) };
+  M.setOpen(A);
+  ds.forEach(d => { d.idx = M.comfort(d); });
+  const seen = ds.map(d => ({ p: M.diagnose(d).map(x => x.k + x.s), m: M.rankMeasures(d.i).map(x => [x.m.id, x.g]), c: M.lensHex('green', d) }));
+  M.setOpen({ id: 'oskemen', ds: M.KZ.c.oskemen.ds, bounds: M.KZ.c.oskemen.bounds });
+  M.homeOf('almaty').ds.forEach((d, i) => {
+    assert.deepEqual(M.diagnose(d).map(x => x.k + x.s), seen[i].p, d.ru);
+    M.rankMeasures(d).forEach((x, n) => { assert.equal(x.m.id, seen[i].m[n][0]); assert.ok(Math.abs(x.g - seen[i].m[n][1]) < 0.3, `${d.ru} ${x.m.id} ${x.g} ${seen[i].m[n][1]}`); });
+  });
+  const p = M.areaOf('almaty-mkr.samal-2');
+  assert.ok(Array.isArray(M.diagnose(p)));
+  assert.equal(M.rankMeasures(p).length, 4);
+  M.setOpen(null);
+});
+test('names of areas in three languages: what it is and where', () => {
+  fresh();
+  const d = M.areaOf('almaty-medeuskiy'), z = M.areaOf('karaganda-centre'), p = M.areaOf('almaty-mkr.orbita-3'), c = M.areaOf('semey'), row = a => [M.nameOf(a), M.kindOf(a), M.whereOf(a)];
+  M.S.lang = 'ru';
+  assert.deepEqual(row(d), ['Медеуский район', 'район', 'Алматы']);
+  assert.deepEqual(row(z), ['Центр', 'район', 'Караганда']);
+  assert.deepEqual(row(p), ['Орбита-3', 'микрорайон', 'Алматы, Бостандыкский район']);
+  assert.deepEqual(row(c), ['Семей', 'город', 'область Абай']);
+  M.S.lang = 'kk';
+  assert.deepEqual(row(d), ['Медеу ауданы', 'аудан', 'Алматы']);
+  assert.deepEqual(row(c), ['Семей', 'қала', 'Абай облысы']);
+  M.S.lang = 'en';
+  assert.deepEqual(row(p), ['Orbita-3', 'neighbourhood', 'Almaty, Bostandıq District']);
+  assert.deepEqual(row(c), ['Semey', 'city', 'Abai Region']);
+  M.S.lang = 'ru';
+  assert.deepEqual(row(M.areaOf('almaty')), ['Алматы', 'город', 'город республиканского значения']);
 });

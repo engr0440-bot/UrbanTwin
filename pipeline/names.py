@@ -13,8 +13,8 @@ import gzip, json, math, os, re, sys
 import pyarrow.parquet as pq
 import shapely
 from shapely.geometry import LineString, MultiLineString, Polygon, MultiPolygon
-
-CITIES = ['astana', 'almaty', 'shymkent', 'karaganda', 'aktobe', 'atyrau', 'oskemen']
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cities import pick
 TOL = 16.0          # line simplification, metres (keeps Almaty under 150 KB compressed)
 JOIN = 250.0        # parts of a same-named street closer than this stay one entry
 MIN_LEN = 60.0      # skip named stubs shorter than this
@@ -137,5 +137,5 @@ if __name__ == '__main__':
     which = sys.argv[1] if len(sys.argv) > 1 else 'all'
     ovt = sys.argv[2] if len(sys.argv) > 2 else 'ovt'
     data = sys.argv[3] if len(sys.argv) > 3 else '../data'
-    for c in (CITIES if which == 'all' else which.split(',')):
+    for c in pick(which):
         run(c, ovt, data)

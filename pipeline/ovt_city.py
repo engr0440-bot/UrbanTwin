@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""UrbanTwin: Overture Maps (OpenStreetMap-based) + Landsat + terrain → compact city file for the app.
+"""UrbanTwin: Overture Maps (OpenStreetMap-based) + Landsat + terrain → compact city file for the app,
+and the figures of every named microdistrict (ovt/<city>_places.json, read by catalog.py).
 Usage: ovt_city.py CITY [ovt_dir] [data_dir]"""
-import sys, os, json, math, time
+import sys, os, json, math, re, time
 import numpy as np
 import pyarrow.parquet as pq
 import shapely
@@ -9,25 +10,10 @@ from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box
 from shapely.ops import unary_union, voronoi_diagram
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
+from cities import CITIES
 from extract import Proj, poly_ints, ring_ints, line_ints, polys_of, lines_of, HOUSE, SMALL, U, TILE
+from placenames import key, merge, tidy
 
-CFG = {
-    'astana': dict(lat=51.1605, lon=71.4704, region=('region', 'Астана'), mode='admin', az=-0.35),
-    'almaty': dict(lat=43.2380, lon=76.8829, region=('region', 'Алматы'), mode='admin', exclude=['Алатау'], az=3.05),
-    'shymkent': dict(lat=42.3155, lon=69.5869, region=('region', 'Шымкент'), mode='admin', az=-0.3),
-    'karaganda': dict(lat=49.8028, lon=73.0876, region=('county', 'Қарағанды Қ.Ә.'), mode='zones', az=-0.3, seeds=[
-        ('Центр', 'Centre', 0.0, 0.6), ('Юго-Восток', 'Yugo-Vostok', 4.1, 2.6), ('Майкудук', 'Maikuduk', 7.6, -6.4), ('Старый город', 'Old Town', 0.5, -8.2),
-        ('Пришахтинск', 'Prishakhtinsk', -0.4, -11.3), ('Узенка', 'Uzenka', -5.1, -6.3), ('Федоровка', 'Fyodorovka', -4.5, -0.5)]),
-    'aktobe': dict(lat=50.2797, lon=57.2072, region=('locality', 'Ақтөбе'), mode='zones', az=-0.3, seeds=[
-        ('Старый город', 'Old Town', 1.4, -0.3), ('Авиагородок', 'Aviagorodok', 1.1, 2.6), ('Жилгородок', 'Zhilgorodok', -4.4, -4.3), ('Юго-Запад', 'Yugo-Zapad', -5.6, 0.4),
-        ('Жанаконыс', 'Zhanakonys', -9.1, -1.3), ('Каргалинское', 'Kargalinskoe', 7.3, -3.9), ('Есет батыр', 'Eset Batyr', 10.7, -3.6), ('Жарык', 'Zharyk', 5.4, 8.6)]),
-    'atyrau': dict(lat=47.1067, lon=51.9036, region=('locality', 'Атырау'), mode='zones', az=-0.3, seeds=[
-        ('Центр', 'Centre', 0.6, 0.6), ('Нурсая', 'Nursaya', -4.2, -1.2), ('Береке', 'Bereke', 3.4, -3.8), ('Жулдыз', 'Zhuldyz', 5.6, -7.0),
-        ('Акжайык', 'Akzhaiyk', -2.0, 4.6), ('Бирлик', 'Birlik', 7.0, -3.8), ('Северная промзона', 'North industrial zone', -2.9, -5.6), ('Сарыкамыс', 'Sarykamys', -3.8, 1.4)]),
-    'oskemen': dict(lat=49.9714, lon=82.6059, region=('locality', 'Өскемен'), mode='zones', az=-0.3, seeds=[
-        ('Центр', 'Centre', 1.0, -0.4), ('Левый берег', 'Left Bank', 3.4, 4.6), ('Металлург', 'Metallurg', 5.2, 8.0), ('Защита', 'Zashchita', -2.4, -3.9),
-        ('Октябрьский', 'Oktyabrsky', -2.6, 0.3), ('Новая Гавань', 'Novaya Gavan', 3.1, -2.4), ('Ульба', 'Ulba', 6.8, -4.9)]),
-}
 HALF = 18000.0
 ROADC = {'motorway': 0, 'trunk': 0, 'primary': 1, 'secondary': 2, 'tertiary': 3, 'residential': 4, 'unclassified': 4, 'unknown': 4, 'living_street': 5, 'service': 5, 'pedestrian': 6}
 PARK = {('park', 'park'), ('park', 'dog_park'), ('horticulture', 'garden'), ('recreation', 'recreation_ground'), ('recreation', 'golf_course'), ('park', 'nature_reserve')}
@@ -72,9 +58,54 @@ def short(ru):
     return s[:1].upper() + s[1:]
 
 
+def short_kk(kk):
+    s = kk.replace(' ауданы', '').strip()
+    return s[:1].upper() + s[1:]
+
+
+def city_region(cfg, dg, drows, bb):
+    """the city: the union of its outlines on the map (the largest one for each name) and of the boxes added by hand"""
+    out = []
+    for sub, nm in cfg['region']:
+        best = None
+        for g, r in zip(dg, drows):
+            if r['subtype'] == sub and r['class'] == 'land' and (r['names'] or {}).get('primary') == nm and (best is None or g.area > best.area):
+                best = g
+        if best is None:
+            raise SystemExit(f'{CID}: no outline of {nm} ({sub}) in the data')
+        out.append(shapely.make_valid(best))
+    for x0, z0, x1, z1 in cfg.get('extra', []):
+        out.append(box(x0 * 1000, z0 * 1000, x1 * 1000, z1 * 1000))
+    # neighbouring outlines leave hairline gaps between them: close these
+    g = unary_union(out) if len(out) == 1 else unary_union(out).buffer(60, join_style=2).buffer(-60, join_style=2)
+    g = g.intersection(bb).buffer(0)
+    return unary_union([p for p in polys_of(g) if p.area > 2e6])
+
+
+def named_places(region, dists, dg, drows):
+    """neighbourhoods with a name on the open map: points and outlines first, then street and stop names that mention a microdistrict"""
+    found = []
+    for rank, t in enumerate(('division', 'landuse', 'segment', 'infra')):
+        tbl = load(t)
+        rows = tbl.select([k for k in ('names', 'class', 'subtype') if k in tbl.column_names]).to_pylist()
+        for g, r in zip(geoms(tbl), rows):
+            n = names_of(r['names'])
+            if not n['name'] or g is None or g.is_empty or t == 'landuse' and r['class'] != 'residential' or t == 'division' and r['subtype'] not in ('locality', 'macrohood', 'neighborhood', 'microhood'):
+                continue
+            if t in ('segment', 'infra') and not re.search(r'микрорайон|мкр|шағын ?ауд|ықшам ?ауд', f"{n['name']} {n['ru']}".lower()):
+                continue
+            c = g if g.geom_type == 'Point' else g.representative_point()
+            nm = tidy(n['name'], n['ru'], n['en'], n['kk'])
+            if nm and region.contains(c) and key(nm[0]) != key(names_of({'primary': CITIES[CID]['n'][0]})['ru']):
+                found.append((*nm, c.x, c.y, rank))
+    # what already is a district or a zone of the app is not listed twice
+    zones = [({key(d['nm']['ru']), key(d['label']), key(d['kk'])}, d['g']) for d in dists]
+    return [f for f in merge(found) if not any(key(f[0]) in ks and g.distance(Point(f[3], f[4])) < 2000 for ks, g in zones)]
+
+
 def main():
     global P
-    cfg = CFG[CID]
+    cfg = CITIES[CID]
     P = Proj(cfg['lat'], cfg['lon'])
     bb = box(-HALF, -HALF, HALF, HALF)
 
@@ -82,14 +113,7 @@ def main():
     da = load('division_area')
     dg = geoms(da)
     drows = da.select(['subtype', 'admin_level', 'class', 'names']).to_pylist()
-    sub, nm = cfg['region']
-    reg = None
-    for g, r in zip(dg, drows):
-        if r['subtype'] == sub and r['class'] == 'land' and (r['names'] or {}).get('primary') == nm:
-            if reg is None or g.area > reg.area:
-                reg = g
-    region = shapely.make_valid(reg).intersection(bb).buffer(0)
-    region = unary_union([p for p in polys_of(region) if p.area > 2e6])
+    region = city_region(cfg, dg, drows, bb)
     log('region', f'{region.area / 1e6:.0f} km2')
     dists = []
     if cfg['mode'] == 'admin':
@@ -217,19 +241,20 @@ def main():
         boxes = [box(x * cs, z * cs, (x + 1) * cs, (z + 1) * cs) for (x, z), n in cells.items() if n >= 3]
         urban = unary_union(boxes).buffer(300).buffer(-220).intersection(region).buffer(0)
         urban = unary_union([p for p in polys_of(urban) if p.area > 1.5e6])
-        seeds = [(ru, en, x * 1000, z * 1000) for ru, en, x, z in cfg['seeds']]
-        vd = voronoi_diagram(shapely.MultiPoint([(x, z) for _, _, x, z in seeds]), envelope=bb)
-        for ru, en, x, z in seeds:
+        seeds = [(ru, en, kk, x * 1000, z * 1000) for ru, en, kk, x, z in cfg['seeds']]
+        vd = voronoi_diagram(shapely.MultiPoint([(x, z) for *_, x, z in seeds]), envelope=bb)
+        for ru, en, kk, x, z in seeds:
             c = next((c for c in vd.geoms if c.contains(Point(x, z))), None)
             if c is None:
                 continue
             gg = c.intersection(urban).buffer(0)
             gg = unary_union([p for p in polys_of(gg) if p.area > 3e5])
             if gg.area > 1e6:
-                dists.append({'nm': {'name': ru, 'ru': ru, 'en': en, 'kk': ''}, 'g': gg})
+                dists.append({'nm': {'name': ru, 'ru': ru, 'en': en, 'kk': kk}, 'g': gg})
         log('zones', [(d['nm']['ru'], round(d['g'].area / 1e6, 1)) for d in dists])
     for d in dists:
         d['label'] = short(d['nm']['ru'])
+        d['kk'] = short_kk(d['nm']['kk'] or d['nm']['name'])
     dists.sort(key=lambda d: (round(-d['g'].centroid.y / 3000), d['g'].centroid.x))
 
     # ---------- roads, rails ----------
@@ -395,8 +420,16 @@ def main():
     is_small = np.array([c in SMALL for c in CL]) | (A < 25)
     is_res = is_house | np.array([c in ('apartments', 'residential', 'dormitory') for c in CL]) | ((CL == '') & (A >= 40) & (ctx != 2))
     in_stop = shapely.contains_xy(stops_u, cx, cz) if stops else np.zeros(len(cx), bool)
-    for d in dists:
-        g = d['g']
+    def on_grid(g, axis, cell):
+        """the part of a square raster under g: its rows, its columns, and which of the cells lie inside"""
+        x0, z0, x1, z1 = g.bounds
+        c0, c1 = (max(0, int((v - axis[0]) / cell) - 1) for v in (x0, x1 + 3 * cell))
+        r0, r1 = (max(0, int((v - axis[0]) / cell) - 1) for v in (z0, z1 + 3 * cell))
+        xs, zs = np.meshgrid(axis[c0:c1], axis[r0:r1])
+        return slice(r0, r1), slice(c0, c1), shapely.contains_xy(g, xs, zs)
+
+    def figures(g, streets=True):
+        """every figure of one piece of the city: a district or the circle around a microdistrict"""
         Ar = g.area
         pg = shapely.prepared.prep(g)
         ins = shapely.contains_xy(g, cx, cz)
@@ -411,22 +444,35 @@ def main():
             'ind': round(100 * ind_u.intersection(g).area / Ar, 1),
             'stops': int(sum(1 for x, z in stops if pg.contains(Point(x, z)))),
             'cover': round(float(100 * A[ins & in_stop & ~is_small].sum() / max(A[ins & ~is_small].sum(), 1)), 1),
-            'roads': round(sum(l.intersection(g).length for c, l in road_len if c <= 5 and pg.intersects(l)) / 1000 / (Ar / 1e6), 2),
+            'roads': round(sum(l.intersection(g).length for c, l in road_len if c <= 5 and pg.intersects(l)) / 1000 / (Ar / 1e6), 2) if streets else 0,
             'nb': int(ins.sum()), 'hmean': round(float(h[ins].mean()), 1) if ins.any() else 0.0, 'tall': int((h[ins] >= 30).sum()),
         }
         if sat:
-            inm = shapely.contains_xy(g, SX, SZ)
-            m['lst'] = round(float(np.nanmean(lstg[inm])), 2)
-            m['veg'] = round(float(100 * np.nanmean((ndvig[inm] > 0.4).astype(float))), 1)
-            m['ndvi'] = round(float(np.nanmean(ndvig[inm])), 3)
+            r, c, inm = on_grid(g, sx, scell)
+            nd = ndvig[r, c][inm]
+            m['lst'] = round(float(np.nanmean(lstg[r, c][inm])), 2)
+            m['veg'] = round(float(100 * np.nanmean((nd > 0.4).astype(float))), 1)
+            m['ndvi'] = round(float(np.nanmean(nd)), 3)
         if demg is not None:
-            ind_ = shapely.contains_xy(g, DX, DZ)
-            m['elev'] = round(float(demg[ind_].mean()), 0) if ind_.any() else None
-        d['m'] = m
+            r, c, ind_ = on_grid(g, dx, dcell)
+            m['elev'] = round(float(demg[r, c][ind_].mean()), 0) if ind_.any() else None
+        return m
+
+    for d in dists:
+        d['m'] = figures(d['g'])
     log('metrics', [(d['label'], d['m'].get('veg'), d['m'].get('lst'), d['m']['built'], d['m']['priv'], d['m']['cover']) for d in dists])
 
-    # ---------- named landmarks: tallest named buildings ----------
-    marks = []
+    # ---------- microdistricts: the figures of a circle of 600 m around each (a working file for catalog.py) ----------
+    near = region.buffer(300)
+    out = []
+    for ru, en, kk, x, z in named_places(near, dists, dg, drows):
+        g = Point(x, z).buffer(600, 16).intersection(near)
+        di, away = min(((i, d['g'].distance(Point(x, z))) for i, d in enumerate(dists)), key=lambda t: t[1])
+        m = figures(g, streets=False)
+        if m['nb'] >= 12:   # an empty field with a name tells nothing
+            out.append([ru, en, kk, round(x), round(z), di if away < 1500 else -1, m])
+    json.dump(out, open(os.path.join(OVT, f'{CID}_places.json'), 'w'), ensure_ascii=False)
+    log('microdistricts', len(out))
 
     # ---------- write ----------
     minx, minz, maxx, maxz = clip.bounds
@@ -439,7 +485,7 @@ def main():
     for i, d in enumerate(dists):
         rings = [poly_ints(p.simplify(6, preserve_topology=True), holes=True, min_hole=2e5) for p in polys_of(d['g']) if p.area > 5e4]
         c = d['g'].representative_point()
-        lines.append(['dist', i, d['nm']['ru'], d['nm']['en'], d['label'], [int(c.x / U), int(c.y / U)], d['m'], [r for r in rings if r]])
+        lines.append(['dist', i, d['nm']['ru'], d['nm']['en'], d['label'], [int(c.x / U), int(c.y / U)], d['m'], [r for r in rings if r], d['kk']])
     for c in sorted(road_rec):
         lines.append(['road', c, road_rec[c]])
     if rails:

@@ -61,5 +61,122 @@
   "max": 977.7,
   "center": 287.0,
   "tiles": 110
+ },
+ "semey": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": 159.0,
+  "max": 394.0,
+  "center": 186.0,
+  "tiles": 100
+ },
+ "kokshetau": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": 127.0,
+  "max": 488.0,
+  "center": 234.2,
+  "tiles": 121
+ },
+ "konaev": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": 393.0,
+  "max": 945.9,
+  "center": 492.0,
+  "tiles": 90
+ },
+ "oral": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": -45.0,
+  "max": 151.0,
+  "center": 33.8,
+  "tiles": 121
+ },
+ "taraz": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": 412.0,
+  "max": 1865.6,
+  "center": 629.0,
+  "tiles": 90
+ },
+ "taldykorgan": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": 418.0,
+  "max": 2228.7,
+  "center": 598.5,
+  "tiles": 100
+ },
+ "kostanay": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": -229.0,
+  "max": 257.0,
+  "center": 167.0,
+  "tiles": 132
+ },
+ "kyzylorda": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": 90.0,
+  "max": 166.7,
+  "center": 127.1,
+  "tiles": 100
+ },
+ "aktau": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": -164.0,
+  "max": 68.0,
+  "center": -4.0,
+  "tiles": 100
+ },
+ "pavlodar": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": -41.0,
+  "max": 255.1,
+  "center": 134.2,
+  "tiles": 121
+ },
+ "petropavl": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": 81.0,
+  "max": 186.4,
+  "center": 136.6,
+  "tiles": 144
+ },
+ "turkistan": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": 139.0,
+  "max": 702.5,
+  "center": 214.5,
+  "tiles": 81
+ },
+ "zhezkazgan": {
+  "half": 30000.0,
+  "cell": 60.0,
+  "n": 1000,
+  "min": 14.0,
+  "max": 804.2,
+  "center": 360.3,
+  "tiles": 110
  }
 }

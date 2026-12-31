@@ -2,7 +2,8 @@
 import gzip, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CITIES = ['astana', 'almaty', 'shymkent', 'karaganda', 'aktobe', 'atyrau', 'oskemen']
+sys.path.insert(0, os.path.join(ROOT, 'pipeline'))
+from cities import CITIES
 FAILS = []
 
 

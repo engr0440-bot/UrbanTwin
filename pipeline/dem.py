@@ -2,14 +2,12 @@
 """UrbanTwin: terrain heights from AWS Terrain Tiles (Terrarium, zoom 12; sources include SRTM and others).
 Output: data/<city>_dem.png (16-bit decimetres above the grid minimum in R,G) and data/dem.json."""
 import sys, os, json, math, io, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cities import LATLON, pick
 import numpy as np, requests
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 
-CITIES = {
-    'astana': (51.1605, 71.4704), 'almaty': (43.2380, 76.8829), 'shymkent': (42.3155, 69.5869),
-    'karaganda': (49.8028, 73.0876), 'aktobe': (50.2797, 57.2072), 'atyrau': (47.1067, 51.9036), 'oskemen': (49.9714, 82.6059)
-}
 HALF, CELL, Z = 30000.0, 60.0, 12
 OUT = sys.argv[2] if len(sys.argv) > 2 else '../data'
 S = requests.Session()
@@ -33,7 +31,7 @@ def tile(x, y):
 
 
 def run(cid):
-    lat0, lon0 = CITIES[cid]
+    lat0, lon0 = LATLON[cid]
     kx, kz = proj(lat0)
     n = int(2 * HALF / CELL)
     xs = -HALF + CELL * (np.arange(n) + 0.5)
@@ -68,7 +66,7 @@ def run(cid):
 
 
 if __name__ == '__main__':
-    ids = sys.argv[1].split(',') if len(sys.argv) > 1 and sys.argv[1] != 'all' else list(CITIES)
+    ids = pick(sys.argv[1] if len(sys.argv) > 1 else 'all')
     path = os.path.join(OUT, 'dem.json')
     allm = json.load(open(path)) if os.path.exists(path) else {}
     for cid in ids:

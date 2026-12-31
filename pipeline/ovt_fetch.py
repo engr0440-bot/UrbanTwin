@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """UrbanTwin: pull roads, buildings, water, land use, stops and boundaries for each city from Overture Maps
-(release built on OpenStreetMap + other open sources) using parquet row-group statistics to read only what's needed."""
+(release built on OpenStreetMap + other open sources) using parquet row-group statistics to read only what's needed.
+
+usage: ovt_fetch.py [types|all] [out_dir] [city,city|all]"""
 import sys, os, math, time, json
 import pyarrow as pa, pyarrow.fs as pfs, pyarrow.parquet as pq, pyarrow.compute as pc
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cities import LATLON, pick
+
 REL = 'overturemaps-us-west-2/release/2026-12-16.0/'
-CITIES = {
-    'astana': (51.1605, 71.4704), 'almaty': (43.2380, 76.8829), 'shymkent': (42.3155, 69.5869),
-    'karaganda': (49.8028, 73.0876), 'aktobe': (50.2797, 57.2072), 'atyrau': (47.1067, 51.9036), 'oskemen': (49.9714, 82.6059)
-}
 HALF = 18500.0
 TYPES = {
     'segment': ('theme=transportation/type=segment', ['id', 'geometry', 'subtype', 'class', 'subclass', 'names', 'road_flags', 'rail_flags', 'width_rules', 'bbox']),
@@ -30,27 +31,28 @@ def proj(lat0):
 
 
 def city_bbox(cid, half=HALF):
-    lat0, lon0 = CITIES[cid]
+    lat0, lon0 = LATLON[cid]
     kx, kz = proj(lat0)
     return (lon0 - half / kx, lat0 - half / kz, lon0 + half / kx, lat0 + half / kz)
 
 
 def main():
-    types = sys.argv[1].split(',') if len(sys.argv) > 1 else list(TYPES)
+    types = sys.argv[1].split(',') if len(sys.argv) > 1 and sys.argv[1] != 'all' else list(TYPES)
     out = sys.argv[2] if len(sys.argv) > 2 else 'ovt'
+    cities = pick(sys.argv[3] if len(sys.argv) > 3 else 'all')
     os.makedirs(out, exist_ok=True)
     proxy = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')  # optional, e.g. behind a corporate proxy
     s3 = pfs.S3FileSystem(anonymous=True, region='us-west-2', connect_timeout=20, request_timeout=60,
                           **({'proxy_options': proxy} if proxy else {}))
-    boxes = {c: city_bbox(c, HALF * (2.2 if t_big else 1.0)) for c in CITIES for t_big in [False]}
+    boxes = {c: city_bbox(c) for c in cities}
     # divisions need a wider box (whole city boundary)
-    wide = {c: city_bbox(c, 45000.0) for c in CITIES}
+    wide = {c: city_bbox(c, 45000.0) for c in cities}
     for t in types:
         prefix, cols = TYPES[t]
         B = wide if t.startswith('division') else boxes
         t0 = time.time()
         files = [i.path for i in s3.get_file_info(pfs.FileSelector(REL + prefix + '/')) if i.path.endswith('.parquet')]
-        acc = {c: [] for c in CITIES}
+        acc = {c: [] for c in cities}
         stats = {'rg': 0, 'files': 0}
 
         def work(path):

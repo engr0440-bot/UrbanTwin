@@ -6,6 +6,8 @@ local grid (same frame as the OSM extract: x east, z south, metres from the city
 Output: data/<city>_sat.png (R = LST, G = NDVI, B = valid) and data/sat.json (scales, dates).
 """
 import sys, json, math, os, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cities import LATLON, pick
 import numpy as np
 import pystac_client, planetary_computer, rasterio
 from rasterio.warp import transform_bounds
@@ -13,10 +15,6 @@ from rasterio.windows import from_bounds
 from pyproj import Transformer
 from PIL import Image
 
-CITIES = {
-    'astana': (51.1605, 71.4704), 'almaty': (43.2380, 76.8829), 'shymkent': (42.3155, 69.5869),
-    'karaganda': (49.8028, 73.0876), 'aktobe': (50.2797, 57.2072), 'atyrau': (47.1067, 51.9036), 'oskemen': (49.9714, 82.6059)
-}
 HALF = 18000.0   # metres
 CELL = 50.0      # metres
 MAXN = 6
@@ -31,7 +29,7 @@ def proj(lat0):
 
 
 def run(cid):
-    lat0, lon0 = CITIES[cid]
+    lat0, lon0 = LATLON[cid]
     kx, kz = proj(lat0)
     n = int(2 * HALF / CELL)
     xs = -HALF + CELL * (np.arange(n) + 0.5)
@@ -113,7 +111,7 @@ def run(cid):
 
 
 if __name__ == '__main__':
-    ids = sys.argv[1].split(',') if len(sys.argv) > 1 and sys.argv[1] != 'all' else list(CITIES)
+    ids = pick(sys.argv[1] if len(sys.argv) > 1 else 'all')
     path = os.path.join(OUT, 'sat.json')
     allm = json.load(open(path)) if os.path.exists(path) else {}
     for cid in ids:

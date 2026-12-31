@@ -10,75 +10,13 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-atyrau-kk-20261230@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20261230T030000Z
-DTEND:20261230T031500Z
-SUMMARY:Атырау: −9…−5°\, бұлтты\, жел ең көбі 8
-  м/с\, PM2.5 ең көбі 16 — ДДСҰ тәуліктік норма
- сынан 1\,1 есе жоғары
-DESCRIPTION:−9…−5°\, бұлтты\, жел ең көбі 8 м/с\, P
- M2.5 ең көбі 16 — ДДСҰ тәуліктік нормасынан
-  1\,1 есе жоғары.\nАуа ДДСҰ нормасынан жоға
- ры: күндіз және үлкен жолдардан алыс сер
- уендеңіз.\n\nАудандар картасы: https://engr0440-bot
- .github.io/UrbanTwin/#atyrau
-URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Атырау: −9…−5°\, бұлтты\, жел ең көб
- і 8 м/с\, PM2.5 ең көбі 16 — ДДСҰ тәуліктік нор
- масынан 1\,1 есе жоғары
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-atyrau-kk-20261231@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20261231T030000Z
 DTEND:20261231T031500Z
-SUMMARY:Атырау: −11…−8°\, бұлтты\, PM2.5 ең көбі 7
-DESCRIPTION:−11…−8°\, бұлтты\, PM2.5 ең көбі 7.\nАуа 
- таза — серуендеуге жақсы күн.\n\nАудандар
-  картасы: https://engr0440-bot.github.io/UrbanTwin/#atyrau
-URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Атырау: −11…−8°\, бұлтты\, PM2.5 ең көб
- і 7
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-atyrau-kk-20270101@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20270101T030000Z
-DTEND:20270101T031500Z
-SUMMARY:Атырау: −16…−10°\, аздап бұлтты\, PM2.5 е
- ң көбі 5
-DESCRIPTION:−16…−10°\, аздап бұлтты\, PM2.5 ең көбі
-  5.\nАяз: бірнеше қабат киініңіз.\nАуа таза 
- — серуендеуге жақсы күн.\n\nАудандар карт
- асы: https://engr0440-bot.github.io/UrbanTwin/#atyrau
-URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Атырау: −16…−10°\, аздап бұлтты\, PM2.5
-  ең көбі 5
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-atyrau-kk-20270102@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20270102T030000Z
-DTEND:20270102T031500Z
-SUMMARY:Атырау: −18…−9°\, бұлтты\, PM2.5 ең көбі 1
- 2
-DESCRIPTION:−18…−9°\, бұлтты\, PM2.5 ең көбі 12.\nАяз
+SUMMARY:Атырау: −16…−8°\, бұлтты\, PM2.5 ең көбі 1
+ 4
+DESCRIPTION:−16…−8°\, бұлтты\, PM2.5 ең көбі 14.\nАяз
  : бірнеше қабат киініңіз.\nАуа таза — сер
  уендеуге жақсы күн.\n\nАудандар картасы: ht
  tps://engr0440-bot.github.io/UrbanTwin/#atyrau
@@ -86,69 +24,121 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Атырау: −18…−9°\, бұлтты\, PM2.5 ең көб
- і 12
+DESCRIPTION:Атырау: −16…−8°\, бұлтты\, PM2.5 ең көб
+ і 14
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20270101@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270101T030000Z
+DTEND:20270101T031500Z
+SUMMARY:Атырау: −17…−11°\, аздап бұлтты\, PM2.5 е
+ ң көбі 13
+DESCRIPTION:−17…−11°\, аздап бұлтты\, PM2.5 ең көбі
+  13.\nАяз: бірнеше қабат киініңіз.\nАуа таза
+  — серуендеуге жақсы күн.\n\nАудандар кар
+ тасы: https://engr0440-bot.github.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −17…−11°\, аздап бұлтты\, PM2.5
+  ең көбі 13
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20270102@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270102T030000Z
+DTEND:20270102T031500Z
+SUMMARY:Атырау: −16…−5°\, бұлтты\, PM2.5 ең көбі 1
+ 4
+DESCRIPTION:−16…−5°\, бұлтты\, PM2.5 ең көбі 14.\nАяз
+ : бірнеше қабат киініңіз.\nАуа таза — сер
+ уендеуге жақсы күн.\n\nАудандар картасы: ht
+ tps://engr0440-bot.github.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −16…−5°\, бұлтты\, PM2.5 ең көб
+ і 14
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-kk-20270103@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20270103T030000Z
 DTEND:20270103T031500Z
-SUMMARY:Атырау: −9…−1°\, бұлтты\, PM2.5 ең көбі 16
-  — ДДСҰ тәуліктік нормасынан 1\,0 есе жоға
- ры
-DESCRIPTION:−9…−1°\, бұлтты\, PM2.5 ең көбі 16 — ДД
- СҰ тәуліктік нормасынан 1\,0 есе жоғары.\nА
- уа ДДСҰ нормасынан жоғары: күндіз және ү
- лкен жолдардан алыс серуендеңіз.\n\nАудан
- дар картасы: https://engr0440-bot.github.io/UrbanTwin/#atyrau
+SUMMARY:Атырау: −7…−3°\, бұлтты\, PM2.5 ең көбі 7
+DESCRIPTION:−7…−3°\, бұлтты\, PM2.5 ең көбі 7.\nАуа 
+ таза — серуендеуге жақсы күн.\n\nАудандар
+  картасы: https://engr0440-bot.github.io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Атырау: −9…−1°\, бұлтты\, PM2.5 ең көб
- і 16 — ДДСҰ тәуліктік нормасынан 1\,0 есе ж
- оғары
+DESCRIPTION:Атырау: −7…−3°\, бұлтты\, PM2.5 ең көб
+ і 7
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-kk-20270104@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20270104T030000Z
 DTEND:20270104T031500Z
-SUMMARY:Атырау: −6…−1°\, бұлтты\, жел ең көбі 7
-  м/с
-DESCRIPTION:−6…−1°\, бұлтты\, жел ең көбі 7 м/с.\n\
- nАудандар картасы: https://engr0440-bot.github.io/UrbanTwin
- /#atyrau
+SUMMARY:Атырау: −8…−3°\, бұлтты\, жел ең көбі 6
+  м/с\, PM2.5 ең көбі 5
+DESCRIPTION:−8…−3°\, бұлтты\, жел ең көбі 6 м/с\, P
+ M2.5 ең көбі 5.\nАуа таза — серуендеуге жақс
+ ы күн.\n\nАудандар картасы: https://engr0440-bot.github
+ .io/UrbanTwin/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Атырау: −6…−1°\, бұлтты\, жел ең көб
- і 7 м/с
+DESCRIPTION:Атырау: −8…−3°\, бұлтты\, жел ең көб
+ і 6 м/с\, PM2.5 ең көбі 5
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-atyrau-kk-20270105@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20270105T030000Z
 DTEND:20270105T031500Z
-SUMMARY:Атырау: −8…−4°\, бұлтты\, жел ең көбі 9
-  м/с
-DESCRIPTION:−8…−4°\, бұлтты\, жел ең көбі 9 м/с.\n\
- nАудандар картасы: https://engr0440-bot.github.io/UrbanTwin
- /#atyrau
+SUMMARY:Атырау: −11…−4°\, бұлтты\, жел ең көбі 
+ 6 м/с
+DESCRIPTION:−11…−4°\, бұлтты\, жел ең көбі 6 м/с.\n
+ \nАудандар картасы: https://engr0440-bot.github.io/UrbanTwi
+ n/#atyrau
 URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Атырау: −8…−4°\, бұлтты\, жел ең көб
- і 9 м/с
+DESCRIPTION:Атырау: −11…−4°\, бұлтты\, жел ең кө
+ бі 6 м/с
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-atyrau-kk-20270106@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270106T030000Z
+DTEND:20270106T031500Z
+SUMMARY:Атырау: −15…−10°\, аздап бұлтты
+DESCRIPTION:−15…−10°\, аздап бұлтты.\n\nАудандар 
+ картасы: https://engr0440-bot.github.io/UrbanTwin/#atyrau
+URL:https://engr0440-bot.github.io/UrbanTwin/#atyrau
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Атырау: −15…−10°\, аздап бұлтты
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

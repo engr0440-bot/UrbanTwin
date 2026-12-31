@@ -10,94 +10,13 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-astana-kk-20261230@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20261230T030000Z
-DTEND:20261230T031500Z
-SUMMARY:Астана: −11…−8°\, бұлтты\, PM2.5 ең көбі 8
-DESCRIPTION:−11…−8°\, бұлтты\, PM2.5 ең көбі 8.\nАуа 
- таза — серуендеуге жақсы күн.\n\nАудандар
-  картасы: https://engr0440-bot.github.io/UrbanTwin/#astana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Астана: −11…−8°\, бұлтты\, PM2.5 ең көб
- і 8
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-astana-kk-20261231@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20261231T030000Z
 DTEND:20261231T031500Z
-SUMMARY:Астана: −16…−11°\, аздап бұлтты\, PM2.5 е
- ң көбі 11
-DESCRIPTION:−16…−11°\, аздап бұлтты\, PM2.5 ең көбі
-  11.\nАяз: бірнеше қабат киініңіз.\nАуа таза
-  — серуендеуге жақсы күн.\n\nАудандар кар
- тасы: https://engr0440-bot.github.io/UrbanTwin/#astana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Астана: −16…−11°\, аздап бұлтты\, PM2.5
-  ең көбі 11
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-astana-kk-20270101@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20270101T030000Z
-DTEND:20270101T031500Z
-SUMMARY:Астана: −16…−8°\, ашық\, PM2.5 ең көбі 14
-DESCRIPTION:−16…−8°\, ашық\, PM2.5 ең көбі 14.\nАяз: б
- ірнеше қабат киініңіз.\nАуа таза — серуе
- ндеуге жақсы күн.\n\nАудандар картасы: https:
- //engr0440-bot.github.io/UrbanTwin/#astana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Астана: −16…−8°\, ашық\, PM2.5 ең көбі 1
- 4
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-astana-kk-20270102@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20270102T030000Z
-DTEND:20270102T031500Z
-SUMMARY:Астана: −17…−9°\, ашық\, PM2.5 ең көбі 16 
- — ДДСҰ тәуліктік нормасынан 1\,0 есе жоға
- ры
-DESCRIPTION:−17…−9°\, ашық\, PM2.5 ең көбі 16 — ДДСҰ
-  тәуліктік нормасынан 1\,0 есе жоғары.\nАуа
-  ДДСҰ нормасынан жоғары: күндіз және үлк
- ен жолдардан алыс серуендеңіз.\nАяз: бірн
- еше қабат киініңіз.\n\nАудандар картасы: ht
- tps://engr0440-bot.github.io/UrbanTwin/#astana
-URL:https://engr0440-bot.github.io/UrbanTwin/#astana
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Астана: −17…−9°\, ашық\, PM2.5 ең көбі 1
- 6 — ДДСҰ тәуліктік нормасынан 1\,0 есе жоғ
- ары
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:urbantwin-astana-kk-20270103@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20270103T030000Z
-DTEND:20270103T031500Z
-SUMMARY:Астана: −19…−11°\, бұлтты\, PM2.5 ең көбі 
- 13
-DESCRIPTION:−19…−11°\, бұлтты\, PM2.5 ең көбі 13.\nАя
+SUMMARY:Астана: −17…−11°\, бұлтты\, PM2.5 ең көбі 
+ 11
+DESCRIPTION:−17…−11°\, бұлтты\, PM2.5 ең көбі 11.\nАя
  з: бірнеше қабат киініңіз.\nАуа таза — се
  руендеуге жақсы күн.\n\nАудандар картасы: 
  https://engr0440-bot.github.io/UrbanTwin/#astana
@@ -105,42 +24,134 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Астана: −19…−11°\, бұлтты\, PM2.5 ең кө
- бі 13
+DESCRIPTION:Астана: −17…−11°\, бұлтты\, PM2.5 ең кө
+ бі 11
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:urbantwin-astana-kk-20270104@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20270104T030000Z
-DTEND:20270104T031500Z
-SUMMARY:Астана: −24…−15°\, тұман
-DESCRIPTION:−24…−15°\, тұман.\nАяз: бірнеше қаба
- т киініңіз.\n\nАудандар картасы: https://engr0440-
- bot.github.io/UrbanTwin/#astana
+UID:urbantwin-astana-kk-20270101@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270101T030000Z
+DTEND:20270101T031500Z
+SUMMARY:Астана: −15…−9°\, аздап бұлтты\, PM2.5 ең
+  көбі 14
+DESCRIPTION:−15…−9°\, аздап бұлтты\, PM2.5 ең көбі 
+ 14.\nАяз: бірнеше қабат киініңіз.\nАуа таза 
+ — серуендеуге жақсы күн.\n\nАудандар карт
+ асы: https://engr0440-bot.github.io/UrbanTwin/#astana
 URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Астана: −24…−15°\, тұман
+DESCRIPTION:Астана: −15…−9°\, аздап бұлтты\, PM2.5 
+ ең көбі 14
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:urbantwin-astana-kk-20270105@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20270105T030000Z
-DTEND:20270105T031500Z
-SUMMARY:Астана: −24…−18°\, бұлтты
-DESCRIPTION:−24…−18°\, бұлтты.\nАяз: бірнеше қаб
+UID:urbantwin-astana-kk-20270102@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270102T030000Z
+DTEND:20270102T031500Z
+SUMMARY:Астана: −16…−9°\, бұлтты\, PM2.5 ең көбі 1
+ 8 — ДДСҰ тәуліктік нормасынан 1\,2 есе жоғ
+ ары
+DESCRIPTION:−16…−9°\, бұлтты\, PM2.5 ең көбі 18 — ДД
+ СҰ тәуліктік нормасынан 1\,2 есе жоғары.\nА
+ уа ДДСҰ нормасынан жоғары: күндіз және ү
+ лкен жолдардан алыс серуендеңіз.\nАяз: бі
+ рнеше қабат киініңіз.\n\nАудандар картасы
+ : https://engr0440-bot.github.io/UrbanTwin/#astana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Астана: −16…−9°\, бұлтты\, PM2.5 ең көб
+ і 18 — ДДСҰ тәуліктік нормасынан 1\,2 есе ж
+ оғары
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-kk-20270103@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270103T030000Z
+DTEND:20270103T031500Z
+SUMMARY:Астана: −22…−11°\, бұлтты\, PM2.5 ең көбі 
+ 44 — ДДСҰ тәуліктік нормасынан 2\,9 есе жоғ
+ ары
+DESCRIPTION:−22…−11°\, бұлтты\, PM2.5 ең көбі 44 — Д
+ ДСҰ тәуліктік нормасынан 2\,9 есе жоғары.\n
+ Ауа лас: көшеде маска киген дұрыс\, әсіре
+ се таңертең және кешке.\nАяз: бірнеше қаб
  ат киініңіз.\n\nАудандар картасы: https://engr044
  0-bot.github.io/UrbanTwin/#astana
 URL:https://engr0440-bot.github.io/UrbanTwin/#astana
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Астана: −24…−18°\, бұлтты
+DESCRIPTION:Астана: −22…−11°\, бұлтты\, PM2.5 ең кө
+ бі 44 — ДДСҰ тәуліктік нормасынан 2\,9 есе 
+ жоғары
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-kk-20270104@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270104T030000Z
+DTEND:20270104T031500Z
+SUMMARY:Астана: −23…−17°\, бұлтты\, PM2.5 ең көбі 
+ 57 — ДДСҰ тәуліктік нормасынан 3\,8 есе жоғ
+ ары
+DESCRIPTION:−23…−17°\, бұлтты\, PM2.5 ең көбі 57 — Д
+ ДСҰ тәуліктік нормасынан 3\,8 есе жоғары.\n
+ Ауа өте лас: көшеде FFP2 маскасын киіңіз\, т
+ ерезені күндіз аз уақытқа ашыңыз.\nАяз: б
+ ірнеше қабат киініңіз.\n\nАудандар картас
+ ы: https://engr0440-bot.github.io/UrbanTwin/#astana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Астана: −23…−17°\, бұлтты\, PM2.5 ең кө
+ бі 57 — ДДСҰ тәуліктік нормасынан 3\,8 есе 
+ жоғары
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-kk-20270105@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270105T030000Z
+DTEND:20270105T031500Z
+SUMMARY:Астана: −24…−12°\, тұман
+DESCRIPTION:−24…−12°\, тұман.\nАяз: бірнеше қаба
+ т киініңіз.\n\nАудандар картасы: https://engr0440-
+ bot.github.io/UrbanTwin/#astana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Астана: −24…−12°\, тұман
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-astana-kk-20270106@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270106T030000Z
+DTEND:20270106T031500Z
+SUMMARY:Астана: −15…−9°\, бұлтты
+DESCRIPTION:−15…−9°\, бұлтты.\nАяз: бірнеше қаба
+ т киініңіз.\n\nАудандар картасы: https://engr0440-
+ bot.github.io/UrbanTwin/#astana
+URL:https://engr0440-bot.github.io/UrbanTwin/#astana
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Астана: −15…−9°\, бұлтты
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

@@ -9,33 +9,13 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-almaty-en-20261230@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
-DTSTART:20261230T030000Z
-DTEND:20261230T031500Z
-SUMMARY:Almaty: −15…−8°\, fog\, PM2.5 up to 58 — 3.9× the WHO dai
- ly guideline
-DESCRIPTION:−15…−8°\, fog\, PM2.5 up to 58 — 3.9× the WHO daily g
- uideline.\nVery polluted air: wear an FFP2 mask outside and air rooms brie
- fly around midday.\nFrost: dress in layers.\n\nDistrict map: https://engr0
- 440-bot.github.io/UrbanTwin/#almaty
-URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Almaty: −15…−8°\, fog\, PM2.5 up to 58 — 3.9× the WHO
-  daily guideline
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-almaty-en-20261231@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20261231T030000Z
 DTEND:20261231T031500Z
-SUMMARY:Almaty: −15…−10°\, fog\, PM2.5 up to 70 — 4.7× the WHO da
+SUMMARY:Almaty: −17…−10°\, fog\, PM2.5 up to 70 — 4.7× the WHO da
  ily guideline
-DESCRIPTION:−15…−10°\, fog\, PM2.5 up to 70 — 4.7× the WHO daily 
+DESCRIPTION:−17…−10°\, fog\, PM2.5 up to 70 — 4.7× the WHO daily 
  guideline.\nVery polluted air: wear an FFP2 mask outside and air rooms bri
  efly around midday.\nFrost: dress in layers.\n\nDistrict map: https://engr
  0440-bot.github.io/UrbanTwin/#almaty
@@ -43,39 +23,39 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Almaty: −15…−10°\, fog\, PM2.5 up to 70 — 4.7× the WH
+DESCRIPTION:Almaty: −17…−10°\, fog\, PM2.5 up to 70 — 4.7× the WH
  O daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-en-20270101@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20270101T030000Z
 DTEND:20270101T031500Z
-SUMMARY:Almaty: −11…−4°\, fog\, PM2.5 up to 56 — 3.7× the WHO dai
+SUMMARY:Almaty: −11…−4°\, fog\, PM2.5 up to 55 — 3.6× the WHO dai
  ly guideline
-DESCRIPTION:−11…−4°\, fog\, PM2.5 up to 56 — 3.7× the WHO daily g
- uideline.\nVery polluted air: wear an FFP2 mask outside and air rooms brie
- fly around midday.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTw
- in/#almaty
+DESCRIPTION:−11…−4°\, fog\, PM2.5 up to 55 — 3.6× the WHO daily g
+ uideline.\nPolluted air: a mask outside helps\, especially in the morning 
+ and evening.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#al
+ maty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Almaty: −11…−4°\, fog\, PM2.5 up to 56 — 3.7× the WHO
+DESCRIPTION:Almaty: −11…−4°\, fog\, PM2.5 up to 55 — 3.6× the WHO
   daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-en-20270102@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20270102T030000Z
 DTEND:20270102T031500Z
-SUMMARY:Almaty: −9…−3°\, fog\, PM2.5 up to 61 — 4.1× the WHO dail
+SUMMARY:Almaty: −9…−4°\, fog\, PM2.5 up to 64 — 4.2× the WHO dail
  y guideline
-DESCRIPTION:−9…−3°\, fog\, PM2.5 up to 61 — 4.1× the WHO daily gu
+DESCRIPTION:−9…−4°\, fog\, PM2.5 up to 64 — 4.2× the WHO daily gu
  ideline.\nVery polluted air: wear an FFP2 mask outside and air rooms brief
  ly around midday.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwi
  n/#almaty
@@ -83,60 +63,80 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Almaty: −9…−3°\, fog\, PM2.5 up to 61 — 4.1× the WHO 
+DESCRIPTION:Almaty: −9…−4°\, fog\, PM2.5 up to 64 — 4.2× the WHO 
  daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-en-20270103@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20270103T030000Z
 DTEND:20270103T031500Z
-SUMMARY:Almaty: −8…1°\, fog\, PM2.5 up to 61 — 4.1× the WHO daily g
- uideline
-DESCRIPTION:−8…1°\, fog\, PM2.5 up to 61 — 4.1× the WHO daily guide
- line.\nVery polluted air: wear an FFP2 mask outside and air rooms briefly 
- around midday.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#
- almaty
+SUMMARY:Almaty: −10…1°\, fog\, PM2.5 up to 88 — 5.9× the WHO daily 
+ guideline
+DESCRIPTION:−10…1°\, fog\, PM2.5 up to 88 — 5.9× the WHO daily guid
+ eline.\nVery polluted air: wear an FFP2 mask outside and air rooms briefly
+  around midday.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/
+ #almaty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Almaty: −8…1°\, fog\, PM2.5 up to 61 — 4.1× the WHO dai
- ly guideline
+DESCRIPTION:Almaty: −10…1°\, fog\, PM2.5 up to 88 — 5.9× the WHO da
+ ily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-en-20270104@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20270104T030000Z
 DTEND:20270104T031500Z
-SUMMARY:Almaty: −5…0°\, snow
-DESCRIPTION:−5…0°\, snow.\n\nDistrict map: https://engr0440-bot.github
- .io/UrbanTwin/#almaty
+SUMMARY:Almaty: −4…0°\, overcast\, PM2.5 up to 98 — 6.5× the WHO da
+ ily guideline
+DESCRIPTION:−4…0°\, overcast\, PM2.5 up to 98 — 6.5× the WHO daily 
+ guideline.\nVery polluted air: wear an FFP2 mask outside and air rooms bri
+ efly around midday.\n\nDistrict map: https://engr0440-bot.github.io/UrbanT
+ win/#almaty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Almaty: −5…0°\, snow
+DESCRIPTION:Almaty: −4…0°\, overcast\, PM2.5 up to 98 — 6.5× the WH
+ O daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-almaty-en-20270105@engr0440-bot.github.io
-DTSTAMP:20261230T012751Z
+DTSTAMP:20261231T012507Z
 DTSTART:20270105T030000Z
 DTEND:20270105T031500Z
-SUMMARY:Almaty: −6…−3°\, snow
-DESCRIPTION:−6…−3°\, snow.\n\nDistrict map: https://engr0440-bot.git
- hub.io/UrbanTwin/#almaty
+SUMMARY:Almaty: −8…−2°\, fog
+DESCRIPTION:−8…−2°\, fog.\n\nDistrict map: https://engr0440-bot.gith
+ ub.io/UrbanTwin/#almaty
 URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Almaty: −6…−3°\, snow
+DESCRIPTION:Almaty: −8…−2°\, fog
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-almaty-en-20270106@engr0440-bot.github.io
+DTSTAMP:20261231T012507Z
+DTSTART:20270106T030000Z
+DTEND:20270106T031500Z
+SUMMARY:Almaty: −9…−6°\, fog
+DESCRIPTION:−9…−6°\, fog.\n\nDistrict map: https://engr0440-bot.gith
+ ub.io/UrbanTwin/#almaty
+URL:https://engr0440-bot.github.io/UrbanTwin/#almaty
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Almaty: −9…−6°\, fog
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

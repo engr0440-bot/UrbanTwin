@@ -86,13 +86,17 @@ test('Kazakh city names', () => {
   assert.equal(inLang('ru', () => M.cn(M.cityById('oskemen'))), 'Усть-Каменогорск');
 });
 
-test('every district of the seven cities has a Kazakh name', () => {
-  const miss = [];
-  for (const f of readdirSync(new URL('../../data/', import.meta.url)).filter(f => /^[a-z]+\.json$/.test(f) && !['sat.json', 'dem.json'].includes(f))) {
-    const recs = JSON.parse(readFileSync(new URL('../../data/' + f, import.meta.url), 'utf8'));
-    for (const r of recs.filter(r => r[0] === 'dist')) if (!M.KK_D[r[4] || r[2]]) miss.push(f + ' ' + (r[4] || r[2]));
+test('every district has a Kazakh name, in the city files and in the catalogue', () => {
+  const miss = [], names = {};
+  for (const f of readdirSync(new URL('../../data/', import.meta.url)).filter(f => /^[a-z]+\.json$/.test(f) && !['sat.json', 'dem.json', 'kz.json', 'places.json'].includes(f))) {
+    const recs = JSON.parse(readFileSync(new URL('../../data/' + f, import.meta.url), 'utf8')).filter(r => r[0] === 'dist');
+    for (const r of recs) if (!r[8]) miss.push(f + ' ' + r[2]);
+    names[f.slice(0, -5)] = recs.map(r => r[2] + '|' + r[8]).sort();
   }
+  assert.equal(Object.keys(names).length, 20);
   assert.deepEqual(miss, []);
+  const kz = JSON.parse(readFileSync(new URL('../../data/kz.json', import.meta.url), 'utf8'));
+  for (const c of kz.cities) assert.deepEqual(c.ds.map(d => d[0] + '|' + d[2]).sort(), names[c.id], c.id);
 });
 
 test('Kazakh district names: short and full', () => {

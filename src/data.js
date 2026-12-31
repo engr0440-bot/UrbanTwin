@@ -129,7 +129,7 @@ function decodeCity(recs) {
     else if (t === 'region') r[1].forEach(p => C.region.push(readPoly(p, 0, u, 0, 0).rings));
     else if (t === 'dist') {
       const polys = r[7].map(p => readPoly(p, 0, u, 0, 0).rings);
-      C.dists.push({ id: r[1], ru: r[2], en: r[3], label: r[4], kk: '', cen: [r[5][0] * u, r[5][1] * u], m: r[6], polys, rings: polys.flat() });
+      C.dists.push({ id: r[1], ru: r[2], en: r[3], label: r[4], kk: r[8] || '', cen: [r[5][0] * u, r[5][1] * u], m: r[6], polys, rings: polys.flat() });
     } else if (t === 'road') {
       const a = r[2];
       for (let i = 0; i < a.length;) { const L = readLine(a, i, u); C.roads.push({ c: r[1], p: L.pts }); i = L.next; }

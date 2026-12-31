@@ -41,19 +41,34 @@ const sg = (x, d = 1) => (x > 1e-9 ? '+' : x < -1e-9 ? '−' : '±') + nf(Math.a
 const big = x => (x >= 1e6 ? nf(x / 1e6, 1) + L(' млн', 'M', ' млн') : x >= 1e4 ? nf(x / 1e3, 0) + L(' тыс.', 'k', ' мың') : nf(x, 0));
 
 // ---------------- cities ----------------
+// the centre of every oblast and the three cities of republican significance; ob: the oblast on the country map (data/kz.json).
+// The same list as pipeline/cities.py; pipeline/daily_feed.mjs reads it from here
 const CITIES = [
-  { id: 'astana', n: ['Астана', 'Astana', 'Астана'], lat: 51.1605, lon: 71.4704 },
-  { id: 'almaty', n: ['Алматы', 'Almaty', 'Алматы'], lat: 43.2380, lon: 76.8829 },
-  { id: 'shymkent', n: ['Шымкент', 'Shymkent', 'Шымкент'], lat: 42.3155, lon: 69.5869 },
-  { id: 'karaganda', n: ['Караганда', 'Karaganda', 'Қарағанды'], lat: 49.8028, lon: 73.0876 },
-  { id: 'aktobe', n: ['Актобе', 'Aktobe', 'Ақтөбе'], lat: 50.2797, lon: 57.2072 },
-  { id: 'atyrau', n: ['Атырау', 'Atyrau', 'Атырау'], lat: 47.1067, lon: 51.9036 },
-  { id: 'oskemen', n: ['Усть-Каменогорск', 'Oskemen', 'Өскемен'], lat: 49.9714, lon: 82.6059 }
+  { id: 'astana', n: ['Астана', 'Astana', 'Астана'], ob: '71', lat: 51.1605, lon: 71.4704 },
+  { id: 'almaty', n: ['Алматы', 'Almaty', 'Алматы'], ob: '75', lat: 43.2380, lon: 76.8829 },
+  { id: 'shymkent', n: ['Шымкент', 'Shymkent', 'Шымкент'], ob: '79', lat: 42.3155, lon: 69.5869 },
+  { id: 'semey', n: ['Семей', 'Semey', 'Семей'], ob: '10', lat: 50.4111, lon: 80.2275 },
+  { id: 'kokshetau', n: ['Кокшетау', 'Kokshetau', 'Көкшетау'], ob: '11', lat: 53.2871, lon: 69.4044 },
+  { id: 'aktobe', n: ['Актобе', 'Aktobe', 'Ақтөбе'], ob: '15', lat: 50.2797, lon: 57.2072 },
+  { id: 'konaev', n: ['Конаев', 'Konaev', 'Қонаев'], ob: '19', lat: 43.8667, lon: 77.0667 },
+  { id: 'atyrau', n: ['Атырау', 'Atyrau', 'Атырау'], ob: '23', lat: 47.1067, lon: 51.9036 },
+  { id: 'oral', n: ['Уральск', 'Oral', 'Орал'], ob: '27', lat: 51.2200, lon: 51.3500 },
+  { id: 'taraz', n: ['Тараз', 'Taraz', 'Тараз'], ob: '31', lat: 42.9000, lon: 71.3780 },
+  { id: 'taldykorgan', n: ['Талдыкорган', 'Taldykorgan', 'Талдықорған'], ob: '33', lat: 45.0156, lon: 78.3739 },
+  { id: 'karaganda', n: ['Караганда', 'Karaganda', 'Қарағанды'], ob: '35', lat: 49.8028, lon: 73.0876 },
+  { id: 'kostanay', n: ['Костанай', 'Kostanay', 'Қостанай'], ob: '39', lat: 53.2144, lon: 63.6246 },
+  { id: 'kyzylorda', n: ['Кызылорда', 'Kyzylorda', 'Қызылорда'], ob: '43', lat: 44.8488, lon: 65.4823 },
+  { id: 'aktau', n: ['Актау', 'Aktau', 'Ақтау'], ob: '47', lat: 43.6500, lon: 51.1700 },
+  { id: 'pavlodar', n: ['Павлодар', 'Pavlodar', 'Павлодар'], ob: '55', lat: 52.2873, lon: 76.9674 },
+  { id: 'petropavl', n: ['Петропавловск', 'Petropavl', 'Петропавл'], ob: '59', lat: 54.8753, lon: 69.1628 },
+  { id: 'turkistan', n: ['Туркестан', 'Turkistan', 'Түркістан'], ob: '61', lat: 43.2973, lon: 68.2518 },
+  { id: 'zhezkazgan', n: ['Жезказган', 'Zhezkazgan', 'Жезқазған'], ob: '62', lat: 47.7833, lon: 67.7100 },
+  { id: 'oskemen', n: ['Усть-Каменогорск', 'Oskemen', 'Өскемен'], ob: '63', lat: 49.9714, lon: 82.6059 }
 ];
 const cityById = id => CITIES.find(c => c.id === id) || CITIES[0];
 const cn = c => c.n[S.lang === 'en' ? 1 : S.lang === 'kk' ? 2 : 0];
-// Kazakh names of the districts, by their Russian short name: official names of city districts (аудан), and for
-// the informal zones the descriptive words translated and proper names kept
+// Kazakh names of districts come with the city's data (d.kk). This list is for a city file kept by the browser from an
+// earlier version, which has none: by the Russian short name
 const KK_D = {
   'Есиль': 'Есіл', 'Нура': 'Нұра', 'Сарайшык': 'Сарайшық', 'Алматы': 'Алматы', 'Сарыарка': 'Сарыарқа', 'Байконур': 'Байқоңыр',
   'Бостандыкский': 'Бостандық', 'Наурызбайский': 'Наурызбай', 'Медеуский': 'Медеу', 'Ауэзовский': 'Әуезов', 'Алмалинский': 'Алмалы',
@@ -67,7 +82,7 @@ const KK_D = {
   'Северная промзона': 'Солтүстік өнеркәсіп аймағы', 'Жулдыз': 'Жұлдыз',
   'Металлург': 'Металлург', 'Левый берег': 'Сол жағалау', 'Октябрьский': 'Октябрь', 'Защита': 'Защита', 'Новая Гавань': 'Жаңа Гавань', 'Ульба': 'Үлбі'
 };
-const kkName = d => KK_D[d.label || d.ru];
+const kkName = d => d.kk || KK_D[d.label || d.ru];
 const enShort = s => String(s || '').replace(/\s+(district|audany|ауданы)$/i, '').replace(/^(district of|район)\s+/i, '').trim();
 // full name (cards, narration) and short name (labels, lists); the owner's own zones keep their names
 const dn = d => (S.lang === 'en' ? (d.en ? d.en : translit(d.ru)) : S.lang === 'kk' && kkName(d) ? kkName(d) + (/район/i.test(d.ru) ? ' ауданы' : '') : d.ru);

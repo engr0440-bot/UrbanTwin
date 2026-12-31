@@ -1,4 +1,4 @@
-# The morning brief for calendars: every day before 08:00 in Kazakhstan, the week's forecast for the seven cities is
+# The morning brief for calendars: every day before 08:00 in Kazakhstan, the week's forecast for every city of the app is
 # written to feeds/*.ics (pipeline/daily_feed.mjs) and published with the site. A phone subscribed to a feed shows an
 # alert each morning with the day's weather and air. Also runs when the feed code changes, and by hand.
 name: Daily brief feeds

@@ -145,24 +145,28 @@ function ramp(stops, t) {
 let CITY = null; // { id, cfg, meta, ds:[...], bounds, ... }
 const CUSTOM = {}; // cityId -> { rows, file } (CSV values) / { zones, file } (GeoJSON)
 
-// district values: greenery and heat measured by satellite, transit and built-up land measured on the map, air modelled
+// district values: greenery and heat measured by satellite, transit and built-up land measured on the map, air modelled.
+// What the map and the satellite give for one place (a district, a microdistrict): the record m of the city's data
+const figuresOf = m => ({ m, area: m.area, green: m.veg != null ? m.veg : m.parks != null ? m.parks : m.green || 0, transit: m.cover || 0, dens: m.built || 0, priv: m.priv || 0, ind: m.ind || 0, water: m.water || 0, lstAbs: m.lst });
+// PM2.5: coal-heated private houses and industry raise local concentrations; the city mean is anchored to the national annual mean
+const airShare = (d, mB) => 1 + 0.9 * d.priv / 100 + 0.6 * d.ind / 100 + 0.006 * (d.dens - mB);
+// what a place is compared with: the means of its city's districts; cityL: the city's mean surface temperature, null without the satellite
+function modelBase(ds, C) {
+  const mB = mean(ds.map(d => d.dens)), hasL = ds.length && ds.every(d => d.lstAbs != null);
+  return { mB, mG: mean(ds.map(d => d.green)), mI: mean(ds.map(d => d.ind)), mW: mean(ds.map(d => d.water)), mf: mean(ds.map(d => airShare(d, mB))) || 1,
+    cityL: hasL ? (C && C.meta && C.meta.sat && C.meta.sat.city && C.meta.sat.city.lst != null ? C.meta.sat.city.lst : mean(ds.map(d => d.lstAbs))) : null };
+}
+function modelFigures(d, B) {
+  const sat = B.cityL != null && d.lstAbs != null;
+  d.pm = KZ_PM * airShare(d, B.mB) / B.mf;
+  d.lst = sat ? d.lstAbs - B.cityL : 0.1 * (d.dens - B.mB) - 0.08 * (d.green - B.mG) + 0.05 * (d.ind - B.mI) - 0.04 * (d.water - B.mW);
+  d.src = { pm: 'model', lst: sat ? 'sat' : 'model', green: d.m.veg != null ? 'sat' : 'osm', transit: 'osm', dens: 'osm' };
+  return d;
+}
 function deriveDistricts(raw, cu, C) {
-  const ds = raw.map((r, i) => {
-    const m = r.m || {};
-    return { i, ru: r.ru, en: r.en, label: r.label || r.ru, kk: r.kk || '', rings: r.rings, polys: r.polys, cen: r.cen, area: m.area, m,
-      green: m.veg != null ? m.veg : m.parks != null ? m.parks : m.green || 0, transit: m.cover || 0, dens: m.built || 0, priv: m.priv || 0, ind: m.ind || 0, water: m.water || 0, lstAbs: m.lst };
-  });
-  const mB = mean(ds.map(d => d.dens)), mG = mean(ds.map(d => d.green)), mI = mean(ds.map(d => d.ind)), mW = mean(ds.map(d => d.water));
-  const hasL = ds.length && ds.every(d => d.lstAbs != null);
-  const cityL = hasL ? (C && C.meta && C.meta.sat && C.meta.sat.city && C.meta.sat.city.lst != null ? C.meta.sat.city.lst : mean(ds.map(d => d.lstAbs))) : null;
-  // PM2.5: coal-heated private houses and industry raise local concentrations; the city mean is anchored to the national annual mean
-  const f = ds.map(d => 1 + 0.9 * d.priv / 100 + 0.6 * d.ind / 100 + 0.006 * (d.dens - mB));
-  const mf = mean(f) || 1;
-  ds.forEach((d, i) => {
-    d.pm = KZ_PM * f[i] / mf;
-    d.lst = hasL ? d.lstAbs - cityL : 0.1 * (d.dens - mB) - 0.08 * (d.green - mG) + 0.05 * (d.ind - mI) - 0.04 * (d.water - mW);
-    d.src = { pm: 'model', lst: hasL ? 'sat' : 'model', green: d.m.veg != null ? 'sat' : 'osm', transit: 'osm', dens: 'osm' };
-  });
+  const ds = raw.map((r, i) => ({ i, ru: r.ru, en: r.en, label: r.label || r.ru, kk: r.kk || '', rings: r.rings, polys: r.polys, cen: r.cen, ...figuresOf(r.m || {}) }));
+  const B = modelBase(ds, C);
+  ds.forEach(d => modelFigures(d, B));
   if (cu && cu.rows) {
     let hit = 0;
     cu.rows.forEach(row => {
@@ -174,7 +178,8 @@ function deriveDistricts(raw, cu, C) {
     if (ds.some(d => d.src.lst === 'csv')) { const ml = mean(ds.filter(d => d.src.lst === 'csv').map(d => d.lst)); ds.forEach(d => { if (d.src.lst === 'csv') d.lst -= ml; }); }
     cu.hit = hit;
   }
-  ds.lstMean = cityL;
+  ds.lstMean = B.cityL;
+  ds.base = B;
   return ds;
 }
 const normName = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s*(район|ауданы|district|r-n|р-н)\s*/g, ' ').replace(/[^a-zа-яәғқңөұүһі0-9]+/g, ' ').trim();

@@ -9,33 +9,13 @@ X-WR-TIMEZONE:Asia/Almaty
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:urbantwin-shymkent-en-20270101@engr0440-bot.github.io
-DTSTAMP:20270101T013216Z
-DTSTART:20270101T030000Z
-DTEND:20270101T031500Z
-SUMMARY:Shymkent: −1…11°\, fog\, PM2.5 up to 55 — 3.7× the WHO dail
- y guideline
-DESCRIPTION:−1…11°\, fog\, PM2.5 up to 55 — 3.7× the WHO daily guid
- eline.\nVery polluted air: wear an FFP2 mask outside and air rooms briefly
-  around midday.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/
- #shymkent
-URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Shymkent: −1…11°\, fog\, PM2.5 up to 55 — 3.7× the WHO 
- daily guideline
-TRIGGER:PT0M
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:urbantwin-shymkent-en-20270102@engr0440-bot.github.io
-DTSTAMP:20270101T013216Z
+DTSTAMP:20270102T012514Z
 DTSTART:20270102T030000Z
 DTEND:20270102T031500Z
-SUMMARY:Shymkent: 0…5°\, overcast\, PM2.5 up to 99 — 6.6× the WHO dai
+SUMMARY:Shymkent: 0…6°\, overcast\, PM2.5 up to 89 — 5.9× the WHO dai
  ly guideline
-DESCRIPTION:0…5°\, overcast\, PM2.5 up to 99 — 6.6× the WHO daily gui
+DESCRIPTION:0…6°\, overcast\, PM2.5 up to 89 — 5.9× the WHO daily gui
  deline.\nVery polluted air: wear an FFP2 mask outside and air rooms briefl
  y around midday.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin
  /#shymkent
@@ -43,99 +23,120 @@ URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Shymkent: 0…5°\, overcast\, PM2.5 up to 99 — 6.6× the WHO
+DESCRIPTION:Shymkent: 0…6°\, overcast\, PM2.5 up to 89 — 5.9× the WHO
   daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-en-20270103@engr0440-bot.github.io
-DTSTAMP:20270101T013216Z
+DTSTAMP:20270102T012514Z
 DTSTART:20270103T030000Z
 DTEND:20270103T031500Z
-SUMMARY:Shymkent: −1…1°\, snow\, PM2.5 up to 98 — 6.5× the WHO dail
+SUMMARY:Shymkent: −2…2°\, snow\, PM2.5 up to 86 — 5.7× the WHO dail
  y guideline
-DESCRIPTION:−1…1°\, snow\, PM2.5 up to 98 — 6.5× the WHO daily guid
+DESCRIPTION:−2…2°\, snow\, PM2.5 up to 86 — 5.7× the WHO daily guid
  eline.\nVery polluted air: wear an FFP2 mask outside and air rooms briefly
-  around midday.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/
- #shymkent
+  around midday.\nSnowfall: allow extra time for travel.\n\nDistrict map: h
+ ttps://engr0440-bot.github.io/UrbanTwin/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Shymkent: −1…1°\, snow\, PM2.5 up to 98 — 6.5× the WHO 
+DESCRIPTION:Shymkent: −2…2°\, snow\, PM2.5 up to 86 — 5.7× the WHO 
  daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-en-20270104@engr0440-bot.github.io
-DTSTAMP:20270101T013216Z
+DTSTAMP:20270102T012514Z
 DTSTART:20270104T030000Z
 DTEND:20270104T031500Z
-SUMMARY:Shymkent: −2…−1°\, snow\, PM2.5 up to 25 — 1.7× the WHO d
- aily guideline
-DESCRIPTION:−2…−1°\, snow\, PM2.5 up to 25 — 1.7× the WHO daily g
- uideline.\nAir above the WHO guideline: walk around midday and away from b
- usy roads.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#shym
- kent
+SUMMARY:Shymkent: −3…1°\, snow\, PM2.5 up to 47 — 3.1× the WHO dail
+ y guideline
+DESCRIPTION:−3…1°\, snow\, PM2.5 up to 47 — 3.1× the WHO daily guid
+ eline.\nPolluted air: a mask outside helps\, especially in the morning and
+  evening.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#shymk
+ ent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Shymkent: −2…−1°\, snow\, PM2.5 up to 25 — 1.7× the W
- HO daily guideline
+DESCRIPTION:Shymkent: −3…1°\, snow\, PM2.5 up to 47 — 3.1× the WHO 
+ daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-en-20270105@engr0440-bot.github.io
-DTSTAMP:20270101T013216Z
+DTSTAMP:20270102T012514Z
 DTSTART:20270105T030000Z
 DTEND:20270105T031500Z
-SUMMARY:Shymkent: −4…3°\, fog\, PM2.5 up to 23 — 1.5× the WHO daily
+SUMMARY:Shymkent: −4…5°\, fog\, PM2.5 up to 51 — 3.4× the WHO daily
   guideline
-DESCRIPTION:−4…3°\, fog\, PM2.5 up to 23 — 1.5× the WHO daily guide
- line.\nAir above the WHO guideline: walk around midday and away from busy 
- roads.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#shymkent
+DESCRIPTION:−4…5°\, fog\, PM2.5 up to 51 — 3.4× the WHO daily guide
+ line.\nPolluted air: a mask outside helps\, especially in the morning and 
+ evening.\n\nDistrict map: https://engr0440-bot.github.io/UrbanTwin/#shymke
+ nt
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Shymkent: −4…3°\, fog\, PM2.5 up to 23 — 1.5× the WHO d
+DESCRIPTION:Shymkent: −4…5°\, fog\, PM2.5 up to 51 — 3.4× the WHO d
  aily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-en-20270106@engr0440-bot.github.io
-DTSTAMP:20270101T013216Z
+DTSTAMP:20270102T012514Z
 DTSTART:20270106T030000Z
 DTEND:20270106T031500Z
-SUMMARY:Shymkent: −4…1°\, fog
-DESCRIPTION:−4…1°\, fog.\n\nDistrict map: https://engr0440-bot.github.
- io/UrbanTwin/#shymkent
+SUMMARY:Shymkent: −3…6°\, overcast\, PM2.5 up to 58 — 3.8× the WHO 
+ daily guideline
+DESCRIPTION:−3…6°\, overcast\, PM2.5 up to 58 — 3.8× the WHO daily 
+ guideline.\nVery polluted air: wear an FFP2 mask outside and air rooms bri
+ efly around midday.\n\nDistrict map: https://engr0440-bot.github.io/UrbanT
+ win/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Shymkent: −4…1°\, fog
+DESCRIPTION:Shymkent: −3…6°\, overcast\, PM2.5 up to 58 — 3.8× the 
+ WHO daily guideline
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:urbantwin-shymkent-en-20270107@engr0440-bot.github.io
-DTSTAMP:20270101T013216Z
+DTSTAMP:20270102T012514Z
 DTSTART:20270107T030000Z
 DTEND:20270107T031500Z
-SUMMARY:Shymkent: −5…−1°\, snow
-DESCRIPTION:−5…−1°\, snow.\n\nDistrict map: https://engr0440-bot.git
- hub.io/UrbanTwin/#shymkent
+SUMMARY:Shymkent: 0…5°\, drizzle
+DESCRIPTION:0…5°\, drizzle.\n\nDistrict map: https://engr0440-bot.github
+ .io/UrbanTwin/#shymkent
 URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Shymkent: −5…−1°\, snow
+DESCRIPTION:Shymkent: 0…5°\, drizzle
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:urbantwin-shymkent-en-20270108@engr0440-bot.github.io
+DTSTAMP:20270102T012514Z
+DTSTART:20270108T030000Z
+DTEND:20270108T031500Z
+SUMMARY:Shymkent: 1…11°\, snow
+DESCRIPTION:1…11°\, snow.\n\nDistrict map: https://engr0440-bot.github.i
+ o/UrbanTwin/#shymkent
+URL:https://engr0440-bot.github.io/UrbanTwin/#shymkent
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Shymkent: 1…11°\, snow
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
